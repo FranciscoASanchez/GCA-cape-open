@@ -1,0 +1,109 @@
+!===============================================================================
+!  thermo_models: contenedor de modelos y despachador.
+!
+!  Los algoritmos (volumen, flash, estabilidad, saturación, críticos) reciben
+!  type(thermo_model) y llaman solo a las rutinas de este módulo; nunca a un
+!  modelo concreto.
+!
+!  Agregar un modelo:
+!    1. sumar su constante MODEL_xxx;
+!    2. sumar su componente de datos al tipo thermo_model;
+!    3. sumar un "case" en cada rutina despachadora.
+!
+!  El modelo se pasa intent(inout) porque puede guardar un caché (por ejemplo,
+!  lo que depende de T en la GCA).
+!
+!  Unidades: T [K], V [L], n [mol], P [bar]; Ar [bar L].
+!===============================================================================
+module thermo_models
+
+	use gca_model, only: pr, NCM, gca_data, gca_Ar, gca_covolume
+	implicit none
+
+	private
+	public :: pr, NCM, MODEL_NONE, MODEL_GCA, thermo_model, thermo_Ar, thermo_covolume, thermo_has_ArV3
+
+	integer, parameter :: MODEL_NONE = 0, MODEL_GCA = 1
+
+	type thermo_model
+	  integer        :: id = MODEL_NONE      ! qué modelo es
+	  type(gca_data) :: gca                  ! datos si id == MODEL_GCA
+	end type thermo_model
+
+contains
+
+!-------------------------------------------------------------------------------
+!
+!	Energía de Helmholtz residual y derivadas.
+!
+!	iDer  = 0: sin derivadas en n; 1: 1as (Arn, ArVn y, si iTemp > 0, ArTn); 2: también Arn2
+!	iTemp = 0: sin derivadas en T; 1: ArT, ArTV (y ArTn); 2: también ArT2
+!	Ar, ArV, ArV2 siempre. ArV3 solo si thermo_has_ArV3(model); si no, se devuelve 0.
+!
+!	Nota: se llama thermo_Ar y no Ar para no chocar con variables Ar de los
+!	programas que usan este módulo.
+!
+subroutine thermo_Ar (model, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3)
+
+	type(thermo_model), intent(inout) :: model
+	integer, intent(in)               :: NC, iDer, iTemp
+	real(pr), intent(in)              :: T, V, n(NC)
+	real(pr), intent(out)             :: Ar, ArV, ArT, ArTV, ArV2, ArT2, ArV3
+	real(pr), intent(out)             :: Arn(NC), ArVn(NC), ArTn(NC), Arn2(NC,NC)
+
+	select case (model%id)
+
+	case (MODEL_GCA)
+	  call gca_Ar (model%gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3)
+
+	case default
+	  write (*, '(A, I0)') 'thermo_Ar: modelo no definido, id = ', model%id
+	  stop 1
+
+	end select
+
+endsubroutine thermo_Ar
+!-------------------------------------------------------------------------------
+!
+!	Cota inferior del volumen (co-volumen) de la mezcla [L]: el volumen debe
+!	cumplir V > b. Depende del modelo (b en cúbicas; esfera dura con d(T) en la GCA).
+!
+subroutine thermo_covolume (model, NC, T, n, b)
+
+	type(thermo_model), intent(inout) :: model
+	integer, intent(in)               :: NC
+	real(pr), intent(in)              :: T, n(NC)
+	real(pr), intent(out)             :: b
+
+	select case (model%id)
+
+	case (MODEL_GCA)
+	  call gca_covolume (model%gca, NC, T, n, b)
+
+	case default
+	  write (*, '(A, I0)') 'thermo_covolume: modelo no definido, id = ', model%id
+	  stop 1
+
+	end select
+
+endsubroutine thermo_covolume
+!-------------------------------------------------------------------------------
+!
+!	¿El modelo provee ArV3 analítica? Si no, el algoritmo debe usar otro
+!	método (por ejemplo, Newton de 2º orden o una aproximación numérica).
+!
+logical function thermo_has_ArV3 (model)
+
+	type(thermo_model), intent(in) :: model
+
+	select case (model%id)
+	case (MODEL_GCA)
+	  thermo_has_ArV3 = .true.
+	case default
+	  thermo_has_ArV3 = .false.
+	end select
+
+endfunction thermo_has_ArV3
+!-------------------------------------------------------------------------------
+
+endmodule thermo_models

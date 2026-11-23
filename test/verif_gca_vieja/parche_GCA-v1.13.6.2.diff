@@ -1,0 +1,31 @@
+--- GCA-v1.13.6.2.f90	2025-10-23 11:08:10.000000000 -0300
++++ /tmp/claude-1000/-home-francisco-Dropbox-Fortran-cape-open/c45cac6d-f1ab-4479-b3e9-4dba37f39908/scratchpad/parche_l1.f90	2026-11-22 16:13:58.250174911 -0300
+@@ -305,8 +305,8 @@
+ 	  
+ 	      else
+ 	  
+-	        dXs_ds(3-major,major) = -Xs(iPhas,major)**2 *Delta(1,2)/V*(Xs(iPhas,major) + sm(major)*dXs_ds(major,major))
+-	        dXs_ds(3-major,3-major) = -Xs(iPhas,major)**2 *Delta(1,2)/V*sm(2)*dXs_ds(major,3-major)
++	        dXs_ds(3-major,major) = -Xs(iPhas,3-major)**2 *Delta(1,2)/V*(Xs(iPhas,major) + sm(major)*dXs_ds(major,major))
++	        dXs_ds(3-major,3-major) = -Xs(iPhas,3-major)**2 *Delta(1,2)/V*sm(major)*dXs_ds(major,3-major)
+ 		  
+ 	      endif
+ 	
+@@ -2718,7 +2718,7 @@
+ 	
+ 	      Xs(iCyc,1) = 2D0/(1D0 + root(iCyc))
+ ! 	      dXs_aux(iCyc,1) = -Xs(iCyc,1)/(1D0 + root)/root  !auxiliary variable for derivative calculations
+-	      dXs_dV(iCyc,1) = -2D0*Xs(iCyc,1)**2 /root(iCyc)*s_Delta_V*ro
++	      dXs_dV(iCyc,1) = Xs(iCyc,1)**2 /root(iCyc)*s_Delta_V*ro
+ 
+ 	    else
+ 		
+@@ -2751,7 +2751,7 @@
+ 	        
+ 	        Xs(iCyc,3-major) = 1D0/(1 + s2_Delta_V*Xs(iCyc,major))
+ ! 	        Xs(iCyc,3-major) = (1d0 - Xs(iCyc,major))/Xs(iCyc,major)/s1_Delta_V	
+-	        dXs_dV(iCyc,3-major) = Xs(iCyc,3-major)**2 * s2_Delta_V*(dXs_dV(iCyc,major) - Xs(iCyc,3-major)*ro)
++	        dXs_dV(iCyc,3-major) = -Xs(iCyc,3-major)**2 * s2_Delta_V*(dXs_dV(iCyc,major) - Xs(iCyc,major)*ro)
+ 	      
+ 	      endif
+ 	      sm_Xs(iCyc,major) = sm(major)*Xs(iCyc,major)		

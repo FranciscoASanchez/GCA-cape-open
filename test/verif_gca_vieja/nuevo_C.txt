@@ -1,0 +1,11 @@
+2  3  1
+0  0  NOWNII NOWNIJ
+45 1  60*0  HAc
+1 2  2 4  60*0  n-C6
+0  0  ANOWNII ANOWNIJ
+6 1  60*0  HAc
+60*0  n-C6
+AcOH
+591.95  57.103  0.0  0.0  0.0  0.0
+Hexane
+507.6  29.85  0.0  0.0  0.0  0.0

@@ -1,0 +1,16 @@
+# Compilación
+*.x
+*.o
+*.obj
+*.mod
+*genmod*
+*.exe
+*.pdb
+
+# Salidas de pruebas (se regeneran con make)
+*.log
+test/new_*.txt
+test/dos_*.txt
+test/dos2_*.txt
+ref/gca_nueva/output.txt
+__pycache__/
