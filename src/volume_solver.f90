@@ -1,23 +1,23 @@
 !===============================================================================
-!  volume_solver: factor de compresibilidad a T, P y n dados, agnóstico del modelo.
+!  volume_solver: compressibility factor at given T, P and n, model-agnostic.
 !
-!  Diseño (ver docs/solver_volumen.md):
-!    - Variable: eta = b/V (b de thermo_covolume; en la GCA es la fracción de
-!      empaquetamiento, en (0, 1)).
-!    - Camino robusto (Topliss, Dimitrelis y Prausnitz, 1988): clasifica la isoterma
-!      P(eta) (tipo A con lazo, B monótona con inflexión, C sin inflexión), ubica la
-!      inflexión y las espinodales, decide si existe la raíz pedida y la resuelve en un
-!      intervalo donde P es monótona creciente.
-!    - Camino rápido (con estimación de Z): método de Halley salvaguardado por intervalo;
-!      si falla o la raíz no es del tipo pedido, se pasa al camino robusto.
-!    - Etiquetas (referenciales): -1 vapor, +1 líquido (lado de la inflexión de P(eta)),
-!      0 fluido (isoterma tipo C: sin inflexión, T > T_Boyle de esa composición).
+!  Design (see docs/solver_volumen.md):
+!    - Variable: eta = b/V (b from thermo_covolume; in the GCA it is the packing
+!      fraction, in (0, 1)).
+!    - Robust path (Topliss, Dimitrelis and Prausnitz, 1988): classifies the isotherm
+!      P(eta) (type A with a loop, B monotonic with an inflection, C without inflection),
+!      locates the inflection and the spinodals, decides whether the requested root
+!      exists and solves it in an interval where P is monotonically increasing.
+!    - Fast path (with a guess of Z): Halley's method safeguarded by an interval; if it
+!      fails or the root is not of the requested type, the robust path is used.
+!    - Labels (referential): -1 vapor, +1 liquid (side of the inflection of P(eta)),
+!      0 fluid (type C isotherm: no inflection, T > T_Boyle of that composition).
 !
-!  Derivadas usadas (V = b/eta, P = nRT/V - ArV):
+!  Derivatives used (V = b/eta, P = nRT/V - ArV):
 !      dP/deta    = (nRT + V^2 ArV2)/b
-!      d2P/deta2  = -(V^3/b^2) (2 ArV2 + V ArV3)      (el gas ideal se cancela)
+!      d2P/deta2  = -(V^3/b^2) (2 ArV2 + V ArV3)      (the ideal gas cancels out)
 !
-!  Unidades: T [K], P [bar], V [L], n [mol].
+!  Units: T [K], P [bar], V [L], n [mol].
 !===============================================================================
 module volume_solver
 
@@ -28,31 +28,31 @@ module volume_solver
 	public :: R_gas, ISO_A, ISO_B, ISO_C, isotherm_data, isotherm_classify, Z_TP
 	public :: VAR_ETA, VAR_LN1ME, VAR_INV1ME3, VAR_LNETA, VAR_LNETA_LNP
 
-!	Constante de los gases consistente con la GCA (Ar en bar L)
+!	Gas constant consistent with the GCA (Ar in bar L)
 	real(pr), parameter :: R_gas = 0.08314472_pr
 
-!	Tipos de isoterma
+!	Isotherm types
 	integer, parameter :: ISO_A = 1, ISO_B = 2, ISO_C = 3
 
-!	Variable de los pasos de Halley (el intervalo se mantiene siempre en eta)
+!	Variable of the Halley steps (the interval is always kept in eta)
 	integer, parameter :: VAR_ETA       = 1    ! u = eta
 	integer, parameter :: VAR_LN1ME     = 2    ! u = -ln(1 - eta)
 	integer, parameter :: VAR_INV1ME3   = 3    ! u = (1 - eta)^-3
-	integer, parameter :: VAR_LNETA     = 4    ! u = ln(eta)          (= -ln V + cte)
-	integer, parameter :: VAR_LNETA_LNP = 5    ! u = ln(eta), función ln(P/Ps)
+	integer, parameter :: VAR_LNETA     = 4    ! u = ln(eta)          (= -ln V + const)
+	integer, parameter :: VAR_LNETA_LNP = 5    ! u = ln(eta), function ln(P/Ps)
 
-	real(pr), parameter :: eta0 = 1E-6_pr      ! "eta -> 0" para clasificar
+	real(pr), parameter :: eta0 = 1E-6_pr      ! "eta -> 0" for the classification
 	integer,  parameter :: maxIt = 60
 
 	type isotherm_data
 	  integer  :: tipo = 0
-	  real(pr) :: b                ! co-volumen [L]
-	  real(pr) :: eta_hi           ! cota superior con dP/deta > 0 y d2P/deta2 > 0
-	  real(pr) :: eta_inf = 0      ! inflexión de P(eta) (tipos A y B)
-	  real(pr) :: P_inf = 0        ! P en la inflexión
-	  logical  :: spin = .false.   ! .true. si eta_max, eta_min, P_max, P_min están calculados
-	  real(pr) :: eta_max = 0      ! espinodal del vapor (máximo de P), tipo A
-	  real(pr) :: eta_min = 0      ! espinodal del líquido (mínimo de P), tipo A
+	  real(pr) :: b                ! co-volume [L]
+	  real(pr) :: eta_hi           ! upper bound with dP/deta > 0 and d2P/deta2 > 0
+	  real(pr) :: eta_inf = 0      ! inflection of P(eta) (types A and B)
+	  real(pr) :: P_inf = 0        ! P at the inflection
+	  logical  :: spin = .false.   ! .true. if eta_max, eta_min, P_max, P_min are calculated
+	  real(pr) :: eta_max = 0      ! vapor spinodal (maximum of P), type A
+	  real(pr) :: eta_min = 0      ! liquid spinodal (minimum of P), type A
 	  real(pr) :: P_max = 0, P_min = 0
 	end type isotherm_data
 
@@ -60,18 +60,18 @@ contains
 
 !-------------------------------------------------------------------------------
 !
-!	Z a T, P y n.
+!	Z at T, P and n.
 !
-!	iTyp  = -1: vapor (resultado en Z(1));  +1: líquido (en Z(2));
-!	         0: ambas raíces si existen (Z(1) vapor, Z(2) líquido) e IC indica la de
-!	            menor G (-1 vapor, +1 líquido), como en ZMAX.
-!	iGues =  0: sin estimación (camino robusto);
-!	        >0: Z(1) (vapor) o Z(2) (líquido) traen una estimación (camino rápido).
-!	IC    =  1: se encontró la fase pedida (o la raíz es única: isotermas B y C);
-!	        -1: la fase pedida no existe (isoterma A); se devuelve la otra.
-!	label(1:2): etiqueta de Z(1) y Z(2): -1 vapor, +1 líquido, 0 fluido.
-!	var   (opcional): variable de los pasos de Halley (VAR_*); por defecto VAR_ETA.
-!	nEval (opcional): número de evaluaciones del modelo.
+!	iTyp  = -1: vapor (result in Z(1));  +1: liquid (in Z(2));
+!	         0: both roots if they exist (Z(1) vapor, Z(2) liquid) and IC indicates the
+!	            one with lower G (-1 vapor, +1 liquid), as in ZMAX.
+!	iGues =  0: no guess (robust path);
+!	        >0: Z(1) (vapor) or Z(2) (liquid) carry a guess (fast path).
+!	IC    =  1: the requested phase was found (or the root is unique: isotherms B and C);
+!	        -1: the requested phase does not exist (isotherm A); the other one is returned.
+!	label(1:2): label of Z(1) and Z(2): -1 vapor, +1 liquid, 0 fluid.
+!	var   (optional): variable of the Halley steps (VAR_*); default VAR_ETA.
+!	nEval (optional): number of model evaluations.
 !
 subroutine Z_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval, work, V)
 
@@ -82,10 +82,10 @@ subroutine Z_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval, work
 	integer, intent(out)              :: label(2), IC
 	integer, intent(in), optional     :: var
 	integer, intent(out), optional    :: nEval
-	type(thermo_work), intent(inout), optional :: work    ! área de trabajo de quien llama (reiniciada por él)
-	real(pr), intent(out), optional   :: V(2)             ! V [L] exactamente como se evaluó
+	type(thermo_work), intent(inout), optional :: work    ! work area of the caller (reset by the caller)
+	real(pr), intent(out), optional   :: V(2)             ! V [L] exactly as evaluated
 
-	type(thermo_work) :: wsl                     ! área de trabajo propia si no se pasa una
+	type(thermo_work) :: wsl                     ! own work area if none is passed
 	real(pr)          :: Vr(2)
 
 	Vr = 0
@@ -99,7 +99,7 @@ subroutine Z_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval, work
 
 endsubroutine Z_TP
 !-------------------------------------------------------------------------------
-!	Cuerpo de Z_TP, con el área de trabajo como argumento obligatorio.
+!	Body of Z_TP, with the work area as a mandatory argument.
 subroutine Z_TP_ws (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval, ws, Vr)
 
 	type(thermo_model), intent(inout) :: model
@@ -128,12 +128,12 @@ subroutine Z_TP_ws (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval, w
 	if (iTyp < 0) k2 = 1
 	if (iTyp > 0) k1 = 2
 
-!	1. Camino rápido para cada fase pedida, desde la estimación dada (iGues > 0) o desde
-!	   una estimación física (gas ideal para el vapor; eta = 0.5 para el líquido).
-!	   Bajo el supuesto de una sola inflexión, una raíz con dP/deta > 0 y d2P/deta2 < 0
-!	   es LA raíz de vapor (rama creciente por debajo de la inflexión), y una con
-!	   d2P/deta2 > 0 es LA de líquido (por encima de la espinodal líquida) o la única de
-!	   una isoterma tipo C: en esos casos no hace falta clasificar ("probada").
+!	1. Fast path for each requested phase, from the given guess (iGues > 0) or from a
+!	   physical estimate (ideal gas for the vapor; eta = 0.5 for the liquid).
+!	   Under the single-inflection assumption, a root with dP/deta > 0 and d2P/deta2 < 0
+!	   is THE vapor root (increasing branch below the inflection), and one with
+!	   d2P/deta2 > 0 is THE liquid root (above the liquid spinodal) or the only one of a
+!	   type C isotherm: in those cases no classification is needed ("proven").
 	conv = .false.; probada = .false.; conAr = .false.; hayf20 = .false.
 	etaR = 0; lab = 0
 	do k = k1, k2
@@ -158,13 +158,13 @@ subroutine Z_TP_ws (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval, w
 	      hayf20 = .true.
 	    endif
 	    lab(k) = 1
-	    if (f2_0 >= 0) lab(k) = 0               ! isoterma tipo C: raíz única
+	    if (f2_0 >= 0) lab(k) = 0               ! type C isotherm: single root
 	  endif
 	  probada(k) = (k == 1 .and. lab(k) <= 0) .or. (k == 2 .and. lab(k) >= 0)
 	enddo
 
-!	Una raíz probada del "otro" tipo también sirve: si la búsqueda del vapor convergió a
-!	una raíz con d2P/deta2 > 0, esa es LA raíz líquida (y viceversa).
+!	A proven root of the "other" type is also useful: if the vapor search converged to a
+!	root with d2P/deta2 > 0, that is THE liquid root (and vice versa).
 	if (conv(1) .and. lab(1) == 1 .and. .not. probada(2)) then
 	  probada(2) = .true.; conv(2) = .true.; etaR(2) = etaR(1); ArR(2) = ArR(1); conAr(2) = .true.; lab(2) = 1
 	  conv(1) = .false.
@@ -177,17 +177,17 @@ subroutine Z_TP_ws (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval, w
 	if (all(probada(k1:k2))) then
 	  hay = probada
 	  if (iTyp == 0 .and. (lab(1) == 0 .or. lab(2) == 0)) then
-	    hay = .false.; hay(1) = .true.          ! tipo C: una sola raíz
+	    hay = .false.; hay(1) = .true.          ! type C: a single root
 	    etaR = etaR(1); ArR = ArR(1)
 	  endif
 	  call resultado ()
 	  return
 	endif
 
-!	2. Clasificación (solo si alguna raíz no quedó probada)
+!	2. Classification (only if some root was not proven)
 	call classify_ws (model, NC, T, n, iso, ne, ws, spinodals = .false.)
 	if (iso%tipo /= ISO_A .and. any(conv)) then
-!	  Isoterma B o C: la raíz es única; sirve cualquiera de las ya encontradas
+!	  Isotherm B or C: the root is unique; any of those already found is valid
 	  k = 1
 	  if (.not. conv(1)) k = 2
 	  etaR = etaR(k); ArR = ArR(k); conAr = conAr(k)
@@ -205,14 +205,14 @@ subroutine Z_TP_ws (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval, w
 	  return
 	endif
 
-!	3. Camino robusto (reusa las raíces ya probadas)
+!	3. Robust path (reuses the roots already proven)
 	call roots_robust (model, NC, T, n, P, iso, iv, iTyp, hay, etaR, ne, ws, probada, iGues == 0)
 	where (.not. probada) conAr = .false.
 	call resultado ()
 
 contains
 
-!	Arma Z, label e IC a partir de hay y etaR
+!	Builds Z, label and IC from hay and etaR
 	subroutine resultado ()
 
 		integer :: kk
@@ -225,7 +225,7 @@ contains
 		    Vr(kk) = b/etaR(kk)
 		    label(kk) = etiqueta(etaR(kk))
 		  else
-!		    La fase pedida no existe (isoterma A): se devuelve la otra
+!		    The requested phase does not exist (isotherm A): the other one is returned
 		    Z(kk) = b*P/(etaR(3-kk)*nRT)
 		    Vr(kk) = b/etaR(3-kk)
 		    label(kk) = etiqueta(etaR(3-kk))
@@ -241,7 +241,7 @@ contains
 		    label(kk) = etiqueta(etaR(kk))
 		  enddo
 		  if (hay(1) .and. hay(2)) then
-!		    Comparación de G residual: G/(nRT) = A/(nRT) + Z - 1 - ln Z
+!		    Comparison of residual G: G/(nRT) = A/(nRT) + Z - 1 - ln Z
 		    do kk = 1, 2
 		      if (.not. conAr(kk)) call eval_P (model, NC, T, n, b, etaR(kk), Pc, f1x, f2x, ArR(kk), ne, ws)
 		      G(kk) = ArR(kk)/nRT + Z(kk) - 1 - log(Z(kk))
@@ -257,8 +257,8 @@ contains
 
 	endsubroutine resultado
 
-!	Etiqueta: con la isoterma clasificada, por la posición respecto de la inflexión;
-!	si no, la del camino rápido
+!	Label: with the classified isotherm, by the position relative to the inflection;
+!	otherwise, the one from the fast path
 	integer function etiqueta (e)
 		real(pr), intent(in) :: e
 		if (iso%tipo > 0) then
@@ -273,8 +273,8 @@ contains
 endsubroutine Z_TP_ws
 !-------------------------------------------------------------------------------
 !
-!	Clasificación de la isoterma P(eta) a T y n (no depende de P). Con spinodals =
-!	.false. no calcula las espinodales del tipo A (el solver las pide solo si hacen falta).
+!	Classification of the isotherm P(eta) at T and n (independent of P). With spinodals =
+!	.false. the spinodals of type A are not calculated (the solver asks for them only if needed).
 !
 subroutine isotherm_classify (model, NC, T, n, iso, ne, spinodals)
 
@@ -285,7 +285,7 @@ subroutine isotherm_classify (model, NC, T, n, iso, ne, spinodals)
 	integer, intent(inout)            :: ne
 	logical, intent(in), optional     :: spinodals
 
-	type(thermo_work) :: ws                      ! área de trabajo propia
+	type(thermo_work) :: ws                      ! own work area
 
 	call thermo_work_reset (ws)
 	call classify_ws (model, NC, T, n, iso, ne, ws, spinodals)
@@ -307,10 +307,10 @@ subroutine classify_ws (model, NC, T, n, iso, ne, ws, spinodals)
 
 	call thermo_covolume (model, NC, T, n, iso%b)
 
-!	Curvatura en eta -> 0 (signo de B2): si es >= 0 no hay inflexión (tipo C)
+!	Curvature at eta -> 0 (sign of B2): if it is >= 0 there is no inflection (type C)
 	call eval_P (model, NC, T, n, iso%b, eta0, P, f1, f2_0, Ar, ne, ws)
 
-!	Cota superior: dP/deta > 0 y d2P/deta2 > 0 (eta = 0.4, 0.7, 0.85, ...)
+!	Upper bound: dP/deta > 0 and d2P/deta2 > 0 (eta = 0.4, 0.7, 0.85, ...)
 	do k = 0, 50
 	  iso%eta_hi = 1 - 0.6_pr*0.5_pr**k
 	  call eval_P (model, NC, T, n, iso%b, iso%eta_hi, P, f1, f2, Ar, ne, ws)
@@ -323,14 +323,14 @@ subroutine classify_ws (model, NC, T, n, iso, ne, ws, spinodals)
 	  return
 	endif
 
-!	Inflexión: cero de d2P/deta2 en (eta0, eta_hi)
+!	Inflection: zero of d2P/deta2 in (eta0, eta_hi)
 	call zero_f2 (model, NC, T, n, iso%b, eta0, iso%eta_hi, f2_0, f2_hi, iso%eta_inf, f1_inf, iso%P_inf, ne, ws)
 	if (f1_inf > 0) then
 	  iso%tipo = ISO_B
 	  return
 	endif
 
-!	Tipo A: espinodales (ceros de dP/deta) a cada lado de la inflexión
+!	Type A: spinodals (zeros of dP/deta) on each side of the inflection
 	iso%tipo = ISO_A
 	if (present(spinodals)) then
 	  if (.not. spinodals) return
@@ -339,11 +339,11 @@ subroutine classify_ws (model, NC, T, n, iso, ne, ws, spinodals)
 
 endsubroutine classify_ws
 !-------------------------------------------------------------------------------
-!	Espinodales de una isoterma tipo A (ceros de dP/deta a cada lado de la inflexión).
+!	Spinodals of a type A isotherm (zeros of dP/deta on each side of the inflection).
 subroutine spinodals_A (model, NC, T, n, iso, ne, ws)
 
 	type(thermo_model), intent(inout)  :: model
-	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
+	type(thermo_work), intent(inout)  :: ws         ! work area of the calculation
 	integer, intent(in)                :: NC
 	real(pr), intent(in)               :: T, n(NC)
 	type(isotherm_data), intent(inout) :: iso
@@ -357,28 +357,28 @@ subroutine spinodals_A (model, NC, T, n, iso, ne, ws)
 endsubroutine spinodals_A
 !-------------------------------------------------------------------------------
 !
-!	Raíces del camino robusto en intervalos donde P es monótona creciente.
-!	hay(1): existe raíz de vapor; hay(2): existe raíz de líquido (en tipos B y C la
-!	raíz única se asigna a la fase pedida, o a ambas si iTyp = 0).
+!	Roots of the robust path in intervals where P is monotonically increasing.
+!	hay(1): a vapor root exists; hay(2): a liquid root exists (in types B and C the single
+!	root is assigned to the requested phase, or to both if iTyp = 0).
 !
 subroutine roots_robust (model, NC, T, n, P, iso, iv, iTyp, hay, etaR, ne, ws, probada, yaIntentoIG)
 
 	type(thermo_model), intent(inout) :: model
-	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
+	type(thermo_work), intent(inout)  :: ws         ! work area of the calculation
 	integer, intent(in)               :: NC, iv, iTyp
 	real(pr), intent(in)              :: T, n(NC), P
 	type(isotherm_data), intent(inout) :: iso
 	logical, intent(out)              :: hay(2)
-	real(pr), intent(inout)           :: etaR(2)      ! entrada: raíces ya probadas (si probada)
+	real(pr), intent(inout)           :: etaR(2)      ! input: roots already proven (if probada)
 	logical, intent(in)               :: probada(2)
-	logical, intent(in)               :: yaIntentoIG  ! el vapor ya se intentó desde el gas ideal
+	logical, intent(in)               :: yaIntentoIG  ! the vapor was already tried from the ideal gas
 	integer, intent(inout)            :: ne
 
 	real(pr) :: hi, Phi, f1, f2, Ar, eta, etaIG
 	logical  :: ok
 	integer  :: k
 
-!	Cota superior con P(hi) > P
+!	Upper bound with P(hi) > P
 	hi = iso%eta_hi
 	do k = 1, 60
 	  call eval_P (model, NC, T, n, iso%b, hi, Phi, f1, f2, Ar, ne, ws)
@@ -388,11 +388,11 @@ subroutine roots_robust (model, NC, T, n, P, iso, iv, iTyp, hay, etaR, ne, ws, p
 
 	hay = probada
 	where (.not. probada) etaR = 0
-!	Estimación de gas ideal para las raíces del lado de baja densidad
+!	Ideal-gas guess for the roots on the low-density side
 	etaIG = iso%b*P/(sum(n(:NC))*R_gas*T)
 	if (iso%tipo /= ISO_A) then
 
-!	  Raíz única en (0, hi)
+!	  Single root in (0, hi)
 	  call root_eta (model, NC, T, n, iso%b, P, 0.0_pr, hi, min(etaIG, 0.5_pr*hi), iv, eta, f1, f2, ne, ok, ws)
 	  etaR = eta
 	  if (iTyp < 0) then
@@ -410,10 +410,10 @@ subroutine roots_robust (model, NC, T, n, P, iso, iv, iTyp, hay, etaR, ne, ws, p
 
 	endif
 
-!	Tipo A. Las espinodales se calculan solo si hacen falta: si P(eta_inf) >= P, en
-!	(0, eta_inf) hay una única raíz (la de vapor); si P(eta_inf) <= P, en (eta_inf, hi)
-!	hay una única raíz (la de líquido). Si no, hace falta el extremo de P para saber si
-!	la raíz existe.
+!	Type A. The spinodals are calculated only if needed: if P(eta_inf) >= P, there is a
+!	single root in (0, eta_inf) (the vapor one); if P(eta_inf) <= P, there is a single root
+!	in (eta_inf, hi) (the liquid one). Otherwise, the extremum of P is needed to know whether
+!	the root exists.
 	if (iTyp <= 0 .and. .not. probada(1)) call raiz_vapor ()
 	if (iTyp >= 0 .and. .not. probada(2)) call raiz_liquido ()
 	if (iTyp < 0 .and. .not. hay(1) .and. .not. probada(2)) call raiz_liquido ()
@@ -424,8 +424,8 @@ contains
 	subroutine raiz_vapor ()
 		real(pr) :: Pc, Arx
 		if (iso%P_inf < P .and. .not. iso%spin .and. .not. yaIntentoIG) then
-!		  Intento directo desde el gas ideal: si converge con dP/deta > 0 por debajo de
-!		  la inflexión, es la raíz de vapor (la única en la rama creciente (0, eta_max)).
+!		  Direct attempt from the ideal gas: if it converges with dP/deta > 0 below the
+!		  inflection, it is the vapor root (the only one on the increasing branch (0, eta_max)).
 		  call root_eta (model, NC, T, n, iso%b, P, 0.0_pr, iso%eta_inf, min(etaIG, 0.5_pr*iso%eta_inf), iv, &
 		                 etaR(1), f1, f2, ne, ok, ws, itMax = 12)
 		  if (ok .and. f1 > 0) then
@@ -466,21 +466,21 @@ contains
 endsubroutine roots_robust
 !-------------------------------------------------------------------------------
 !
-!	Raíz de P(eta) = Ps en (lo, hi) con g(lo) < 0 < g(hi): Halley en la variable u = phi(eta)
-!	elegida, salvaguardado por bisección en eta. Si etaIni no está en (lo, hi), arranca del
-!	punto medio (o de la media geométrica si el intervalo abarca varios órdenes).
+!	Root of P(eta) = Ps in (lo, hi) with g(lo) < 0 < g(hi): Halley in the chosen variable
+!	u = phi(eta), safeguarded by bisection in eta. If etaIni is not in (lo, hi), it starts
+!	from the midpoint (or from the geometric mean if the interval spans several orders).
 !
 subroutine root_eta (model, NC, T, n, b, Ps, lo_in, hi_in, etaIni, iv, eta, f1, f2, ne, ok, ws, itMax, Ar_out)
 
 	type(thermo_model), intent(inout) :: model
-	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
+	type(thermo_work), intent(inout)  :: ws         ! work area of the calculation
 	integer, intent(in)               :: NC, iv
 	real(pr), intent(in)              :: T, n(NC), b, Ps, lo_in, hi_in, etaIni
 	real(pr), intent(out)             :: eta, f1, f2
 	integer, intent(inout)            :: ne
 	logical, intent(out)              :: ok
-	integer, intent(in), optional     :: itMax          ! máximo de iteraciones (por defecto maxIt)
-	real(pr), intent(out), optional   :: Ar_out         ! A^r en la última evaluación
+	integer, intent(in), optional     :: itMax          ! maximum number of iterations (default maxIt)
+	real(pr), intent(out), optional   :: Ar_out         ! A^r at the last evaluation
 
 	integer  :: it, ivx, nIt
 	real(pr) :: lo, hi, P, Ar, g, gp, gpp, d1, d2, u, du, den, etaN
@@ -502,14 +502,14 @@ subroutine root_eta (model, NC, T, n, b, Ps, lo_in, hi_in, etaIni, iv, eta, f1, 
 	  else
 	    hi = eta
 	  endif
-!	  Convergencia: residuo relativo a la escala de los términos que se restan (en un
-!	  líquido a P muy baja, P = nRT/V - ArV no puede resolverse mejor que ~eps*nRT/V)
+!	  Convergence: residual relative to the scale of the terms being subtracted (in a
+!	  liquid at very low P, P = nRT/V - ArV cannot be solved better than ~eps*nRT/V)
 	  if (abs(P - Ps) <= 1E-13_pr*max(Ps, sum(n(:NC))*R_gas*T*eta/b)) then
 	    ok = .true.
 	    return
 	  endif
 
-!	  Función y derivadas en eta
+!	  Function and derivatives in eta
 	  ivx = iv
 	  if (iv == VAR_LNETA_LNP .and. P <= 0) ivx = VAR_LNETA
 	  if (ivx == VAR_LNETA_LNP) then
@@ -522,12 +522,12 @@ subroutine root_eta (model, NC, T, n, b, Ps, lo_in, hi_in, etaIni, iv, eta, f1, 
 	    gpp = f2
 	  endif
 
-!	  Cambio de variable: g_u = g'/phi', g_uu = (g'' - g' phi''/phi')/phi'^2
+!	  Change of variable: g_u = g'/phi', g_uu = (g'' - g' phi''/phi')/phi'^2
 	  call phi_derivs (ivx, eta, u, d1, d2)
 	  gpp = (gpp - gp*d2/d1)/d1**2
 	  gp = gp/d1
 
-!	  Paso de Halley (Newton si el denominador no es favorable)
+!	  Halley step (Newton if the denominator is not favorable)
 	  du = -g/gp
 	  den = 2*gp*gp - g*gpp
 	  if (den*gp*gp > 0) then
@@ -548,15 +548,15 @@ subroutine root_eta (model, NC, T, n, b, Ps, lo_in, hi_in, etaIni, iv, eta, f1, 
 endsubroutine root_eta
 !-------------------------------------------------------------------------------
 !
-!	Cero de d2P/deta2 (inflexión) en (lo, hi) con f2(lo) < 0 < f2(hi) (valores ya
-!	conocidos): Illinois (regula falsi modificada) salvaguardado; no hay derivada de f2
-!	(requeriría ArV4). Basta una precisión moderada: la inflexión solo separa las ramas
-!	y da el signo de dP/deta en ella (las espinodales se refinan después).
+!	Zero of d2P/deta2 (inflection) in (lo, hi) with f2(lo) < 0 < f2(hi) (values already
+!	known): safeguarded Illinois (modified regula falsi); there is no derivative of f2
+!	(it would need ArV4). A moderate precision is enough: the inflection only separates
+!	the branches and gives the sign of dP/deta there (the spinodals are refined later).
 !
 subroutine zero_f2 (model, NC, T, n, b, lo_in, hi_in, flo_in, fhi_in, eta, f1, P, ne, ws)
 
 	type(thermo_model), intent(inout) :: model
-	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
+	type(thermo_work), intent(inout)  :: ws         ! work area of the calculation
 	integer, intent(in)               :: NC
 	real(pr), intent(in)              :: T, n(NC), b, lo_in, hi_in, flo_in, fhi_in
 	real(pr), intent(out)             :: eta, f1, P
@@ -568,8 +568,8 @@ subroutine zero_f2 (model, NC, T, n, b, lo_in, hi_in, flo_in, fhi_in, eta, f1, P
 	lo = lo_in; hi = hi_in
 	flo = flo_in; fhi = fhi_in
 	lado = 0
-!	Primera evaluación en una compacidad típica del punto crítico; después, regula falsi
-!	(Illinois) en ln(eta), porque f2 varía varios órdenes entre eta -> 0 y el líquido.
+!	First evaluation at a packing fraction typical of the critical point; then regula falsi
+!	(Illinois) in ln(eta), because f2 varies several orders between eta -> 0 and the liquid.
 	eta = 0.13_pr
 	do it = 1, maxIt
 	  if (it > 1) eta = exp((log(lo)*fhi - log(hi)*flo)/(fhi - flo))
@@ -591,14 +591,14 @@ subroutine zero_f2 (model, NC, T, n, b, lo_in, hi_in, flo_in, fhi_in, eta, f1, P
 endsubroutine zero_f2
 !-------------------------------------------------------------------------------
 !
-!	Cero de dP/deta (espinodal) en (lo, hi), con cambio de signo de f1 en el intervalo
-!	(sgnLo = signo de f1 en lo, conocido): Newton con derivada d2P/deta2 (ArV3),
-!	salvaguardado por bisección. Arranca en el punto medio aritmético.
+!	Zero of dP/deta (spinodal) in (lo, hi), with a sign change of f1 in the interval
+!	(sgnLo = sign of f1 at lo, known): Newton with derivative d2P/deta2 (ArV3),
+!	safeguarded by bisection. It starts at the arithmetic midpoint.
 !
 subroutine zero_f1 (model, NC, T, n, b, lo_in, hi_in, sgnLo, eta, Pe, ne, ws)
 
 	type(thermo_model), intent(inout) :: model
-	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
+	type(thermo_work), intent(inout)  :: ws         ! work area of the calculation
 	integer, intent(in)               :: NC
 	real(pr), intent(in)              :: T, n(NC), b, lo_in, hi_in, sgnLo
 	real(pr), intent(out)             :: eta, Pe
@@ -626,13 +626,13 @@ subroutine zero_f1 (model, NC, T, n, b, lo_in, hi_in, sgnLo, eta, Pe, ne, ws)
 endsubroutine zero_f1
 !-------------------------------------------------------------------------------
 !
-!	Etiqueta en el camino rápido (sin clasificar): d2P/deta2 < 0 -> vapor; si > 0, es
-!	líquido salvo que la isoterma sea tipo C (curvatura >= 0 también en eta -> 0).
+!	Label in the fast path (without classification): d2P/deta2 < 0 -> vapor; if > 0, it is
+!	liquid unless the isotherm is type C (curvature >= 0 also at eta -> 0).
 !
 subroutine label_fast (model, NC, T, n, b, f2, lab, ne, ws)
 
 	type(thermo_model), intent(inout) :: model
-	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
+	type(thermo_work), intent(inout)  :: ws         ! work area of the calculation
 	integer, intent(in)               :: NC
 	real(pr), intent(in)              :: T, n(NC), b, f2
 	integer, intent(out)              :: lab
@@ -666,12 +666,12 @@ integer function label_iso (iso, eta)
 endfunction label_iso
 !-------------------------------------------------------------------------------
 !
-!	P, dP/deta y d2P/deta2 en eta (una evaluación del modelo).
+!	P, dP/deta and d2P/deta2 at eta (one model evaluation).
 !
 subroutine eval_P (model, NC, T, n, b, eta, P, f1, f2, Ar, ne, ws)
 
 	type(thermo_model), intent(inout) :: model
-	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
+	type(thermo_work), intent(inout)  :: ws         ! work area of the calculation
 	integer, intent(in)               :: NC
 	real(pr), intent(in)              :: T, n(NC), b, eta
 	real(pr), intent(out)             :: P, f1, f2, Ar
@@ -691,7 +691,7 @@ subroutine eval_P (model, NC, T, n, b, eta, P, f1, f2, Ar, ne, ws)
 endsubroutine eval_P
 !-------------------------------------------------------------------------------
 !
-!	Transformaciones u = phi(eta): valor, phi' y phi''; e inversa.
+!	Transformations u = phi(eta): value, phi' and phi''; and inverse.
 !
 subroutine phi_derivs (iv, eta, u, d1, d2)
 
@@ -721,7 +721,7 @@ real(pr) function phi_inv (iv, u)
 	case (VAR_LN1ME)
 	  phi_inv = 1 - exp(-u)
 	case (VAR_INV1ME3)
-	  phi_inv = -1                       ! fuera de rango -> bisección
+	  phi_inv = -1                       ! out of range -> bisection
 	  if (u > 0) phi_inv = 1 - u**(-1.0_pr/3)
 	case (VAR_LNETA, VAR_LNETA_LNP)
 	  phi_inv = exp(min(u, 0.0_pr))
@@ -731,7 +731,7 @@ real(pr) function phi_inv (iv, u)
 
 endfunction phi_inv
 !-------------------------------------------------------------------------------
-!	Punto medio en eta; media geométrica si el intervalo abarca más de un orden.
+!	Midpoint in eta; geometric mean if the interval spans more than one order.
 real(pr) function punto_medio (lo, hi)
 
 	real(pr), intent(in) :: lo, hi

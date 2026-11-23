@@ -1,19 +1,19 @@
 !===============================================================================
-!  thermo_models: contenedor de modelos y despachador.
+!  thermo_models: model container and dispatcher.
 !
-!  Los algoritmos (volumen, flash, estabilidad, saturación, críticos) reciben
-!  type(thermo_model) y llaman solo a las rutinas de este módulo; nunca a un
-!  modelo concreto.
+!  The algorithms (volume, flash, stability, saturation, critical points) receive
+!  type(thermo_model) and call only the routines of this module; never a specific
+!  model.
 !
-!  Agregar un modelo:
-!    1. sumar su constante MODEL_xxx;
-!    2. sumar su componente de datos al tipo thermo_model;
-!    3. sumar un "case" en cada rutina despachadora.
+!  Adding a model:
+!    1. add its MODEL_xxx constant;
+!    2. add its data component to the thermo_model type;
+!    3. add a "case" to each dispatcher routine.
 !
-!  El modelo se pasa intent(inout) porque puede guardar un caché (por ejemplo,
-!  lo que depende de T en la GCA).
+!  The model is passed intent(inout) because it may store a cache (e.g., what depends
+!  on T in the GCA).
 !
-!  Unidades: T [K], V [L], n [mol], P [bar]; Ar [bar L].
+!  Units: T [K], V [L], n [mol], P [bar]; Ar [bar L].
 !===============================================================================
 module thermo_models
 
@@ -26,20 +26,20 @@ module thermo_models
 
 	integer, parameter :: MODEL_NONE = 0, MODEL_GCA = 1
 
-!	Conversión atm -> bar consistente con las constantes de la GCA (R = 82.05 atm cm3/(mol K)
-!	y 0.08314472 bar L/(mol K)): para el modelo, 1 atm = 1.013342 bar
+!	atm -> bar conversion consistent with the GCA constants (R = 82.05 atm cm3/(mol K)
+!	and 0.08314472 bar L/(mol K)): for the model, 1 atm = 1.013342 bar
 	real(pr), parameter :: atm2bar = 0.08314472_pr*1000/82.05_pr
 
 	type thermo_model
-	  integer        :: id = MODEL_NONE      ! qué modelo es
-	  type(gca_data) :: gca                  ! datos si id == MODEL_GCA
+	  integer        :: id = MODEL_NONE      ! which model it is
+	  type(gca_data) :: gca                  ! data if id == MODEL_GCA
 	end type thermo_model
 
-!	Área de trabajo de un cálculo (solver de volumen, flash, ...). NO es estado del
-!	modelo: quien hace el cálculo la declara como variable local, la reinicia con
-!	thermo_work_reset al empezar y la pasa a thermo_Ar. Cada modelo
-!	guarda ahí lo que le sirva entre evaluaciones del mismo cálculo (en la GCA, la
-!	continuación de las fracciones no asociadas).
+!	Work area of a calculation (volume solver, flash, ...). It is NOT state of the model:
+!	the routine doing the calculation declares it as a local variable, resets it with
+!	thermo_work_reset at the start and passes it to thermo_Ar. Each model stores there
+!	whatever is useful between evaluations of the same calculation (in the GCA, the
+!	continuation of the non-bonded fractions).
 	type thermo_work
 	  type(gca_work) :: gca
 	end type thermo_work
@@ -47,7 +47,7 @@ module thermo_models
 contains
 
 !-------------------------------------------------------------------------------
-!	Reinicia el área de trabajo (al empezar un cálculo).
+!	Resets the work area (at the start of a calculation).
 subroutine thermo_work_reset (work)
 
 	type(thermo_work), intent(inout) :: work
@@ -57,15 +57,15 @@ subroutine thermo_work_reset (work)
 endsubroutine thermo_work_reset
 !-------------------------------------------------------------------------------
 !
-!	Energía de Helmholtz residual y derivadas.
+!	Residual Helmholtz energy and derivatives.
 !
-!	iDer  = 0: sin derivadas en n; 1: 1as (Arn, ArVn y, si iTemp > 0, ArTn); 2: también Arn2
-!	iTemp = 0: sin derivadas en T; 1: ArT, ArTV (y ArTn); 2: también ArT2
-!	Ar, ArV, ArV2 siempre. ArV3 solo si thermo_has_ArV3(model); si no, se devuelve 0.
-!	work (opcional): área de trabajo del cálculo en curso (ver thermo_work).
+!	iDer  = 0: no derivatives in n; 1: first ones (Arn, ArVn and, if iTemp > 0, ArTn); 2: also Arn2
+!	iTemp = 0: no derivatives in T; 1: ArT, ArTV (and ArTn); 2: also ArT2
+!	Ar, ArV, ArV2 always. ArV3 only if thermo_has_ArV3(model); otherwise 0 is returned.
+!	work (optional): work area of the current calculation (see thermo_work).
 !
-!	Nota: se llama thermo_Ar y no Ar para no chocar con variables Ar de los
-!	programas que usan este módulo.
+!	Note: it is called thermo_Ar and not Ar to avoid clashing with Ar variables of the
+!	programs that use this module.
 !
 subroutine thermo_Ar (model, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3, work)
 
@@ -86,7 +86,7 @@ subroutine thermo_Ar (model, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2,
 	  endif
 
 	case default
-	  write (*, '(A, I0)') 'thermo_Ar: modelo no definido, id = ', model%id
+	  write (*, '(A, I0)') 'thermo_Ar: undefined model, id = ', model%id
 	  stop 1
 
 	end select
@@ -94,8 +94,8 @@ subroutine thermo_Ar (model, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2,
 endsubroutine thermo_Ar
 !-------------------------------------------------------------------------------
 !
-!	Cota inferior del volumen (co-volumen) de la mezcla [L]: el volumen debe
-!	cumplir V > b. Depende del modelo (b en cúbicas; esfera dura con d(T) en la GCA).
+!	Lower bound of the volume (co-volume) of the mixture [L]: the volume must satisfy
+!	V > b. It depends on the model (b in cubics; hard spheres with d(T) in the GCA).
 !
 subroutine thermo_covolume (model, NC, T, n, b)
 
@@ -110,7 +110,7 @@ subroutine thermo_covolume (model, NC, T, n, b)
 	  call gca_covolume (model%gca, NC, T, n, b)
 
 	case default
-	  write (*, '(A, I0)') 'thermo_covolume: modelo no definido, id = ', model%id
+	  write (*, '(A, I0)') 'thermo_covolume: undefined model, id = ', model%id
 	  stop 1
 
 	end select
@@ -118,8 +118,8 @@ subroutine thermo_covolume (model, NC, T, n, b)
 endsubroutine thermo_covolume
 !-------------------------------------------------------------------------------
 !
-!	¿El modelo provee ArV3 analítica? Si no, el algoritmo debe usar otro
-!	método (por ejemplo, Newton de 2º orden o una aproximación numérica).
+!	Does the model provide an analytical ArV3? If not, the algorithm must use another
+!	method (e.g., 2nd-order Newton or a numerical approximation).
 !
 logical function thermo_has_ArV3 (model)
 
@@ -137,8 +137,8 @@ endfunction thermo_has_ArV3
 
 !-------------------------------------------------------------------------------
 !
-!	Propiedades críticas y factor acéntrico de los compuestos puros (para estimaciones
-!	iniciales, p. ej. la ecuación de Wilson). Tc [K], Pc [bar].
+!	Critical properties and acentric factor of the pure compounds (for initial guesses,
+!	e.g., the Wilson equation). Tc [K], Pc [bar].
 !
 subroutine thermo_critical (model, NC, Tc, Pc, omega)
 

@@ -1,10 +1,10 @@
 !===============================================================================
-!  saturation: puntos de saturación, agnóstico del modelo.
+!  saturation: saturation points, model-agnostic.
 !
-!  Hoy: presión de saturación de un componente puro. Más adelante: burbuja, rocío y
-!  líquido-líquido de mezclas.
+!  Now: saturation pressure of a pure compound. Later: bubble, dew and liquid-liquid points
+!  of mixtures.
 !
-!  Unidades: T [K], P [bar].
+!  Units: T [K], P [bar].
 !===============================================================================
 module saturation
 
@@ -19,19 +19,19 @@ contains
 
 !-------------------------------------------------------------------------------
 !
-!	Presión de saturación del componente i puro a T: ln phi^L(T,P) = ln phi^V(T,P).
+!	Saturation pressure of pure compound i at T: ln phi^L(T,P) = ln phi^V(T,P).
 !
-!	Newton en ln P con derivada exacta: para un puro, d ln phi/d ln P = Z - 1, así que
-!	d(ln phi^L - ln phi^V)/d ln P = Z_L - Z_V. Paso acotado a |d ln P| <= 1 solo cerca del
-!	crítico (Z_V - Z_L < 0.9); lejos, el paso completo equivale a p^sat = f^L(T,P)/phi^V.
-!	Si a la P de la iteración no existe la raíz líquida (o la de vapor), P se aumenta
-!	(o se reduce) y se sigue.
+!	Newton in ln P with exact derivative: for a pure compound, d ln phi/d ln P = Z - 1, so
+!	d(ln phi^L - ln phi^V)/d ln P = Z_L - Z_V. The step is limited to |d ln P| <= 1 only near
+!	the critical point (Z_V - Z_L < 0.9); far from it, the full step is p^sat = f^L(T,P)/phi^V.
+!	If the liquid (or vapor) root does not exist at the current P, P is increased (or
+!	decreased) and the iteration goes on.
 !
-!	P (inout): estimación inicial (> 0) y resultado.
-!	info: 0 convergió; 1 sin convergencia; 2 sin dos fases distintas (T >= Tc del modelo
-!	      o solución trivial).
-!	Z(2) (opcional): Z del vapor y del líquido en la solución.
-!	nIt (opcional): número de iteraciones.
+!	P (inout): initial guess (> 0) and result.
+!	info: 0 converged; 1 not converged; 2 no two distinct phases (T >= Tc of the model,
+!	      or trivial solution).
+!	Z(2) (optional): Z of vapor and liquid at the solution.
+!	nIt (optional): number of iterations.
 !
 subroutine psat_pure (model, NC, i, T, P, info, Z, nIt)
 
@@ -63,27 +63,27 @@ subroutine psat_pure (model, NC, i, T, P, info, Z, nIt)
 	  call lnphi_TP (model, NC, T, P, n, +1, iGues, ZL, labL, ICL, lnphiL, work = wL)
 	  iGues = 1
 
-!	  Fase inexistente a esta P: mover P hacia la región de dos raíces
+!	  Missing phase at this P: move P towards the two-root region
 	  if (ICV == -1 .and. ICL == 1) then
-	    lnP = lnP - 0.5_pr                       ! no hay vapor: P demasiado alta
+	    lnP = lnP - 0.5_pr                       ! no vapor: P too high
 	    iGues = 0
 	    cycle
 	  elseif (ICL == -1 .and. ICV == 1) then
-	    lnP = lnP + 0.5_pr                       ! no hay líquido: P demasiado baja
+	    lnP = lnP + 0.5_pr                       ! no liquid: P too low
 	    iGues = 0
 	    cycle
 	  elseif (abs(ZV(1) - ZL(2)) <= 1E-10_pr*ZV(1)) then
-	    info = 2                                 ! una sola raíz: sin equilibrio L-V
+	    info = 2                                 ! single root: no L-V equilibrium
 	    exit
 	  endif
 
 	  f = lnphiL(i) - lnphiV(i)
 	  dlnP = -f/(ZL(2) - ZV(1))
-!	  Lejos del crítico (Z_V - Z_L > 0.9) el paso completo es seguro: con vapor casi ideal es
-!	  ln P_nuevo = ln phi^L(T,P) + ln P - ln phi^V, es decir, p^sat = f^L(T,P)/phi^V salvo la
-!	  corrección de Poynting, que se anula en la iteración siguiente (contracción ~ Z_L/Z_V).
-!	  Así una p^sat de 1e-20 bar se alcanza en 2-3 iteraciones desde cualquier P con líquido.
-!	  Cerca del crítico, el paso se acota a |d ln P| <= 1.
+!	  Far from the critical point (Z_V - Z_L > 0.9) the full step is safe: with a nearly ideal
+!	  vapor it is ln P_new = ln phi^L(T,P) + ln P - ln phi^V, i.e., p^sat = f^L(T,P)/phi^V up to
+!	  the Poynting correction, which vanishes at the next iteration (contraction ~ Z_L/Z_V).
+!	  So a p^sat of 1e-20 bar is reached in 2-3 iterations from any P with a liquid root.
+!	  Near the critical point, the step is limited to |d ln P| <= 1.
 	  if (ZV(1) - ZL(2) < 0.9_pr .and. abs(dlnP) > 1) dlnP = sign(1.0_pr, dlnP)
 	  lnP = lnP + dlnP
 	  if (abs(f) < 1E-12_pr .or. abs(dlnP) < 1E-13_pr) then

@@ -1,8 +1,8 @@
 !===============================================================================
-!  linalg: álgebra lineal densa para sistemas chicos (Newton de los algoritmos).
+!  linalg: dense linear algebra for small systems (Newton steps of the algorithms).
 !
-!  lu_factor: factorización LU con pivoteo parcial (en el lugar, como LUDCMP).
-!  lu_solve:  resuelve A x = b con la factorización (b se reemplaza por x).
+!  lu_factor: LU factorization with partial pivoting (in place, as LUDCMP).
+!  lu_solve:  solves A x = b with the factorization (b is replaced by x).
 !===============================================================================
 module linalg
 
@@ -15,7 +15,7 @@ module linalg
 contains
 
 !-------------------------------------------------------------------------------
-!	info = 0: ok; info = k > 0: pivote nulo en la columna k (matriz singular).
+!	info = 0: ok; info = k > 0: zero pivot in column k (singular matrix).
 subroutine lu_factor (n, A, piv, info)
 
 	integer, intent(in)     :: n

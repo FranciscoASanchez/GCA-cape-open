@@ -1,18 +1,18 @@
 !===============================================================================
-!  gca_model: GCA-EOS con estado por instancia.
+!  gca_model: GCA-EOS with per-instance state.
 !
-!  Origen: Codigo_GPEC/Nueva carpeta/gcaeosv.f90 (GCAEOS_Ar versión 2.0),
-!  transformado sin cambiar la aritmética:
-!    - el módulo GCAEOS_parameters pasa a ser el tipo gca_data (una instancia
-!      por modelo cargado; varias instancias pueden convivir);
-!    - lo que depende de T (d, g, Delta y sus derivadas) se guarda como caché
-!      en gca_data; gca_Ar lo recalcula solo si cambió T (siempre hasta 2º orden
-!      en T), así que ya no hace falta llamar a GCA_T_parameters antes;
-!    - variables locales sin inicialización en la declaración (sin save
-!      implícito); Xs y b_gc son locales;
-!    - corrección: T2 sin inicializar en GCA_T_parameters con t_deriv = 1.
+!  Origin: Codigo_GPEC/Nueva carpeta/gcaeosv.f90 (GCAEOS_Ar version 2.0),
+!  transformed without changing the arithmetic:
+!    - the GCAEOS_parameters module becomes the gca_data type (one instance per
+!      loaded model; several instances may coexist);
+!    - what depends on T (d, g, Delta and their derivatives) is stored as a cache in
+!      gca_data; gca_Ar recalculates it only if T changed (always up to 2nd order in
+!      T), so GCA_T_parameters no longer needs to be called beforehand;
+!    - local variables without initialization in the declaration (no implicit save);
+!      Xs and b_gc are local;
+!    - fix: T2 not initialized in GCA_T_parameters with t_deriv = 1.
 !
-!  Unidades: T [K], V [L], n [mol]; Ar [bar L], ArV [bar], ...
+!  Units: T [K], V [L], n [mol]; Ar [bar L], ArV [bar], ...
 !===============================================================================
 module gca_model
 
@@ -24,38 +24,38 @@ module gca_model
 	public :: pr, NCM, NGM, NSM, NGAM, gca_data, gca_work, gca_work_reset, gca_read, gca_read_legacy, gca_Ar, gca_covolume, gca_invalidate_cache
 
 	integer, parameter  :: pr = c_double
-	integer, parameter  :: NCM = 30, NGM = 30, NGAM = 14      ! NSM viene del módulo association
+	integer, parameter  :: NCM = 30, NGM = 30, NGAM = 14      ! NSM comes from the association module
 	integer, parameter  :: zz = 10
 	real(pr), parameter :: Rgas = 0.08314472_pr, RGC = 82.05_pr
 
-!	Todo el estado de una instancia de la GCA-EOS
+!	All the state of an instance of the GCA-EOS
 	type gca_data
 
 	  integer                       :: NC = 0, NG = 0, NGA = 0, NST = 0
 
 !	  Compuestos
 	  real(pr), dimension(NCM)      :: TC, PC, omega, Tsat, Psat, dc, HA, HB
-!	  Datos de la línea extra del formato de TPF/GC3 (gca_read_legacy): masa molar [g/mol],
-!	  corrección de Peneloux [cm3/mol] y coeficientes de Cp de gas ideal (Passut-Danner)
+!	  Data of the extra line of the TPF/GC3 format (gca_read_legacy): molar mass [g/mol],
+!	  Peneloux correction [cm3/mol] and ideal-gas Cp coefficients (Passut-Danner)
 	  real(pr), dimension(NCM)      :: MW, Pen
 	  real(pr)                      :: CpCoef(7,NCM)
 	  character(10), dimension(NCM) :: cName
 
-!	  Grupos atractivos
+!	  Attractive groups
 	  integer, dimension(NCM,NGM)   :: ny
 	  real(pr), dimension(NGM)      :: EPX, gstr, g1, g2, q, Tspl, Tstr
 	  real(pr), dimension(NGM,NGM)  :: alpha, kstr, kp
 	  character(10), dimension(NGM) :: GName
 
-!	  Asociación
+!	  Association
 	  integer                       :: sigma(NSM,NCM)
 	  real(pr), dimension(NSM,NSM)  :: eps_R, kappa
 	  character(10),dimension(NGAM) :: GAName
-!	  Solución analítica de Xs para NST = 1 y NST = 2 sin autoasociación (las derivadas
-!	  siguen por la vía general). .false. fuerza la solución numérica (OptiNewton).
+!	  Analytical solution of Xs for NST = 1 and NST = 2 without self-association (the
+!	  derivatives follow the general path). .false. forces the numerical solution (OptiNewton).
 	  logical                       :: analytic_Xs = .true.
 
-!	  Caché de lo que depende de T (válido si T == T_cache; siempre hasta 2º orden en T)
+!	  Cache of what depends on T (valid if T == T_cache; always up to 2nd order in T)
 	  real(pr)                      :: T_cache = -1
 	  real(pr), dimension(NCM)      :: d, dt, dt2
 	  real(pr), dimension(NGM,NGM)  :: g, dgdT, d2gdT2
@@ -63,11 +63,11 @@ module gca_model
 
 	end type gca_data
 
-!	Etapa V de gca_Ar (todo lo que depende de V y que usa la etapa de derivadas en n y T),
-!	válida para T, V y n iguales a los guardados. Permite que una llamada con derivadas
-!	en el V ya convergido (por ejemplo, ln phi después del solver de volumen) no repita
-!	la parte de volumen. Generado a partir de la lista de variables de la etapa V que
-!	lee la etapa de derivadas (ver docs).
+!	V stage of gca_Ar (everything that depends on V and is used by the stage of derivatives
+!	in n and T), valid for T, V and n equal to the stored ones. It allows a call with
+!	derivatives at an already converged V (e.g., ln phi after the volume solver) not to
+!	repeat the volume part. Generated from the list of V-stage variables read by the
+!	derivative stage (see docs).
 	type gca_vstage
 	  logical  :: ok
 	  real(pr) :: T, V, n(NCM)
@@ -79,16 +79,16 @@ module gca_model
 	  real(pr), dimension(NSM)     :: aux, dXs_dT, dXs_dV, sm, sm_Xs, Xs
 	  real(pr) :: dFVas, dia, DNOM, DYDV, Fas, Ffv, lambda1, lambda2, lambda3, Ntot, Prep, qT, R1, R2, R33, R34, R4, R6, RG_ratio, RT, Vgc, Y, Y2, Ar, ArV, ArV2, ArV3
 	end type gca_vstage
-!	Área de trabajo de un cálculo (solver de volumen, flash): NO es estado del modelo.
-!	Es una variable local de quien llama, reiniciada con gca_work_reset al empezar cada
-!	cálculo, y se pasa a gca_Ar como argumento opcional. Sin valores por defecto a
-!	propósito (ver assoc_work).
+!	Work area of a calculation (volume solver, flash): it is NOT state of the model. It is
+!	a local variable of the caller, reset with gca_work_reset at the start of each
+!	calculation, and passed to gca_Ar as an optional argument. No default values on
+!	purpose (see assoc_work).
 	type gca_work
 	  type(assoc_work) :: assoc
-	  type(gca_vstage) :: vs                  ! etapa V de la última evaluación
-!	  Lo que no depende de V (válido para T y n iguales a los guardados): n*nu, q~, theta,
-!	  moles de sitios y lambda_1..3. Si cambian los parámetros del modelo, no reusar el
-!	  área de trabajo (vive lo que dura un cálculo).
+	  type(gca_vstage) :: vs                  ! V stage of the last evaluation
+!	  What does not depend on V (valid for T and n equal to the stored ones): n*nu, q~,
+!	  theta, moles of sites and lambda_1..3. If the model parameters change, do not reuse
+!	  the work area (it lives as long as a calculation).
 	  logical  :: comp_ok
 	  real(pr) :: T, n(NCM)
 	  real(pr) :: NyT(NGM), qT, theta(NGM), sm(NSM), lambda1, lambda2, lambda3
@@ -98,8 +98,8 @@ contains
 
 !-------------------------------------------------------------------------------
 !
-!	Invalida el caché de lo que depende de T. Llamar siempre que se modifiquen
-!	parámetros del modelo (por ejemplo, desde una rutina set_params).
+!	Invalidates the cache of what depends on T. Call it whenever model parameters are
+!	modified (e.g., from a set_params routine).
 !
 subroutine gca_work_reset (work)
 
@@ -112,8 +112,8 @@ subroutine gca_work_reset (work)
 endsubroutine gca_work_reset
 !-------------------------------------------------------------------------------
 !
-!	Invalida el caché de lo que depende de T. Llamar siempre que se modifiquen
-!	parámetros del modelo (por ejemplo, desde una rutina set_params).
+!	Invalidates the cache of what depends on T. Call it whenever model parameters are
+!	modified (e.g., from a set_params routine).
 !
 subroutine gca_invalidate_cache (gca)
 
@@ -124,9 +124,9 @@ subroutine gca_invalidate_cache (gca)
 endsubroutine gca_invalidate_cache
 !-------------------------------------------------------------------------------
 !
-!	Lee un modelo completo: línea "NC NG NGA", parámetros grupales (PARGR)
-!	y moleculares (PARMOL). Los archivos FOR0xx.DAT se buscan en el
-!	directorio actual.
+!	Reads a complete model: line "NC NG NGA", group parameters (PARGR) and molecular
+!	parameters (PARMOL). The FOR0xx.DAT files are looked for in the current
+!	directory.
 !
 subroutine gca_read (gca, inputFile, outputFile)
 
@@ -141,13 +141,13 @@ subroutine gca_read (gca, inputFile, outputFile)
 endsubroutine gca_read
 !-------------------------------------------------------------------------------
 !
-!	Lee un modelo con el formato de entrada de TPfractionFlash/GC3 (thermopack):
-!	línea "NG NGA", parámetros grupales (PARGR, igual que gca_read) y moleculares con
-!	el formato viejo de PARMOL: línea nUnit (0: Pc y Psat en MPa; 1: en atm) y, por
-!	compuesto, nombre / Tc Pc omega Tsat Psat dc / M Peneloux A B C D E F G.
-!	Si dc = 0 se estima desde Tc y Pc. NO reajusta dc a (Tsat, Psat): eso lo hace
-!	gca_load_legacy (módulo gca_tools), que necesita el cálculo de presión de saturación.
-!	Unidades guardadas: Tc, Tsat [K]; Pc, Psat [atm].
+!	Reads a model with the TPfractionFlash/GC3 input format (thermopack): line "NG NGA",
+!	group parameters (PARGR, as in gca_read) and molecular parameters with the old PARMOL
+!	format: line nUnit (0: Pc and Psat in MPa; 1: in atm) and, for each
+!	compound, name / Tc Pc omega Tsat Psat dc / M Peneloux A B C D E F G.
+!	If dc = 0 it is estimated from Tc and Pc. It does NOT fit dc to (Tsat, Psat): that is
+!	done by gca_load_legacy (gca_tools module), which needs the saturation-pressure calculation.
+!	Stored units: Tc, Tsat [K]; Pc, Psat [atm].
 !
 subroutine gca_read_legacy (gca, NC, inputFile, outputFile)
 
@@ -173,7 +173,7 @@ subroutine gca_read_legacy (gca, NC, inputFile, outputFile)
 	    gca%Psat(i) = gca%Psat(i)/0.101325_pr
 	  endif
 	  if (gca%dc(i) == 0) gca%dc(i) = (7.337449944_pr*gca%TC(i)/gca%PC(i))**.3333333333D0
-!	  Constantes de Antoine aproximadas (como en PARMOL): estimación de presiones de saturación
+!	  Approximate Antoine constants (as in PARMOL): guess of saturation pressures
 	  if (gca%Tsat(i) < 1.D-1) then
 	    Tin = 0.7_pr*gca%TC(i)
 	    Pin = gca%PC(i)*exp(-(1 + gca%omega(i))*2.3026_pr)
@@ -193,10 +193,10 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
     
 !-----------------------------------------------------------------------
 
-!	iDer = 1: derivadas 1ª respecto del número de moles
-!	     = 2:     "     2ª
+!	iDer = 1: first derivatives with respect to the number of moles
+!	     = 2:     "     second   "
 !
-!	iTemp = 1: derivadas respecto de T
+!	iTemp = 1: derivatives with respect to T
 !
 !-----------------------------------------------------------------------
 	implicit none
@@ -207,8 +207,8 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	real(pr), parameter ::  pi = dacos(-1.0_pr), macheps = epsilon(1.0_pr)
 
 !
-	type(gca_data), intent(inout) :: gca             !! modelo (inout: caché de lo que depende de T)
-	type(gca_work), intent(inout), optional :: work  !! área de trabajo del cálculo (continuación de Xs)
+	type(gca_data), intent(inout) :: gca             !! model (inout: cache of what depends on T)
+	type(gca_work), intent(inout), optional :: work  !! work area of the calculation (Xs continuation)
 	integer, intent(in)  :: NC, iDer, iTemp
 	real(pr), intent(in) :: n(NC)                        !! Moles vector [mol]
 	real(pr), intent(in) :: T                           !! Temperature [K]
@@ -219,7 +219,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	real(pr), intent(out) :: ArT              !! \(\frac{dAr}{dT}\) [bar L/K]
 	real(pr), intent(out) :: Artv             !! \left(\ \frac{\partial^2\ A^{\mathrm{R}}}{\partial\ V\ \partial\ T}\ \right)_{\bf{n}} [bar/K]
 	real(pr), intent(out) :: ArV2             !! \(\frac{d^2A^\mathrm{R}}{\partial V^2}\)
-	real(pr), intent(out) :: ArV3             !! \(\frac{\partial^3 A^\mathrm{R}}{\partial V^3}\) [bar/L^2]; siempre se calcula (costo bajo)
+	real(pr), intent(out) :: ArV3             !! \(\frac{\partial^3 A^\mathrm{R}}{\partial V^3}\) [bar/L^2]; always calculated (low cost)
 	real(pr), intent(out) :: ArT2             !! \(\frac{d^2A^\mathrm{R}}{\partial T^2}\)
 	real(pr), intent(out) :: Arn(NC)          !! \(\frac{\partial A^\mathrm{R}}{\partial n_i}\)
 	real(pr), intent(out) :: ArVn(NC)         !! \(\frac{\partial^2 A^\mathrm{R}}{\partial V \partial n_i}\)
@@ -236,18 +236,18 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	real(pr)                     :: argu, aa, AAH, ajk, akj, alf, Arn2_att(NC,NC), ArTV_att, arg, D2, d2AdT2a, D2ARG, d2Q, d2tau, D3, D4, D5, D6, D7, dAdTa, daKJ, darg, daT, dCrt, ddel, delI, delIK, dFdTa, dFV2att, dFV3att, dFVatt, dH2T, dH4T, dH5T, DH6T, dnom, dP, dPdTat, DQ_p, Fatt, H2, H2_p, H2H4, H2H8, H3H5, H3ij, H3kj, H4, H5, H6, H7ij, H7H6, H7kj, H8, H8ij, H9ij, H9kj, H10ij, H10kj, H11, H12, H20, H21, H30, H30TT, H31, H31TT, H32, H33, H34, H35, H36, Hder, HEL, HEL2, HEL2k, HEL3K, HEL4k, HEL5k, HEL6k, HEL7K, HEL9, HEL10, HEL11k, HEL12k, HEL13k, HEL14k, HELP, HELP1, HELPi, HELPi1, HELPi2, HELPT, qt, PSij, PSik, PTij, PSkj, tau, tet, thetaA, thetaE, thetaU, xMSi, xMSk, xSum
 	real(pr), dimension(gca%NG)      :: dH2dT, dH4dT, dH5dT, dH6dT, HELP2, HELP4, HELP5, HELP6, HELP11, HELP12, HELP13, HELP14, nyT, theta
 	real(pr), dimension(NC,gca%NG)   :: dH3dT, dH7dT, HELP8, PS
-!	HELP3, HELP7, HELP9 y HELP10 se indexan (compuesto, grupo): el código original los
-!	declaraba (NG,NG) y con NC > NG escribía fuera del arreglo (corregido 2026-11-23)
+!	HELP3, HELP7, HELP9 and HELP10 are indexed (compound, group): the original code
+!	declared them (NG,NG) and with NC > NG wrote outside the array (fixed 2026-11-23)
 	real(pr), dimension(NC,gca%NG)       :: HELP3, HELP7, HELP9, HELP10
 	real(pr), dimension(gca%NG,gca%NG)   :: Aat_jk, DeltaAat_jk, E
 
 !	Internal variables used exclusively by the association term
 	integer, dimension(gca%NST)      :: pivot_vector
-	logical                          :: analytic                ! Xs por solución analítica
-	logical                          :: continua                ! Xs inicial por continuación
-	logical                          :: compCache               ! lo que no depende de V viene del área de trabajo
-	logical                          :: vCache                  ! la etapa V viene del área de trabajo
-	real(pr)                         :: Hinv(gca%NST,gca%NST)  ! inversa explícita de H (Xs analítica)
+	logical                          :: analytic                ! Xs from the analytical solution
+	logical                          :: continua                ! initial Xs by continuation
+	logical                          :: compCache               ! what does not depend on V comes from the work area
+	logical                          :: vCache                  ! the V stage comes from the work area
+	real(pr)                         :: Hinv(gca%NST,gca%NST)  ! explicit inverse of H (analytical Xs)
 	real(pr)                     :: ArTV_assoc, aux_d2fn, d2AdT2as, d2FasdT2, dAdTassoc, dFasdT, dFVas, dFVVas, dFV3as, dPdTas, dFdnas, DFDNTAS, dPdnas, Fas, Sum_S
 	real(pr), dimension(gca%NST)     :: aux, d2Fassoc_dsdT, dXs_dT, dXs_dV, d2Xs_dV2, sm, sm_Xs
 	real(pr), dimension(gca%NST,NC)  :: dXs_dn
@@ -256,8 +256,8 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 !	Internal variables used exclusively by the free-volume term	
 
 	real(pr)                     :: d2Fdn2_fv, d2AdT2fv, d2FfvdT2, D2YDT2, dAdTfv, dFV2fv, dFV3fv, dFVr, delDT, dia, diaT, diav, dla, dFdnr, dFdTr, dFfvdT, dl1, dl1ik, dl1Tn, dl2, dl2ik, dl2Tn, dl3, dl3ik, dl3Tn, dlam1k, dlam2k, dlam3k, dPrep, dPdTr, dYdni, dYdnk, dYdT, dYdTni, dYdV, dYdV3, dYdVT, dYdVV, dYik, Ffv, FfvTT(5), G_Y, Gp_Y, Gpp_Y, lambda1, lambda2, lambda3, ln_Y, Prep, R0, R1, R2, R3, R4, R5, R6, R20, R21, R25, R30, R30T, R31, R31T, R33, R34, T2LAM1, T2LAM2, T2LAM3, Tlam1, Tlam1I, Tlam2, Tlam2I, Tlam3, Tlam3I, Y, Y2, Y3, xDT
-	real(pr)                     :: b_gc                    ! co-volumen neto [cm3] (antes en el módulo)
-	real(pr), dimension(gca%NST) :: Xs                      ! fracciones no asociadas (antes en el módulo)
+	real(pr)                     :: b_gc                    ! net co-volume [cm3] (formerly in the module)
+	real(pr), dimension(gca%NST) :: Xs                      ! non-bonded fractions (formerly in the module)
 	real(pr),dimension(NC)       :: dlam1, dlamT1, dlam2, dlamT2, dlam3, dlamT3, dYdn, dYdTn, dYVdn
 	
 
@@ -266,10 +266,10 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	NG = gca%NG
 	NST = gca%NST
 !
-!	Parámetros dependientes de T: se recalculan solo si cambió T
+!	T-dependent parameters: recalculated only if T changed
 	if (T /= gca%T_cache) call gca_T_update (gca, T, NC)
 !
-!	Acumuladores de la asociación (antes inicializados en la declaración = save implícito)
+!	Association accumulators (formerly initialized in the declaration = implicit save)
 	ArTV_assoc = 0; aux_d2fn = 0; d2AdT2as = 0; d2FasdT2 = 0; dAdTassoc = 0; dFasdT = 0
 	dFVas = 0; dFVVas = 0; dFV3as = 0; dPdTas = 0; dFdnas = 0; DFDNTAS = 0; dPdnas = 0; Fas = 0
 !
@@ -284,7 +284,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	dPdV = 0; dPdT = 0; dPdn = 0; dPdTat = 0
 	ArTn = 0; ArT2 = 0
 !
-!	Etapa V: si el área de trabajo tiene la de este mismo T, V y n, se restaura
+!	V stage: if the work area has the one of this same T, V and n, it is restored
 	vCache = .false.
 	if (present(work)) then
 	  if (work%vs%ok .and. work%vs%T == T .and. work%vs%V == V) vCache = all(work%vs%n(:NC) == n(:NC))
@@ -317,7 +317,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	  RG_ratio = work%vs%RG_ratio; RT = work%vs%RT; Vgc = work%vs%Vgc; Y = work%vs%Y; Y2 = work%vs%Y2; Ar = work%vs%Ar; ArV = work%vs%ArV; ArV2 = work%vs%ArV2; ArV3 = work%vs%ArV3
 	else
 !
-!	Cantidades que no dependen de V: del área de trabajo si T y n no cambiaron
+!	Quantities that do not depend on V: from the work area if T and n did not change
 	compCache = .false.
 	if (present(work)) then
 	  if (work%comp_ok .and. work%T == T) compCache = all(work%n(:NC) == n(:NC))
@@ -327,7 +327,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	  qT = work%qT
 	  theta(:NG) = work%theta(:NG)
 	else
-	NyT(:NG) = matmul(n(:NC),dfloat(gca%ny(:NC,:NG)))       !ñ_j = \sum_{i=1}^{NC} {n_i \nu_{ji}}
+	NyT(:NG) = matmul(n(:NC),dfloat(gca%ny(:NC,:NG)))       !n~_j = \sum_{i=1}^{NC} {n_i \nu_{ji}}
 !	total number of surface area moles:
 	qT = dot_product(NyT(:NG),gca%q(:NG))                   !\tilde q
 !	Surface fraccion of each group
@@ -337,7 +337,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 !	Association contribution
 	Xs(:NST) = 1; dXs_dV(:NST) = 0;  dXs_dT(:NST) = 0; dXs_ds(:NST,:NST) = 0;
 	sm_Xs(:NST) = 0; sm(:NST) = 0
-!	Esquemas con solución analítica: 1 sitio (1A) o 2 sitios sin autoasociación
+!	Schemes with analytical solution: 1 site (1A) or 2 sites without self-association
 	analytic = gca%analytic_Xs .and. (NST == 1 .or. (NST == 2 .and. gca%Delta(1,1) <= 0 .and. gca%Delta(2,2) <= 0))
 	if (NST > 0) then
 
@@ -346,7 +346,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	  else
 	    sm(:NST) = matmul(dfloat(gca%sigma(:NST,:NC)),n(:NC))
 	  endif
-!	  Estimación de Xs por continuación desde la evaluación anterior del mismo cálculo
+!	  Guess of Xs by continuation from the previous evaluation of the same calculation
 	  continua = .false.
 	  if (present(work) .and. .not. analytic) call assoc_guess (work%assoc, NST, NC, T, Vgc, n, Xs(:NST), continua)
 	  if (.not. analytic .and. .not. continua) then
@@ -446,9 +446,9 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 
 	    dFVatt = dFVatt + NyT(K)*gca%Q(K)*(HEL2K + HEL5K - HEL2K*HEL6K) ! mean + variance
 	    dFV2att = dFV2att - (zz/2)*NYT(K)*gca%Q(K)*((2*HEL2K*HEL6K**2 - HEL2K*(HEL12K + 2*HEL6K) - 2*HEL5K*HEL6K) + HEL11K + 2*HEL5K)/V2
-!	    Corrección (2026-11-22): en el original faltaba el término 3*(H11 - 2*H5*H6 - H2*H12 + 2*H2*H6**2)
-!	    (tercer momento central mixto E[(A - <A>)(beta - <beta>)^2]); se anula si alpha = 0.
-!	    Coeficientes originales: 3*H11, 3*H2*H12, 6*H2*H6**2, -6*H5*H6. Verificado contra diferencias finitas.
+!	    Fix (2026-11-22): the original lacked the term 3*(H11 - 2*H5*H6 - H2*H12 + 2*H2*H6**2)
+!	    (third mixed central moment E[(A - <A>)(beta - <beta>)^2]); it vanishes if alpha = 0.
+!	    Original coefficients: 3*H11, 3*H2*H12, 6*H2*H6**2, -6*H5*H6. Verified against finite differences.
 	    dFV3att = dFV3att + (zz/2)*NYT(K)*gca%Q(K)*( (HEL13K + 6*HEL11K + 6*HEL5K) - 3*HEL11K*HEL6K - HEL2K*(HEL14K + 6*HEL12K + 6*HEL6K)  &
 	                                           + 6*HEL2K*HEL6K*HEL12K + 12*HEL2K*HEL6K**2 - 6*HEL2K*HEL6K**3 - 3*HEL12K*HEL5K        &
 	                                           - 12*HEL5K*HEL6K + 6*HEL5K*HEL6K**2 )/V3
@@ -510,9 +510,9 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 
 	  if (analytic) then
 
-!	    Solución analítica de Xs; el Hessiano de Q (el mismo que arma Qfunction, sin Q ni
-!	    logaritmos) se invierte en forma explícita (1x1 o 2x2): las derivadas de Xs siguen
-!	    las mismas fórmulas de la vía general, sin LU.
+!	    Analytical solution of Xs; the Hessian of Q (the same one built by Qfunction, without
+!	    Q or logarithms) is inverted explicitly (1x1 or 2x2): the derivatives of Xs follow
+!	    the same formulas of the general path, without LU.
 	    call Xs_analytic (NST, sm(:NST), gca%Delta(:NST,:NST), 1_pr/Vgc, Xs(:NST))
 	    call assoc_hessian (NST, Xs(:NST), sm(:NST), 1_pr/Vgc, gca%Delta(:NST,:NST), H(:NST,:NST))
 	    call small_inverse (NST, H(:NST,:NST), Hinv(:NST,:NST))
@@ -543,7 +543,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	  call solve_H (analytic, NST, H(:NST,:NST), Hinv(:NST,:NST), pivot_vector, d2Xs_dV2(:NST)) 
 
 
-!	  Association contribution to d(Ar/RT)/dV y d2(Ar/RT)/dV2:
+!	  Association contribution to d(Ar/RT)/dV and d2(Ar/RT)/dV2:
 	  dFVas = (Sum_S - sum(sm_Xs(:NST)))/Vgc/2
 	  dFVVas = -(dFVas + dot_product(sm(:NST), dXs_dV(:NST))/2)/Vgc
 	  dFV3as = -2*dFVVas/Vgc - sum( sm(:NST)*d2Xs_dV2(:NST)   )/Vgc/2
@@ -551,24 +551,24 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	endif
 !	write (2, '(6(G, A))') dFV2att, "	", dFV2fv, "	", dFV3fv, "	", dFV3att, "	", dFVVas, "	", dFV3as
 !
-!	Agregado de la contribución asociativa
+!	Addition of the association contribution
 	dFV = dFV + dFVas                                   ! \frac{\partial F}{\partial V}
 	dFVdV = dFVdV + dFVVas                              ! \frac{\partial^2 F}{\partial V^2}
 	dFV3 = dFV3 + dFV3as
 !-------------------------------------------------------------------------------------
 !
-!	Energía residual de Helmholtz:
-!	Contribución atractiva
+!	Residual Helmholtz energy:
+!	Attractive contribution
 	Fatt = -(ZZ/2)*sum(NYT(:NG)*gca%Q(:NG)*HELP2(:NG)) ! F^{\mathrm{att}}
 !	
-!	Contribución asociativa
+!	Association contribution
 	if (NST > 0) then
 	  
 	  Fas = dot_product(sm(:NST), dlog(Xs(:NST))) + (Sum_S - sum(sm_Xs(:NST)))/2 ! F^{\mathrm{assoc}}
 	
 	endif
 !	
-!	Contribución repulsiva
+!	Repulsive contribution
 	ln_Y = dlog(Y)
 	R4 = Y2 - Y - ln_Y
 	R34 = Y - 1
@@ -614,7 +614,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	    work%vs%Ntot = Ntot; work%vs%Prep = Prep; work%vs%qT = qT; work%vs%R1 = R1; work%vs%R2 = R2; work%vs%R33 = R33; work%vs%R34 = R34; work%vs%R4 = R4; work%vs%R6 = R6
 	    work%vs%RG_ratio = RG_ratio; work%vs%RT = RT; work%vs%Vgc = Vgc; work%vs%Y = Y; work%vs%Y2 = Y2; work%vs%Ar = Ar; work%vs%ArV = ArV; work%vs%ArV2 = ArV2; work%vs%ArV3 = ArV3
 	endif
-	endif                                               ! fin de la etapa V
+	endif                                               ! end of the V stage
 !
 !
 !
@@ -624,7 +624,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 !---------------------------------------------------------------------------------------------
 !	Derivatives with respect to T, n, and cross with also V
 !
-!	Los lazos DO 22 y DO 6 (y el DO 8 del final) solo sirven para las derivadas respecto de n
+!	The DO 22 and DO 6 loops (and DO 8 at the end) are only needed for the derivatives with respect to n
 	if (iDer > 0) then
 	DO 22 I=1,NC
 
@@ -742,7 +742,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	      !  (\tau g)" = \tau" g + 2 \tau' g' + \tau g"
 	      H31TT = H31TT + thetaU * (D2TAU * AKJ + 2*DARG * DAKJ + gca%d2gdT2(K,J))*dnom  ! H31TT = \sum_k { \theta_k * (\tau_{kj} g_{kj})" {\tilde q}/V }
 
-	      if (iDer > 0) then                             ! DH3DT y DH7DT solo se usan en d2F/dndT
+	      if (iDer > 0) then                             ! DH3DT and DH7DT are only used in d2F/dndT
 	      DO 302 I=1,NC
 
 	        if (gca%ny(i,k) /= 0) then
@@ -771,7 +771,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	    DH6DT(J)=DH6T                                  !d(H6j/H4j)/dT
 
 ! 	    For (dA/dT)att
-	    DADTA = DADTA + NYT(J)*gca%Q(J)*(DH2T - DH4T*H2)   !\sum_j { ñ_j q_j \left( \frac{H2_{T,j}}{H4_j} - \frac{H2_j H4_{T,j}}{H4_j^2} \right) }
+	    DADTA = DADTA + NYT(J)*gca%Q(J)*(DH2T - DH4T*H2)   !\sum_j { n~_j q_j \left( \frac{H2_{T,j}}{H4_j} - \frac{H2_j H4_{T,j}}{H4_j^2} \right) }
 !
 !	    (dP/dT)att = -RT*(d2(F)att/dVdT) - R*(d(F)att/dV)
 	    HEL = DH5T + DH2T - DH2T*H6 - H2*DH6T - (H5+H2 - 2*H2*H6)*DH4T
@@ -779,13 +779,13 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	    if (itemp > 1) then
 
 	      H2_p = H2/dnom                                 !Pure numerator: \sum_k {\theta_k \tau_{kj} g_{kj}}, because H2 includes ({\tilde q}/VRT)
-	      ! Derivada primera del cociente (N*/Y)'
+	      ! First derivative of the quotient (N*/Y)'
 	      ! DH2T already includes (N/Y)' + (N/Y)/T bc of DNOM,
 	      ! hence, we calculate tue "pure" in order to simplify:
 ! 	      DQ_p = (H31 + H34)/H4/DNOM - (H2_p/H4)*DH4T
 ! 	      DQ_p = DH2T - (H2/H4)*DH4T
 
-	      ! Derivada segunda del cociente (N*/Y)''
+	      ! Second derivative of the quotient (N*/Y)''
 	      ! Q'' = (N''/Y) - (N/Y)(Y''/Y) - 2*(Y'/Y)*Q'
 ! 	      D2Q = (H31TT/H4) - (H2/H4)*(H30TT/H4) - 2*DH4T * DQ_p
 	      d2Q = H31TT/H4 - 2*DH2T*DH4T - H2*H30TT/H4 + 2*H2*DH4T**2 !/H4
@@ -809,12 +809,12 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	dPdTas = 0
 306	if (NST > 0) then
 
-!	  Contribución asociativa a d(Ar/RT)/dV y d2(Ar/RT)/dV2
+!	  Association contribution to d(Ar/RT)/dV and d2(Ar/RT)/dV2
 	  if (iDer == 2 .OR. iTemp >= 1) then
 !
 !  	    Calculation of the number of associating site moles derivatives of the non-bonded fraction. This is required for the
 !  	    calculation of d2[ln(phi_k)]/[dni dnj], and for d[ln(phi_k)]/dT and dP
-	    if (iDer > 0) then                               ! dXs/ds solo para derivadas respecto de n
+	    if (iDer > 0) then                               ! dXs/ds only for derivatives with respect to n
 	    do i = 1, NST
 	
 	      if (sm(i) >= macheps) dXs_ds(i,:NST) = -sm(i)*Xs(:NST)*gca%Delta(i,:NST)/Vgc/nTot
@@ -863,7 +863,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	     
 	      enddo
 	      ArTV_assoc = -dPdTas
-	      if (iDer > 0) then                             ! d2F/ds dT solo para d2F/dn dT
+	      if (iDer > 0) then                             ! d2F/ds dT only for d2F/dn dT
 	      do k = 1, NST
 
 	        aux(:NST) = sm(:NST)*dXs_ds(:NST,k)
@@ -927,7 +927,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	  DYDVT=DYDV*TLAM3 + 2*DYDV*DYDT/Y                  !\frac{\partial^2 Y}{\partial V \partial T}
 	  if (iTemp > 1) then
 
-	  ! Aplicamos los factores de las potencias
+	  ! Apply the factors of the powers
 	    T2LAM2 = 2*T2LAM2
 	    T2LAM3 = 3*T2LAM3
 	    D2YDT2 = 2*(DYDT**2)/Y + Y2*(PI/Vgc/6)*T2LAM3   !\frac{\partial^2 Y}{\partial T^2}
@@ -972,21 +972,21 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	    R31T = 3*(T2LAM2 - TLAM2**2) - 2*(T2LAM3 - TLAM3**2)
 
 !	    Term A: d/dT (3*R1*R30*R34)
-!	    hint: d(R1)/dT = R1*R30 y d(R34)/dT = DYDT
+!	    hint: d(R1)/dT = R1*R30 and d(R34)/dT = DYDT
 	    FfvTT(1) = 3*(R1*R30*R30*R34 + R1*R30T*R34 + R1*R30*DYDT)
 
 ! 	    Term B: d/dT (3*R1*DYDT)
 	    FfvTT(2) = 3*(R1*R30*DYDT + R1*D2YDT2)
 
 ! 	    Term C: d/dT (R3*R31*R4)
-!	    hint: d(R3)/dT = R3*R31 y d(R4)/dT = R6*DYDT
+!	    hint: d(R3)/dT = R3*R31 and d(R4)/dT = R6*DYDT
 	    FfvTT(3) = R3*R31*R31*R4 + R3*R31T*R4 + R3*R31*R6*DYDT
 
 ! 	    Term D: d/dT (R3*R6*DYDT)
 ! 	    hint: d(R6)/dT = R33*DYDT
 	    FfvTT(4) = R3*R31*R6*DYDT + R3*R33*DYDT**2 + R3*R6*D2YDT2
 
-!	    Termino E: d/dT (ntot/Y * DYDT)
+!	    Term E: d/dT (ntot/Y * DYDT)
 	    FfvTT(5) = ntot * (D2YDT2/Y - (DYDT/Y)**2)
 
 	    d2FfvdT2 = sum(FfvTT) !
@@ -1033,7 +1033,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	  endif
 299	  CONTINUE
 !
-!  Contribucion atractiva
+!  Attractive contribution
 	  DO 50 J = 1,NG
 
 	    TET=theta(J)
@@ -1117,10 +1117,10 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	    Arn2_att(i,NC1:NC) = RT*dFdnn(i,NC1:NC) * RG_ratio/Ntot ! \( \frac{\partial^2 A^\mathrm{att}}{\partial n_i \partial n_j} \) [bar L/mol^2] 
 
 	  endif
-!  	  Contribución asociativa
+!  	  Association contribution
 	  if (maxval(gca%sigma(:NST,i)) > 0) then
 
-!  	    Coeficiente de fugacidad:
+!  	    Fugacity coefficient:
 	    do j = 1, NST
 !
 !  	      dF/dn(i)  = SUM(sigma(j,i)*ln(Xs(j), j=1..NST) = ln [PROD( Xs(j)^sigma(j,i), j=1..NST)]
@@ -1155,7 +1155,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 
 	  endif
 !
-!  Contribucion repulsiva
+!  Repulsive contribution
 	  DL1 = DLAM1(I)
 	  DL2 = DLAM2(I)
 	  DL3 = DLAM3(I)
@@ -1236,13 +1236,13 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 ENDSUBROUTINE gca_Ar
 !-----------------------------------------------------------------------
 !
-!	Co-volumen de esfera dura de la mezcla, b = pi/6 * sum(n_i d_i(T)^3), en L.
-!	Es la cota inferior del volumen (V > b) para el solver de volumen.
-!	Misma expresión que b_gc en gca_Ar.
+!	Hard-sphere co-volume of the mixture, b = pi/6 * sum(n_i d_i(T)^3), in L.
+!	It is the lower bound of the volume (V > b) for the volume solver.
+!	Same expression as b_gc in gca_Ar.
 !
 subroutine gca_covolume (gca, NC, T, n, b)
 
-	type(gca_data), intent(inout) :: gca          ! inout: puede actualizar el caché de d(T)
+	type(gca_data), intent(inout) :: gca          ! inout: it may update the d(T) cache
 	integer, intent(in)           :: NC
 	real(pr), intent(in)          :: T            ! [K]
 	real(pr), intent(in)          :: n(NC)        ! [mol]
@@ -1256,8 +1256,8 @@ subroutine gca_covolume (gca, NC, T, n, b)
 endsubroutine gca_covolume
 !-----------------------------------------------------------------------
 !
-!	Actualiza el caché de parámetros dependientes de T (antes GCA_T_parameters,
-!	que escribía en el módulo). Siempre hasta 2º orden en T.
+!	Updates the cache of T-dependent parameters (formerly GCA_T_parameters, which wrote
+!	to the module). Always up to 2nd order in T.
 !
 SUBROUTINE gca_T_update (gca, T, NC)
 !
@@ -1274,7 +1274,7 @@ SUBROUTINE gca_T_update (gca, T, NC)
 !
 	NG = gca%NG
 	NST = gca%NST
-	T2 = T*T            ! corrección: antes solo se asignaba si t_deriv > 1 (y se usa en dDeldT)
+	T2 = T*T            ! fix: formerly assigned only if t_deriv > 1 (and it is used in dDeldT)
 !
 !	"Soft" sphere diameter:
 	DO 1 I = 1, NC
@@ -1379,7 +1379,7 @@ SUBROUTINE gca_T_update (gca, T, NC)
 	  enddo
 	endif
 !
-	gca%T_cache = T     ! el caché queda válido para esta T (antes estaba después del RETURN: nunca se asignaba)
+	gca%T_cache = T     ! the cache becomes valid for this T (formerly it was after the RETURN: never assigned)
 	RETURN
 ENDsubroutine gca_T_update
 !-----------------------------------------------------------------------
@@ -1638,7 +1638,7 @@ SUBROUTINE GCA_PARMOL (gca, NC, inputFile, outputFile)
  	do i = 1,NC
 
  	  write (outputFile, 11) gca%CName(i),gca%TC(I),gca%PC(I),gca%OMEGA(I),gca%TSAT(I),gca%PSat(I),gca%DC(I) !,PMM(i),Pen(i)
- ! 	  PC(I)=1.01325*PC(I)  !  atm a bar para GPEC
+ ! 	  PC(I)=1.01325*PC(I)  !  atm to bar for GPEC
 ! 	  dcb(i) = dc(i)
 
  	enddo
@@ -1663,7 +1663,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	integer  :: aux_ny(NCM,NGM), i, i2, ii, it, ID(NGM), IDI, IDJ, IGROUP(NGM), IDG(NCM,NGM+1), INI, INJ, INT(2*(NGM+1)), ioS, iOwn, j, j2, jOwn, k, kk, l, m1, m2, maxIndex, NGroup, NGroupA, NOWNII, NOWNIJ, NNY(NCM,NGM+1), nyAss(NCM,NGAM)
 	real(pr) :: abs_AX, AX, AK, alf1, alf2, cabs, DAX, DTR, TR, XK
 !
-!	Energí­a y volumen de asociación con 4 subí­ndices: sólo están en esta subrutina.
+!	Association energy and volume with 4 indices: they are only in this subroutine.
 	real(pr), dimension(NSM,NGAM,NSM,NGAM) :: enAs, volAs
 
 	character(10) :: string
@@ -1671,20 +1671,20 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	NG = gca%NG
 	NGA = gca%NGA
 !
-!	Comprobación de errores:
+!	Error checking:
 	if (NC > NCM) then
 
-	  write (*, *) 'Error: número de compuestos máximo sobrepasado'
+	  write (*, *) 'Error: maximum number of compounds exceeded'
 	  stop
 
 	elseif (NG > NGM) then
 
-	  write (*, *) 'Error: número máximo de grupos atractivos sobrepasado'
+	  write (*, *) 'Error: maximum number of attractive groups exceeded'
 	  stop
 
 	elseif (NGA > NGAM) then
 
-	  write (*, *) 'Error: número máximo de grupos asociativos sobrepasado'
+	  write (*, *) 'Error: maximum number of associating groups exceeded'
 	  stop
 
 	endif
@@ -1720,7 +1720,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 !	NY(:NC,:NG) = aux_ny(:NC,:NG)
 !-----------------------------------------------------------------------
 !
-!	Lectura parametros grupales atractivos puros del banco de datos
+!	Reading of pure attractive group parameters from the database
 	I=0
 	J=1
 	OPEN (UNIT = 10, FILE = 'FOR010.DAT', STATUS = 'OLD')
@@ -1750,7 +1750,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	CLOSE (UNIT = 10)
 !-----------------------------------------------------------------------
 !
-!	Lectura parametros grupales atractivos puros ingresados por el usuario
+!	Reading of pure attractive group parameters given by the user
 	if (NOWNII > 0) then	!EQ.0) GOTO 12
 
 	  DO 13 I = 1,NOWNII
@@ -1759,11 +1759,11 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	    DO 1300 J=1,NG
 	      if (IGROUP(J) == iOwn) then	!NE.IOWN) GOTO 13
 
-	        gca%Q(J)=X(1)   		! area q del grupo
-	        gca%TSTR(J)=X(2)		! temperatura t* del grupo
-	        gca%GSTR(J)=X(3)		! parametro g* del grupo
-	        gca%G1(J)=X(4)		! parametro g' del grupo
-	        gca%G2(J)=X(5)		! parametro g'' del grupo
+	        gca%Q(J)=X(1)   		! surface area q of the group
+	        gca%TSTR(J)=X(2)		! temperature t* of the group
+	        gca%GSTR(J)=X(3)		! parameter g* of the group
+	        gca%G1(J)=X(4)		! parameter g' of the group
+	        gca%G2(J)=X(5)		! parameter g'' of the group
 	        gca%GName(j) = string	! name
 	        spaces(j) = strlen(gca%GName(j))
 
@@ -1775,7 +1775,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	endif
 !-----------------------------------------------------------------------
 !
-!	Halla temperatura de spline con Newton
+!	Spline temperature by Newton's method
 12	write (outputFile, 105) (J, J = 1,NC)
 	write (outputFile, '(X,86("-"),<NC>("-----"))')
 	do I = 1,NG
@@ -1787,11 +1787,11 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	    abs_AX = 1
 	    do while(abs_AX > 1E-15_pr)
 
-!	      Función a ser igualada a 0 = AX(Tspl)
+!	      Function to be made 0 = AX(Tspl)
 16	      AX = 1 + gca%G1(I)*(TR - 1) + gca%G2(I)*DLOG(TR) - 1_pr/4
-!	      Derivada de dicha función: d(AX)/d(Tspl)
+!	      Its derivative: d(AX)/d(Tspl)
 	      DAX=gca%G1(I)+gca%G2(I)/TR
-!	      Cociente de Newton:
+!	      Newton quotient:
 	      DTR=-AX/DAX
 	      TR=TR+DTR
 	      IT=IT+1
@@ -1806,7 +1806,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 
 	      else
 
-!	        Si Ts está dando < 0 o no converge, Ts = 1000.
+!	        If Ts gives < 0 or does not converge, Ts = 1000.
 	        gca%TSPL(I)=1000_pr
 	        gca%epx(i) = 0
 	        exit
@@ -1817,7 +1817,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 
 	  else
 !
-!  Si g' > 0, no puede haber una Ts > 0 (o difí­cilmente la haya)
+!  If g' > 0, there cannot be a Ts > 0 (or hardly)
 18	   gca%TSPL(I)=1000_pr
 	   gca%epx(i) = 0
 
@@ -1832,7 +1832,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 &	       "exp", X, <NC>I5)
 106	FORMAT(2X, I3, 3X, A10, X, F7.2, F8.4, 4X, F10.1, 2X, 2F10.5, 3X, F7.2, 2X, F5.2, <NC>I5)
 
-!  Lectura parametros de interaccion binaria grupales atractivos del banco de datos
+!  Reading of binary interaction parameters of attractive groups from the database
       I=0
       J=0
 !
@@ -1886,8 +1886,6 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	  write (outputFile, 130) IGROUP(J), gca%GName(j)(:spaces(j)), IGROUP(L), gca%GName(l)(:spaces(l))
 130	  FORMAT(/, ' Binary interaction parameters of groups ',I3,' (', A, ")  and ", I3,' (', A, ') are not available in the database.',/ &
 &	          , ' Standard (predictive) values will be used unless they are specified by the user.')
-! 130	  FORMAT(/, ' Los parámetros de interacción binaria entre los grupos ',I3,' (', A, ")  y ", I3,' (', A, ') no están disponibles.',/ &
-! &	          , ' Se usarán valores estándar a menos que estos sean ingresador por el usuario')
 	  GOTO 401
 400	  gca%kstr(J,L)=X(KK)
 	  gca%kp(J,L)=X1(KK)
@@ -1901,8 +1899,8 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	CLOSE (UNIT=13)
 !-----------------------------------------------------------------------
 !
-!	Lectura parametros de interaccion binaria grupales atractivos
-!     ingresados por el usuario
+!	Reading of binary interaction parameters of attractive groups
+!     given by the user
       if (NOWNIJ > 0) then	!EQ.0) GOTO 33
 	  DO 21 I=1,NOWNIJ
 
@@ -1924,7 +1922,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	endif
 !-----------------------------------------------------------------------
 !
-!	Impresión de parámetros binarios
+!	Printing of binary parameters
 33	write (outputFile, 115) gca%GName(:NG)
 115	FORMAT (/,1X,'Binary interaction parameter at T* matrix, [k*]', //, 18X, <NG>A10)
 116	FORMAT (3X, A10, 2X, '|',<NG>(F8.4, 2X),'|')
@@ -1940,8 +1938,8 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	  write (outputFile, 116)  gca%GName(i), gca%kp(I,:I)
 
 	enddo
-!	Matriz de alpha: solo con más de un grupo (con NG = 1 el formato <NG-1> no es válido;
-!	en GCA-v1.13.6.2 estaba dentro de este mismo if)
+!	alpha matrix: only with more than one group (with NG = 1 the <NG-1> format is not valid;
+!	in GCA-v1.13.6.2 it was inside this same if)
 	if (NG > 1) then
 	  write (outputFile, 118) gca%GName(:NG)
 118	  FORMAT(/,1X,'Binary dumping factors matrix, [alpha]', //, 18X, <NG>A10)
@@ -1979,7 +1977,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 
 ! 	    if (i > NGA) exit
 
-	    read (14, *) Xa(i2), string !it's necessary to read _all_ de database, in order of being being able to
+	    read (14, *) Xa(i2), string !it's necessary to read _all_ the database, in order of being being able to
 	                                !run over each row of the interaction matrix.
 	    if (i2 == iGroup(i)) then
 
@@ -2118,20 +2116,20 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 
 	  enddo
 
-!  Conversion de variables a notacion por sitio "m" (y no, por sitio
-!  "k" en el grupo "i")
+!  Conversion of variables to the per-site notation "m" (and not per site
+!  "k" in group "i")
 	  m1 = 0
 	  m2 = 0
 	  do i = 1,NGA
 	    do k = 1,Massoc(i)
 
 	      m2 = m1
-	      m1 = m1 + 1      	!Defino actual sitio "k" como sitio "m1"
-	      do j = i,NGA      !esta definicion solo es valida gracias a que hasta ahora, solo ha habido
-	        if (i == j) then  !un tipo de sitio en cada grupo.
+	      m1 = m1 + 1      	!I define the current site "k" as site "m1"
+	      do j = i,NGA      !this definition is only valid because, so far, there has only been
+	        if (i == j) then  !one site type in each group.
 	          do l = k,Massoc(j)
 
-	            m2 = m2 + 1 !defino actual sitio "l" como sitio "m2"
+	            m2 = m2 + 1 !I define the current site "l" as site "m2"
 	            gca%eps_R(m1,m2) = enAs(k,i,l,j)
 	            gca%eps_R(m2,m1) = gca%eps_R(m1,m2)
 	            gca%kappa(m1,m2) = volAs(k,i,l,j)
@@ -2141,7 +2139,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	        else
 	          do l = 1,Massoc(j)
 
-	            m2 = m2 + 1  !defino actual sitio "l" como sitio "m2"
+	            m2 = m2 + 1  !I define the current site "l" as site "m2"
 	            gca%eps_R(m1,m2) = enAs(k,i,l,j)
 	            gca%eps_R(m2,m1) = gca%eps_R(m1,m2)
 	            gca%kappa(m1,m2) = volAs(k,i,l,j)
@@ -2156,7 +2154,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	  NST = sum(Massoc(:NGA))
 !
         m1 = 0
-!  Reasignación en notación 1..NST:
+!  Reassignment in 1..NST notation:
 	  do i = 1,NC
 
 	    m1 = 0
@@ -2171,7 +2169,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 
 	  enddo
 !
-!  Impresion parametros asociativos
+!  Printing of association parameters
 !
 	  write (outputFile, '(/, X, "Associating energy matrix, [epsilon/R] (K)", /)')
 
@@ -2180,7 +2178,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 220	  FORMAT (23X, <NST>(A10, 1X) )
 221	  format (23X, <NST>(I1, 10X))
 
-!  Escritura de parámetros energéticos de asociación en forma de matriz
+!  Writing of the association energy parameters as a matrix
 	  do i = 1,NGA
 	    do k = 1,Massoc(i)
 
@@ -2189,7 +2187,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	    enddo
 	  enddo
 222	  format(3X, A10, X, I2,' |',<NST>(2X,F7.1,2X),'|')
-!  Escritura del volumen de asociación
+!  Writing of the association volume
 	  write (outputFile, '(/," Associating volume matrix, [kappa] (cm3/mol)", /)')
 	  write (outputFile, 220) ((gca%GAName(i), k = 1, MAssoc(i)), i = 1, NGA)
 	  write (outputFile, 221) ((k, k = 1, MAssoc(i)), i = 1, NGA)
@@ -2263,7 +2261,7 @@ ENDsubroutine  GCA_PARGR
       INTEGER i,imax,j,k
       REAL*8 aamax,dum,sum,vv(NMAX)
       d = 1.D0
-!      write(*,*)"Segunda linea de LUDcmp -------------------------"
+!      write(*,*)"Second line of LUDcmp -------------------------"
 !      do lil = 1, N
 !	  write(*,'("| ",<N>(E15.8,X)," |")')A(lil,:N)
 !	enddo
@@ -2277,7 +2275,7 @@ ENDsubroutine  GCA_PARGR
 	  enddo
 	  if(aamax.EQ.0.d0)then
 
-	    write(*,'(/,"Matriz singular en LUDcmp",/)')
+	    write(*,'(/,"Singular matrix in LUDcmp",/)')
 !	    stop
 
 	  endif
@@ -2457,8 +2455,8 @@ endsubroutine group_reading
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !
-!	Resuelve H x = b (b entra en x): con Xs analítica (NST <= 2) usa la inversa
-!	explícita; si no, la factorización LU de H que dejó OptiNewton.
+!	Solves H x = b (b enters in x): with analytical Xs (NST <= 2) it uses the explicit
+!	inverse; otherwise, the LU factorization of H left by OptiNewton.
 !
 subroutine solve_H (analytic, NST, H, Hinv, pivot, x)
 
@@ -2484,53 +2482,53 @@ subroutine OptiNewton (maxit, NTS, sm, Delta, rho, X, H, indx, in)
 	implicit real*8 (a-h, o-z)
 	implicit integer (i-n)
 !
-!  Número máximo de iteraciónes
+!  Maximum number of iterations
 !  parameter(maxit = 1000)
 !
-!  Parámetros de entrada de asociación
+!  Association input parameters
 	dimension delta(NTS,NTS),sm(NTS)
 !
-!  Parámetros de salida e intermedios
+!  Output and intermediate parameters
 	dimension X(NTS), Xnew(NTS), g(NTS), H(NTS,NTS), minXindx(1), indx(NTS)
 !
-!  Parámetros auxiliares
+!  Auxiliary parameters
 	dimension Xold(NTS), DX(NTS), A(NTS,NTS), gnew(NTS), Hnew(NTS,NTS)
 !
-!  Cálculo inicial.
+!  Initial calculation.
 	call Qfunction (NTS, X, sm, rho, Delta, Q, g, H)
 	im = 0
 !
-!  Comienzo del lazo de convergencia
+!  Start of the convergence loop
 	do in = 1, maxit
 !
-!  Valores de variables auxiliares
+!  Values of auxiliary variables
 	  im = 1 + im
 ! 	  A = H
 	  DX = -g
 !
-!  Resolviendo sistema de ecuaciones lineales
+!  Solving the system of linear equations
 	  call LUDcmp (H, NTS, NTS, indx, d)
 	  call LUBksb (H, NTS, NTS, indx, DX)
-!	  Reiniciando alfa
+!	  Resetting alpha
 	  alpha = 1
 !
-!	  Calculando nuevo X
+!	  Calculating new X
 1	  do i = 1, NTS
 	    Xnew(i) = X(i) + alpha*DX(i)
 !
-!	    Si una fracción es negativa de disminuye pero no se hace 0
+!	    If a fraction is negative it is decreased but not made 0
 	    if (Xnew(i) <= 0) then
 	      Xnew(i) = X(i)/5
 	    endif
 	  enddo
 !
-!	  Salida del lazo de convergencia si el error es menos que una tolerancia.
+!	  Exit of the convergence loop if the error is lower than a tolerance.
 	  if (maxval(dabs(alpha*DX)) <= 1.d-15)exit
 !
-!	  Nuevo valor de Q:
+!	  New value of Q:
 2	  call Qfunction (NTS, Xnew, sm, rho, Delta, Qnew, gnew, Hnew)
 !
-!	  Aumentó Q?
+!	  Did Q increase?
 	  if (Qnew > Q*(1 + 1.D-14)) then
 
 3	    Q = Qnew
@@ -2540,7 +2538,7 @@ subroutine OptiNewton (maxit, NTS, sm, Delta, rho, X, H, indx, in)
 
 	  else
 
-!	    Si no lo hizo, disminuye a la 1/3 del paso.
+!	    If it did not, the step is decreased to 1/3.
 	    alpha = alpha/3.
 	    im = im + 1
 	    goto 1
@@ -2565,34 +2563,34 @@ subroutine Qfunction (NTS, X, sm, rho, Delta, Q, g, H)
 !
 !	"H"(k,l) = -(sm(k) + SUMA)/X(k)*d(k,l) - sm(k)*sm(l)*Delta(k,l)/V
 !
-!	Donde: sm(k)      = es la cantidad de moles de sitios "k"
-!	       X(k)       = es la fracción de sitio "k" no asociada
-!	       Delta(k,l  = fuerza de asociación entre sitios "k" y "l"
-!	       NST        = número de sitios totales
-!	       d(k,l)	= delta de Kronocker, = 1 si "l" = "k", sino = 0.
-!	       g(k)       = gradiente de Q en la dirección "k"
-!	      "H"(k,l)   = hessiano k,l
-!	nota1: tomo a rho = 1/V donde V = vol total. Asume que son iguales porque los moles están normalizados (creo).
+!	Where: sm(k)      = number of moles of sites "k"
+!	       X(k)       = non-bonded fraction of site "k"
+!	       Delta(k,l  = association strength between sites "k" and "l"
+!	       NST        = total number of sites
+!	       d(k,l)	= Kronecker delta, = 1 if "l" = "k", otherwise = 0.
+!	       g(k)       = gradient of Q in the direction "k"
+!	      "H"(k,l)   = Hessian k,l
+!	note1: I take rho = 1/V where V = total volume. It assumes they are equal because the moles are normalized (I think).
 !
-!	Francisco, febrero de 2010.
+!	Francisco, February 2010.
 !
 !	---------------------------------------
-!	Siendo que cada vez que se corta un cálculo, el programa corta casi siempre en esta subrutina.
-!	Eso indica que esta es un cuello de botella, por eso, comprimí­ el cálculo de las variables
-!	Q, g y H en la menor cantidad de lazos posible. v-1.9.18
+!	Since every time a calculation is interrupted, the program almost always stops in this subroutine.
+!	That indicates it is a bottleneck, so I compressed the calculation of the variables
+!	Q, g and H into the smallest possible number of loops. v-1.9.18
 !
 	implicit real*8 (a-h,o-z)
 	implicit integer (i-n)
 	real(8), parameter :: macheps = epsilon(1.D0)
 	dimension X(NTS), sm(NTS), Delta(NTS,NTS), g(NTS), H(NTS,NTS)
 !
-!	Iniciación
+!	Initialization
 	Q1 = 0
 	Q2 = 0
 	g = 0
 	H = 0
 !
-!	Cálculo de Q1, gradiente y hessiano:
+!	Calculation of Q1, gradient and Hessian:
 	do k = 1,NTS
 	  if (sm(k) > 2*macheps) then
 
@@ -2600,18 +2598,18 @@ subroutine Qfunction (NTS, X, sm, rho, Delta, Q, g, H)
 
 	      if (Delta(l,k) > 0 .AND. sm(l) > 2*macheps) then
 	        H(l,k) = -sm(k)*sm(l)*Delta(l,k)*rho
-!	        Nota: g(k) aún NO ES el gradiente_k. Fran 18/02/2010.
+!	        Note: g(k) is NOT yet the gradient_k. Fran 18/02/2010.
 	        g(k) = g(k) - H(l,k)*X(l)
 	        Q2 = Q2 + H(l,k)*X(k)*X(l)/2
 	      endif
 
 	    enddo
 	    H(k,k) = H(k,k) - (sm(k) + g(k))/X(k)
-!	    Para evitar elementos nulos en la diagonal.
+!	    To avoid null elements in the diagonal.
 	    if (H(k,k) == 0.0D0) H(k,k) = 1.0D-20
 	    Q1 = Q1 + sm(k)*(dlog(X(k)) - X(k) + 1)
 !
-!	    Ahora sí­, g es el gradiente_k:
+!	    Now g is the gradient_k:
 	    g(k) = sm(k)/X(k) - sm(k) - g(k)
 
 	  else
@@ -2625,7 +2623,7 @@ subroutine Qfunction (NTS, X, sm, rho, Delta, Q, g, H)
 
 	enddo
 !
-!	Cálculo de Q:
+!	Calculation of Q:
 	Q = Q1 + Q2
 !
 	return

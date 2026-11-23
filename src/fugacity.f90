@@ -1,15 +1,15 @@
 !===============================================================================
-!  fugacity: coeficientes de fugacidad y sus derivadas a T y P, agnóstico del modelo.
+!  fugacity: fugacity coefficients and their derivatives at T and P, model-agnostic.
 !
-!  Sobre thermo_Ar (A^r(T,V,n) y derivadas) y Z_TP (solver de volumen). Mismas
-!  convenciones que GCEOS (GCA vieja) y TERMO (thermopack):
+!  On top of thermo_Ar (A^r(T,V,n) and derivatives) and Z_TP (volume solver). Same
+!  conventions as GCEOS (old GCA) and TERMO (thermopack):
 !     ln phi_i                 = (dA^r/dn_i)/RT - ln Z
 !     d ln phi_i/dP |T,n       = -(dP/dn_i)/(RT dP/dV) - 1/P
 !     d ln phi_i/dT |P,n       = (d2A^r/dTdn_i)/RT - (dA^r/dn_i)/(RT T) + (dP/dn_i)(dP/dT)/(RT dP/dV) + 1/T
 !     n d ln phi_i/dn_j |T,P   = 1 + n [ (d2A^r/dn_i dn_j)/RT + (dP/dn_i)(dP/dn_j)/(RT dP/dV) ]
-!  con dP/dV = -nRT/V^2 - ArV2, dP/dT = nR/V - ArTV, dP/dn_i = RT/V - ArVn_i.
+!  with dP/dV = -nRT/V^2 - ArV2, dP/dT = nR/V - ArTV, dP/dn_i = RT/V - ArVn_i.
 !
-!  Unidades: T [K], P [bar], V [L], n [mol]; d ln phi/dP en 1/bar.
+!  Units: T [K], P [bar], V [L], n [mol]; d ln phi/dP in 1/bar.
 !===============================================================================
 module fugacity
 
@@ -24,17 +24,17 @@ contains
 
 !-------------------------------------------------------------------------------
 !
-!	ln phi a T, P y n, y derivadas opcionales.
+!	ln phi at T, P and n, and optional derivatives.
 !
-!	iTyp, iGues, Z, label, IC: como en Z_TP. ln phi corresponde a:
-!	   iTyp = -1: Z(1) (vapor, o la otra fase si IC = -1)
-!	   iTyp = +1: Z(2) (líquido, o la otra fase si IC = -1)
-!	   iTyp =  0: la fase de menor G: Z(1) si IC = -1, Z(2) si IC = +1 (como GCEOS)
-!	Derivadas: se calculan solo las que se pasan (dlnphi_dT, dlnphi_dP, dlnphi_dn).
-!	work (opcional): área de trabajo de quien llama (por ejemplo, un flash), reiniciada
-!	por él con thermo_work_reset al empezar su cálculo; si no se pasa, se usa una
-!	propia. En ambos casos, la llamada con derivadas en el V convergido reusa la etapa V
-!	del solver.
+!	iTyp, iGues, Z, label, IC: as in Z_TP. ln phi corresponds to:
+!	   iTyp = -1: Z(1) (vapor, or the other phase if IC = -1)
+!	   iTyp = +1: Z(2) (liquid, or the other phase if IC = -1)
+!	   iTyp =  0: the phase with lower G: Z(1) if IC = -1, Z(2) if IC = +1 (as GCEOS)
+!	Derivatives: only those passed are calculated (dlnphi_dT, dlnphi_dP, dlnphi_dn).
+!	work (optional): work area of the caller (e.g., a flash), reset by the caller with
+!	thermo_work_reset at the start of its calculation; if not present, a local one is
+!	used. In both cases, the call with derivatives at the converged V reuses the V stage
+!	of the solver.
 !
 subroutine lnphi_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, lnphi, dlnphi_dT, dlnphi_dP, dlnphi_dn, work)
 
@@ -69,7 +69,7 @@ contains
 		real(pr) :: V, ntot, RT, PV, PT, Ar, ArV, ArT, ArTV, ArV2, ArT2, ArV3
 		real(pr) :: Arn(NC), ArVn(NC), ArTn(NC), Arn2(NC,NC), Pn(NC)
 
-!		Fase a la que corresponde ln phi
+!		Phase that ln phi corresponds to
 		if (iTyp < 0) then
 		  k = 1
 		elseif (iTyp > 0) then

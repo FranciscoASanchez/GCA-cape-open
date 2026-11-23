@@ -1,13 +1,13 @@
 !===============================================================================
-!  gca_tools: rutinas específicas de la GCA-EOS que necesitan algoritmos (no caben
-!  en gca_model, que está por debajo de los algoritmos).
+!  gca_tools: GCA-EOS specific routines that need algorithms (they do not fit in
+!  gca_model, which is below the algorithms).
 !
-!  - gca_fit_dc: reajusta el diámetro crítico d_c de un compuesto para reproducir una
-!    presión de saturación (práctica habitual del autor).
-!  - gca_load_legacy: carga un modelo con el formato de entrada de TPfractionFlash/GC3
-!    y reajusta d_c como el PARMOL viejo.
+!  - gca_fit_dc: fits the critical diameter d_c of a compound to reproduce a saturation
+!    pressure (usual practice of the author).
+!  - gca_load_legacy: loads a model with the TPfractionFlash/GC3 input format and fits d_c
+!    as the old PARMOL.
 !
-!  Unidades: las del modelo para presiones de entrada (atm), bar para el cálculo.
+!  Units: those of the model for input pressures (atm), bar for the calculation.
 !===============================================================================
 module gca_tools
 
@@ -24,10 +24,11 @@ contains
 
 !-------------------------------------------------------------------------------
 !
-!	Reajusta model%gca%dc(i) para que la presión de saturación del compuesto i puro a
-!	T sea Pfit [bar]. Newton en d_c sobre ln(Psat_calc/Pfit), derivada por diferencia
-!	finita (paso relativo 1e-6), paso acotado a 5 % de d_c (como el PARMOL viejo).
-!	info: 0 ok; 1 sin convergencia; 2 la presión de saturación no pudo calcularse.
+!	Fits model%gca%dc(i) so that the saturation pressure of pure compound i at T is Pfit
+!	[bar] ("fits dc(i) to reproduce the vapor pressure datum", as in PARMOL). Newton in d_c
+!	on ln(Psat_calc/Pfit), with a finite-difference derivative (relative step 1e-6),
+!	step limited to 5 % of d_c (as the old PARMOL).
+!	info: 0 ok; 1 not converged; 2 the saturation pressure could not be calculated.
 !
 subroutine gca_fit_dc (model, NC, i, T, Pfit, info, nIt)
 
@@ -44,7 +45,7 @@ subroutine gca_fit_dc (model, NC, i, T, Pfit, info, nIt)
 
 	info = 1
 	dc = model%gca%dc(i)
-!	Estimación inicial de la presión: Antoine aproximada del modelo (en atm)
+!	Initial pressure guess: approximate Antoine equation of the model (in atm)
 	P1 = exp(model%gca%HA(i) + model%gca%HB(i)/T)*atm2bar
 	do it = 1, maxIt
 	  call psat_con_dc (dc, P1, inf)
@@ -94,12 +95,12 @@ contains
 endsubroutine gca_fit_dc
 !-------------------------------------------------------------------------------
 !
-!	Carga un modelo GCA con el formato de TPfractionFlash/GC3 (después de la línea
-!	"model NC", que lee quien llama) y reajusta d_c como el PARMOL viejo: para cada
-!	compuesto con Tsat > 0.1 K u omega > 1e-8, a (Tsat, Psat) o, si Tsat = 0, a
-!	(0.7 Tc, Pc 10^-(1+omega)). Escribe en outputFile la tabla de propiedades de los
-!	compuestos puros (con d_c ya ajustado), con el mismo formato que el PARMOL viejo.
-!	info: 0 ok; si algún ajuste falla, el índice del primer compuesto que falló.
+!	Loads a GCA model with the TPfractionFlash/GC3 input format (after the "model NC"
+!	line, read by the caller) and fits d_c as the old PARMOL: for each compound with
+!	Tsat > 0.1 K or omega > 1e-8, to (Tsat, Psat) or, if Tsat = 0, to
+!	(0.7 Tc, Pc 10^-(1+omega)). Writes to outputFile the table of pure-compound properties
+!	(with the fitted d_c), with the same format as the old PARMOL.
+!	info: 0 ok; if a fit fails, the index of the first compound that failed.
 !
 subroutine gca_load_legacy (model, NC, inputFile, outputFile, info)
 

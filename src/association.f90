@@ -1,14 +1,14 @@
 !===============================================================================
-!  association: asociación tipo Wertheim (SAFT), común a los modelos que la usen
-!  (GCA-EOS hoy; PC-SAFT y CPA más adelante).
+!  association: Wertheim-type (SAFT) association, common to the models that use it
+!  (GCA-EOS now; PC-SAFT and CPA later).
 !
-!  Por ahora contiene el área de trabajo y la continuación de las fracciones no
-!  asociadas Xs entre evaluaciones sucesivas de un mismo cálculo (por ejemplo, las
-!  iteraciones del solver de volumen). Más adelante: resolución de Xs (analítica y
-!  numérica) y contribuciones asociativas a A^r y sus derivadas.
+!  For now it contains the work area and the continuation of the non-bonded fractions
+!  Xs between successive evaluations of the same calculation (e.g., the iterations of
+!  the volume solver), the analytical Xs and the Hessian for NST <= 2. Later: Xs solution
+!  (analytical and numerical) and association contributions to A^r and its derivatives.
 !
-!  El área de trabajo NO es estado del modelo: es una variable local de quien llama
-!  (solver, flash), se reinicia al empezar cada cálculo y se pasa explícitamente.
+!  The work area is NOT state of the model: it is a local variable of the caller
+!  (solver, flash), reset at the start of each calculation and passed explicitly.
 !===============================================================================
 module association
 
@@ -19,23 +19,23 @@ module association
 	public :: NSM, assoc_work, assoc_work_reset, assoc_guess, assoc_store, Xs_analytic, assoc_hessian, small_inverse
 
 	integer, parameter :: pr = c_double
-	integer, parameter :: NSM = 24                 ! máximo de tipos de sitio
+	integer, parameter :: NSM = 24                 ! maximum number of site types
 
-!	Sin valores por defecto a propósito: inicializar un tipo grande en cada declaración
-!	cuesta tiempo (el compilador copia la plantilla entera). Se reinicia con
-!	assoc_work_reset (o thermo_work_reset) al empezar cada cálculo.
+!	No default values on purpose: initializing a large type in each declaration costs
+!	time (the compiler copies the whole template). It is reset with assoc_work_reset (or
+!	thermo_work_reset) at the start of each calculation.
 	type assoc_work
-	  logical  :: valid                            ! .false. tras el reinicio
-	  real(pr) :: V                                ! volumen de la última evaluación
-	  real(pr) :: n(30)                            ! composición de la última evaluación
-	  real(pr) :: T                                ! temperatura de la última evaluación
+	  logical  :: valid                            ! .false. after reset
+	  real(pr) :: V                                ! volume of the last evaluation
+	  real(pr) :: n(30)                            ! composition of the last evaluation
+	  real(pr) :: T                                ! temperature of the last evaluation
 	  real(pr) :: Xs(NSM), dXs_dV(NSM)
 	end type assoc_work
 
 contains
 
 !-------------------------------------------------------------------------------
-!	Reinicia el área de trabajo (al empezar un cálculo).
+!	Resets the work area (at the start of a calculation).
 subroutine assoc_work_reset (work)
 	type(assoc_work), intent(inout) :: work
 	work%valid = .false.
@@ -43,9 +43,9 @@ endsubroutine assoc_work_reset
 
 !-------------------------------------------------------------------------------
 !
-!	Estimación de Xs a volumen V por continuación desde la última evaluación:
-!	Xs + dXs/dV*(V - V_ant), acotada a (0, 1] (como en ZMAX). Solo si la evaluación
-!	anterior es del mismo T y n y |V - V_ant|/V < 0.5; si no, usa = .false.
+!	Guess of Xs at volume V by continuation from the last evaluation:
+!	Xs + dXs/dV*(V - V_old), bounded to (0, 1] (as in ZMAX). Only if the previous
+!	evaluation has the same T and n and |V - V_old|/V < 0.5; otherwise, usa = .false.
 !
 subroutine assoc_guess (work, NST, NC, T, V, n, Xs, usa)
 
@@ -76,7 +76,7 @@ subroutine assoc_guess (work, NST, NC, T, V, n, Xs, usa)
 
 endsubroutine assoc_guess
 !-------------------------------------------------------------------------------
-!	Guarda la última evaluación (Xs y dXs/dV en las unidades del modelo que llama).
+!	Stores the last evaluation (Xs and dXs/dV in the units of the calling model).
 subroutine assoc_store (work, NST, NC, T, V, n, Xs, dXs_dV)
 
 	type(assoc_work), intent(inout) :: work
@@ -93,20 +93,20 @@ subroutine assoc_store (work, NST, NC, T, V, n, Xs, dXs_dV)
 endsubroutine assoc_store
 !-------------------------------------------------------------------------------
 !
-!	Fracciones no asociadas por solución analítica (Francisco, ZMAX de la GCA 1.13.x;
-!	reformulada aquí para evitar cancelación).
+!	Non-bonded fractions from the analytical solution (Francisco, ZMAX of GCA 1.13.x;
+!	reformulated here to avoid cancellation).
 !
-!	NST = 1 (sitio 1A):   X = 2/(1 + sqrt(1 + 4a)),  a = s*Delta*rho.
+!	NST = 1 (1A site):   X = 2/(1 + sqrt(1 + 4a)),  a = s*Delta*rho.
 !
-!	NST = 2 sin autoasociación (solo Delta(1,2)): con a_i = s_i*Delta(1,2)*rho,
+!	NST = 2 without self-association (only Delta(1,2)): with a_i = s_i*Delta(1,2)*rho,
 !	  X_1 = 1/(1 + a_2*X_2),  X_2 = 1/(1 + a_1*X_1).
-!	  Para el sitio de MENOR s (a_min <= a_may):  a_min*X^2 + (1 + a_may - a_min)*X - 1 = 0,
-!	  X_min = 2/(b + sqrt(b**2 + 4*a_min)),  b = 1 + a_may - a_min >= 1  (sin cancelación),
-!	  y luego X_may = 1/(1 + a_min*X_min).
-!	  (Resolver para el sitio mayoritario, como en ZMAX, da b < 0 en líquidos densos y
-!	  pierde dígitos en b + sqrt(...).)
+!	  For the site with LOWER s (a_min <= a_may):  a_min*X^2 + (1 + a_may - a_min)*X - 1 = 0,
+!	  X_min = 2/(b + sqrt(b**2 + 4*a_min)),  b = 1 + a_may - a_min >= 1  (no cancellation),
+!	  and then X_may = 1/(1 + a_min*X_min).
+!	  (Solving for the major site, as in ZMAX, gives b < 0 in dense liquids and loses
+!	  digits in b + sqrt(...).)
 !
-!	Unidades como en gca_Ar: s en mol, Delta en cm3/mol, rho = 1/V en 1/cm3.
+!	Units as in gca_Ar: s in mol, Delta in cm3/mol, rho = 1/V in 1/cm3.
 !
 subroutine Xs_analytic (NST, sm, Delta, rho, Xs)
 
@@ -140,12 +140,12 @@ subroutine Xs_analytic (NST, sm, Delta, rho, Xs)
 endsubroutine Xs_analytic
 !-------------------------------------------------------------------------------
 !
-!	Hessiano de la función Q de Michelsen respecto de X en la solución (el mismo que
-!	arma Qfunction, con las mismas operaciones, pero sin calcular Q, ni el gradiente, ni
-!	logaritmos, y sin modificar X):
+!	Hessian of Michelsen's Q function with respect to X at the solution (the same one
+!	built by Qfunction, with the same operations, but without calculating Q, the gradient
+!	or logarithms, and without modifying X):
 !	   H(l,k) = -s_k s_l Delta_lk rho                     (Delta_lk > 0, s > 2 eps)
 !	   H(k,k) = H(k,k) - (s_k + sum_l s_k s_l Delta_lk X_l rho)/X_k
-!	Sitios en traza (s <= 2 eps): fila y columna de la identidad.
+!	Trace sites (s <= 2 eps): row and column of the identity matrix.
 !
 subroutine assoc_hessian (NST, X, sm, rho, Delta, H)
 
@@ -176,7 +176,7 @@ subroutine assoc_hessian (NST, X, sm, rho, Delta, H)
 
 endsubroutine assoc_hessian
 !-------------------------------------------------------------------------------
-!	Inversa explícita de una matriz de 1x1 o 2x2 (regla de Cramer).
+!	Explicit inverse of a 1x1 or 2x2 matrix (Cramer's rule).
 subroutine small_inverse (NST, H, Hinv)
 
 	integer, intent(in)   :: NST
