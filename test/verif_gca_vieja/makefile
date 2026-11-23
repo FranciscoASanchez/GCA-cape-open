@@ -1,0 +1,38 @@
+# Verificación de la GCA vieja (programas de ~/Dropbox/Fortran) contra gca_model.
+#
+#   make                  compila y corre verif (vieja vs nueva vs diferencias finitas) en A-D
+#   make zmax             compara ZMAX con el solver de volumen nuevo
+#   make LEGACY=<ruta>    si los programas viejos están en otro lugar
+#
+# VIEJA: archivo de la GCA vieja a verificar (por defecto la 1.14.0.0 de TPfractionFlash,
+# que ya tiene el parche; con la 1.13.6.2 se reproduce el error del hallazgo 8c).
+LEGACY ?= $(HOME)/Dropbox/Fortran
+VIEJA  ?= $(LEGACY)/TPfractionFlash/src/GCA-v1.14.0.0.f90
+SRC     = ../../src
+FC      = ifx
+FLAGS   = -O0 -g -traceback -fpe0 -diag-disable=10448,5462,6717,8291,7712
+
+verif: verif.x
+	./verif.x viejo_A.txt nuevo_A.txt puntos_A.txt
+	./verif.x viejo_B.txt nuevo_B.txt puntos_B.txt
+	./verif.x viejo_C.txt nuevo_C.txt puntos_C.txt
+	./verif.x viejo_D.txt nuevo_D.txt puntos_D.txt
+
+zmax: zmax_vs_nuevo.x
+	./zmax_vs_nuevo.x viejo_A.txt nuevo_A.txt 250 600 8 0.3 0.7
+	./zmax_vs_nuevo.x viejo_B.txt nuevo_B.txt 250 650 8 0.3 0.7
+	./zmax_vs_nuevo.x viejo_C.txt nuevo_C.txt 250 650 8 0.3 0.7
+	./zmax_vs_nuevo.x viejo_D.txt nuevo_D.txt 250 650 8 0.76 0.11 0.13
+
+gca_vieja.o: $(VIEJA)
+	$(FC) $(FLAGS) -c -o gca_vieja.o $(VIEJA)
+
+verif.x: gca_vieja.o verif.f90 strlen_ext.f90 $(SRC)/gca_model.f90
+	$(FC) $(FLAGS) -module . -o verif.x $(SRC)/gca_model.f90 verif.f90 gca_vieja.o strlen_ext.f90
+
+zmax_vs_nuevo.x: gca_vieja.o zmax_vs_nuevo.f90 strlen_ext.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90
+	$(FC) -O2 -diag-disable=10448,5462,6717,8291,7712 -module . -o zmax_vs_nuevo.x \
+	  $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 zmax_vs_nuevo.f90 gca_vieja.o strlen_ext.f90
+
+clean:
+	rm -f *.x *.o *.mod *.log
