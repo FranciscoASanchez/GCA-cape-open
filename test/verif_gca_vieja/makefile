@@ -35,19 +35,19 @@ rendimiento: rendimiento_zmax.x
 gca_vieja_O2.o: $(VIEJA)
 	$(FC) -O2 -diag-disable=10448,5462,6717,8291,7712 -c -o gca_vieja_O2.o $(VIEJA)
 
-rendimiento_zmax.x: gca_vieja_O2.o rendimiento_zmax.f90 strlen_ext.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90
+rendimiento_zmax.x: gca_vieja_O2.o rendimiento_zmax.f90 strlen_ext.f90 $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90
 	$(FC) -O2 -diag-disable=10448,5462,6717,8291,7712 -module . -o rendimiento_zmax.x \
-	  $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 rendimiento_zmax.f90 gca_vieja_O2.o strlen_ext.f90
+	  $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 rendimiento_zmax.f90 gca_vieja_O2.o strlen_ext.f90
 
 gca_vieja.o: $(VIEJA)
 	$(FC) $(FLAGS) -c -o gca_vieja.o $(VIEJA)
 
-verif.x: gca_vieja.o verif.f90 strlen_ext.f90 $(SRC)/gca_model.f90
-	$(FC) $(FLAGS) -module . -o verif.x $(SRC)/gca_model.f90 verif.f90 gca_vieja.o strlen_ext.f90
+verif.x: gca_vieja.o verif.f90 strlen_ext.f90 $(SRC)/association.f90 $(SRC)/gca_model.f90
+	$(FC) $(FLAGS) -module . -o verif.x $(SRC)/association.f90 $(SRC)/gca_model.f90 verif.f90 gca_vieja.o strlen_ext.f90
 
-zmax_vs_nuevo.x: gca_vieja.o zmax_vs_nuevo.f90 strlen_ext.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90
+zmax_vs_nuevo.x: gca_vieja.o zmax_vs_nuevo.f90 strlen_ext.f90 $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90
 	$(FC) -O2 -diag-disable=10448,5462,6717,8291,7712 -module . -o zmax_vs_nuevo.x \
-	  $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 zmax_vs_nuevo.f90 gca_vieja.o strlen_ext.f90
+	  $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 zmax_vs_nuevo.f90 gca_vieja.o strlen_ext.f90
 
 clean:
 	rm -f *.x *.o *.mod *.log

@@ -17,11 +17,11 @@
 !===============================================================================
 module thermo_models
 
-	use gca_model, only: pr, NCM, gca_data, gca_Ar, gca_covolume
+	use gca_model, only: pr, NCM, gca_data, gca_work, gca_Ar, gca_covolume
 	implicit none
 
 	private
-	public :: pr, NCM, MODEL_NONE, MODEL_GCA, thermo_model, thermo_Ar, thermo_covolume, thermo_has_ArV3
+	public :: pr, NCM, MODEL_NONE, MODEL_GCA, thermo_model, thermo_work, thermo_Ar, thermo_covolume, thermo_has_ArV3
 
 	integer, parameter :: MODEL_NONE = 0, MODEL_GCA = 1
 
@@ -29,6 +29,15 @@ module thermo_models
 	  integer        :: id = MODEL_NONE      ! qué modelo es
 	  type(gca_data) :: gca                  ! datos si id == MODEL_GCA
 	end type thermo_model
+
+!	Área de trabajo de un cálculo (solver de volumen, flash, ...). NO es estado del
+!	modelo: quien hace el cálculo la declara como variable local (queda reiniciada en
+!	cada llamada por la inicialización por defecto) y la pasa a thermo_Ar. Cada modelo
+!	guarda ahí lo que le sirva entre evaluaciones del mismo cálculo (en la GCA, la
+!	continuación de las fracciones no asociadas).
+	type thermo_work
+	  type(gca_work) :: gca
+	end type thermo_work
 
 contains
 
@@ -39,13 +48,15 @@ contains
 !	iDer  = 0: sin derivadas en n; 1: 1as (Arn, ArVn y, si iTemp > 0, ArTn); 2: también Arn2
 !	iTemp = 0: sin derivadas en T; 1: ArT, ArTV (y ArTn); 2: también ArT2
 !	Ar, ArV, ArV2 siempre. ArV3 solo si thermo_has_ArV3(model); si no, se devuelve 0.
+!	work (opcional): área de trabajo del cálculo en curso (ver thermo_work).
 !
 !	Nota: se llama thermo_Ar y no Ar para no chocar con variables Ar de los
 !	programas que usan este módulo.
 !
-subroutine thermo_Ar (model, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3)
+subroutine thermo_Ar (model, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3, work)
 
 	type(thermo_model), intent(inout) :: model
+	type(thermo_work), intent(inout), optional :: work
 	integer, intent(in)               :: NC, iDer, iTemp
 	real(pr), intent(in)              :: T, V, n(NC)
 	real(pr), intent(out)             :: Ar, ArV, ArT, ArTV, ArV2, ArT2, ArV3
@@ -54,7 +65,11 @@ subroutine thermo_Ar (model, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2,
 	select case (model%id)
 
 	case (MODEL_GCA)
-	  call gca_Ar (model%gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3)
+	  if (present(work)) then
+	    call gca_Ar (model%gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3, work%gca)
+	  else
+	    call gca_Ar (model%gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3)
+	  endif
 
 	case default
 	  write (*, '(A, I0)') 'thermo_Ar: modelo no definido, id = ', model%id

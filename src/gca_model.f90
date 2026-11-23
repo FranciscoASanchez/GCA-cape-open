@@ -17,13 +17,14 @@
 module gca_model
 
 	use iso_c_binding, only: c_double
+	use association,   only: NSM, assoc_work, assoc_guess, assoc_store
 	implicit none
 
 	private
-	public :: pr, NCM, NGM, NSM, NGAM, gca_data, gca_read, gca_Ar, gca_covolume, gca_invalidate_cache
+	public :: pr, NCM, NGM, NSM, NGAM, gca_data, gca_work, gca_read, gca_Ar, gca_covolume, gca_invalidate_cache
 
 	integer, parameter  :: pr = c_double
-	integer, parameter  :: NCM = 30, NGM = 30, NSM = 24, NGAM = 14
+	integer, parameter  :: NCM = 30, NGM = 30, NGAM = 14      ! NSM viene del módulo association
 	integer, parameter  :: zz = 10
 	real(pr), parameter :: Rgas = 0.08314472_pr, RGC = 82.05_pr
 
@@ -58,6 +59,13 @@ module gca_model
 
 	end type gca_data
 
+!	Área de trabajo de un cálculo (solver de volumen, flash): NO es estado del modelo.
+!	Es una variable local de quien llama, reiniciada al empezar cada cálculo, y se pasa
+!	a gca_Ar como argumento opcional. Hoy: continuación de Xs entre evaluaciones.
+	type gca_work
+	  type(assoc_work) :: assoc
+	end type gca_work
+
 contains
 
 !-------------------------------------------------------------------------------
@@ -90,7 +98,7 @@ subroutine gca_read (gca, inputFile, outputFile)
 
 endsubroutine gca_read
 !-------------------------------------------------------------------------------
-SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3)
+SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3, work)
 !       )
     
 !-----------------------------------------------------------------------
@@ -110,6 +118,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 
 !
 	type(gca_data), intent(inout) :: gca             !! modelo (inout: caché de lo que depende de T)
+	type(gca_work), intent(inout), optional :: work  !! área de trabajo del cálculo (continuación de Xs)
 	integer, intent(in)  :: NC, iDer, iTemp
 	real(pr), intent(in) :: n(NC)                        !! Moles vector [mol]
 	real(pr), intent(in) :: T                           !! Temperature [K]
@@ -142,6 +151,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 !	Internal variables used exclusively by the association term
 	integer, dimension(gca%NST)      :: pivot_vector
 	logical                          :: analytic                ! Xs por solución analítica
+	logical                          :: continua                ! Xs inicial por continuación
 	real(pr)                         :: Q_an, d_an, g_an(gca%NST)
 	real(pr)                     :: ArTV_assoc, aux_d2fn, d2AdT2as, d2FasdT2, dAdTassoc, dFasdT, dFVas, dFVVas, dFV3as, dPdTas, dFdnas, DFDNTAS, dPdnas, Fas, Sum_S
 	real(pr), dimension(gca%NST)     :: aux, d2Fassoc_dsdT, dXs_dT, dXs_dV, d2Xs_dV2, sm, sm_Xs
@@ -193,7 +203,10 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	if (NST > 0) then
 
 	  sm(:NST) = matmul(dfloat(gca%sigma(:NST,:NC)),n(:NC))
-	  if (.not. analytic) then
+!	  Estimación de Xs por continuación desde la evaluación anterior del mismo cálculo
+	  continua = .false.
+	  if (present(work) .and. .not. analytic) call assoc_guess (work%assoc, NST, NC, T, Vgc, n, Xs(:NST), continua)
+	  if (.not. analytic .and. .not. continua) then
 !	    Initialize non-bonded fraction with 3 direct substitution steps
 	    do i = 1, 3
 	      do j = 1, NST
@@ -364,6 +377,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 !	  Vector -dg/dv provisionally stored in dXs_dV:
 	  dXs_dV(:NST) = -sm(:NST)*matmul( gca%Delta(:NST,:NST), sm_Xs(:NST) )/V2
 	  call LUBksb (H(:NST,:NST), NST, NST, pivot_vector, dXs_dV(:NST))
+	  if (present(work)) call assoc_store (work%assoc, NST, NC, T, Vgc, n, Xs(:NST), dXs_dV(:NST))
 
 	  do i = 1, NST
         

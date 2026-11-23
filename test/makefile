@@ -47,25 +47,25 @@ vol: vol_barrido.x
 	./vol_barrido.x vol_agua.txt    280  900 12 | grep -E "^#|  "
 	./vol_barrido.x vol_noassoc.txt 1200 4000 8 | grep -E "^#|  "
 
-vol_barrido.x: $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 vol_barrido.f90
+vol_barrido.x: $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 vol_barrido.f90
 	$(FC) -O2 -g -traceback -diag-disable=10448,5462,6717 -module . -o vol_barrido.x \
-	  $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 vol_barrido.f90
+	  $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 vol_barrido.f90
 
 # Tiempo por llamada de gca_Ar (-O2): iDer = iTemp = 0 y 2, Xs analítica y numérica
 tiempo: tiempo_gca.x
 	for f in input_noassoc.txt input_2sim.txt input_2asim.txt input_1A.txt input_assoc.txt; do ./tiempo_gca.x $$f; done
 
-tiempo_gca.x: $(SRC)/gca_model.f90 tiempo_gca.f90
-	$(FC) -O2 -diag-disable=10448,5462,6717 -module . -o tiempo_gca.x $(SRC)/gca_model.f90 tiempo_gca.f90
+tiempo_gca.x: $(SRC)/association.f90 $(SRC)/gca_model.f90 tiempo_gca.f90
+	$(FC) -O2 -diag-disable=10448,5462,6717 -module . -o tiempo_gca.x $(SRC)/association.f90 $(SRC)/gca_model.f90 tiempo_gca.f90
 
-xs_compara.x: $(SRC)/gca_model.f90 xs_compara.f90
-	$(FC) $(FLAGS) -module . -o xs_compara.x $(SRC)/gca_model.f90 xs_compara.f90
+xs_compara.x: $(SRC)/association.f90 $(SRC)/gca_model.f90 xs_compara.f90
+	$(FC) $(FLAGS) -module . -o xs_compara.x $(SRC)/association.f90 $(SRC)/gca_model.f90 xs_compara.f90
 
-regr_gca.x: $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 regr_gca.f90
-	$(FC) $(FLAGS) -module . -o regr_gca.x $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 regr_gca.f90
+regr_gca.x: $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 regr_gca.f90
+	$(FC) $(FLAGS) -module . -o regr_gca.x $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 regr_gca.f90
 
-fd_gca.x: $(SRC)/gca_model.f90 fd_gca.f90
-	$(FC) $(FLAGS) -module . -o fd_gca.x $(SRC)/gca_model.f90 fd_gca.f90
+fd_gca.x: $(SRC)/association.f90 $(SRC)/gca_model.f90 fd_gca.f90
+	$(FC) $(FLAGS) -module . -o fd_gca.x $(SRC)/association.f90 $(SRC)/gca_model.f90 fd_gca.f90
 
 clean:
 	rm -f *.x *.mod new_* dos_* dos2_* *.log

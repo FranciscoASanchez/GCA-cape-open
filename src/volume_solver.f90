@@ -21,7 +21,7 @@
 !===============================================================================
 module volume_solver
 
-	use thermo_models, only: pr, thermo_model, thermo_Ar, thermo_covolume
+	use thermo_models, only: pr, thermo_model, thermo_work, thermo_Ar, thermo_covolume
 	implicit none
 
 	private
@@ -84,10 +84,10 @@ subroutine Z_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval)
 	integer, intent(out), optional    :: nEval
 
 	type(isotherm_data) :: iso
-	integer  :: iv, ne, k, lab
-	logical  :: ok
-	real(pr) :: b, eta, etaG, nRT, G(2), etaR(2), f1, f2, Pc, Ar
-	logical  :: hay(2)
+	type(thermo_work)   :: ws                    ! área de trabajo: local, reiniciada en cada llamada
+	integer  :: iv, ne, k, k1, k2, lab(2)
+	logical  :: ok, conv(2), probada(2), hay(2), conAr(2), hayf20
+	real(pr) :: b, eta, etaG, nRT, G(2), etaR(2), ArR(2), f1, f2, f2_0, Pc
 
 	iv = VAR_ETA
 	if (present(var)) iv = var
@@ -96,68 +96,148 @@ subroutine Z_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval)
 	call thermo_covolume (model, NC, T, n, b)
 	label = 0
 	IC = 1
+	k1 = 1; k2 = 2
+	if (iTyp < 0) k2 = 1
+	if (iTyp > 0) k1 = 2
 
-!	Camino rápido: estimación de la fase pedida
-	if (iGues > 0 .and. iTyp /= 0) then
-
-	  k = 1
-	  if (iTyp > 0) k = 2
-	  etaG = b*P/(Z(k)*nRT)
-	  if (etaG > 0 .and. etaG < 1) then
-	    call root_eta (model, NC, T, n, b, P, 0.0_pr, 1.0_pr, etaG, iv, eta, f1, f2, ne, ok)
-	    if (ok .and. f1 > 0) then
-	      call label_fast (model, NC, T, n, b, f2, lab, ne)
-	      if ((iTyp < 0 .and. lab <= 0) .or. (iTyp > 0 .and. lab > 0)) then
-	        Z(k) = b*P/(eta*nRT)
-	        label(k) = lab
-	        if (present(nEval)) nEval = ne
-	        return
-	      endif
+!	1. Camino rápido para cada fase pedida, desde la estimación dada (iGues > 0) o desde
+!	   una estimación física (gas ideal para el vapor; eta = 0.5 para el líquido).
+!	   Bajo el supuesto de una sola inflexión, una raíz con dP/deta > 0 y d2P/deta2 < 0
+!	   es LA raíz de vapor (rama creciente por debajo de la inflexión), y una con
+!	   d2P/deta2 > 0 es LA de líquido (por encima de la espinodal líquida) o la única de
+!	   una isoterma tipo C: en esos casos no hace falta clasificar ("probada").
+	conv = .false.; probada = .false.; conAr = .false.; hayf20 = .false.
+	etaR = 0; lab = 0
+	do k = k1, k2
+	  if (iGues > 0 .and. iTyp /= 0) then
+	    etaG = b*P/(Z(k)*nRT)
+	  elseif (k == 1) then
+	    etaG = b*P/nRT
+	  else
+	    etaG = 0.5_pr
+	  endif
+	  if (.not. (etaG > 0 .and. etaG < 1)) cycle
+	  call root_eta (model, NC, T, n, b, P, 0.0_pr, 1.0_pr, etaG, iv, eta, f1, f2, ne, ok, ws, Ar_out = ArR(k))
+	  if (.not. (ok .and. f1 > 0)) cycle
+	  conv(k) = .true.
+	  conAr(k) = .true.
+	  etaR(k) = eta
+	  if (f2 < 0) then
+	    lab(k) = -1
+	  else
+	    if (.not. hayf20) then
+	      call eval_P (model, NC, T, n, b, eta0, Pc, f1, f2_0, G(1), ne, ws)
+	      hayf20 = .true.
 	    endif
+	    lab(k) = 1
+	    if (f2_0 >= 0) lab(k) = 0               ! isoterma tipo C: raíz única
 	  endif
+	  probada(k) = (k == 1 .and. lab(k) <= 0) .or. (k == 2 .and. lab(k) >= 0)
+	enddo
 
+!	Una raíz probada del "otro" tipo también sirve: si la búsqueda del vapor convergió a
+!	una raíz con d2P/deta2 > 0, esa es LA raíz líquida (y viceversa).
+	if (conv(1) .and. lab(1) == 1 .and. .not. probada(2)) then
+	  probada(2) = .true.; conv(2) = .true.; etaR(2) = etaR(1); ArR(2) = ArR(1); conAr(2) = .true.; lab(2) = 1
+	  conv(1) = .false.
+	endif
+	if (conv(2) .and. lab(2) == -1 .and. .not. probada(1)) then
+	  probada(1) = .true.; conv(1) = .true.; etaR(1) = etaR(2); ArR(1) = ArR(2); conAr(1) = .true.; lab(1) = -1
+	  conv(2) = .false.
 	endif
 
-!	Camino robusto
-	call isotherm_classify (model, NC, T, n, iso, ne, spinodals = .false.)
-	call roots_robust (model, NC, T, n, P, iso, iv, iTyp, hay, etaR, ne)
+	if (all(probada(k1:k2))) then
+	  hay = probada
+	  if (iTyp == 0 .and. (lab(1) == 0 .or. lab(2) == 0)) then
+	    hay = .false.; hay(1) = .true.          ! tipo C: una sola raíz
+	    etaR = etaR(1); ArR = ArR(1)
+	  endif
+	  call resultado ()
+	  return
+	endif
 
-	if (iTyp /= 0) then
-
+!	2. Clasificación (solo si alguna raíz no quedó probada)
+	call classify_ws (model, NC, T, n, iso, ne, ws, spinodals = .false.)
+	if (iso%tipo /= ISO_A .and. any(conv)) then
+!	  Isoterma B o C: la raíz es única; sirve cualquiera de las ya encontradas
 	  k = 1
-	  if (iTyp > 0) k = 2
-	  if (hay(k)) then
-	    Z(k) = b*P/(etaR(k)*nRT)
-	    label(k) = label_iso(iso, etaR(k))
+	  if (.not. conv(1)) k = 2
+	  etaR = etaR(k); ArR = ArR(k); conAr = conAr(k)
+	  hay = .false.
+	  if (iTyp < 0) then
+	    hay(1) = .true.
+	  elseif (iTyp > 0) then
+	    hay(2) = .true.
+	  elseif (label_iso(iso, etaR(1)) > 0) then
+	    hay(2) = .true.
 	  else
-!	    La fase pedida no existe: se devuelve la otra
-	    Z(k) = b*P/(etaR(3-k)*nRT)
-	    label(k) = label_iso(iso, etaR(3-k))
-	    IC = -1
+	    hay(1) = .true.
 	  endif
-
-	else
-
-!	  Ambas raíces (o la única) y comparación de G residual
-	  do k = 1, 2
-	    if (.not. hay(k)) etaR(k) = etaR(3-k)
-	    Z(k) = b*P/(etaR(k)*nRT)
-	    label(k) = label_iso(iso, etaR(k))
-	  enddo
-	  if (hay(1) .and. hay(2)) then
-	    do k = 1, 2
-	      call eval_P (model, NC, T, n, b, etaR(k), Pc, f1, f2, Ar, ne)
-	      G(k) = Ar/nRT + Z(k) - 1 - log(Z(k))
-	    enddo
-	    IC = 1
-	    if (G(1) < G(2)) IC = -1
-	  else
-	    IC = 1
-	    if (label(1) <= 0) IC = -1
-	  endif
-
+	  call resultado ()
+	  return
 	endif
-	if (present(nEval)) nEval = ne
+
+!	3. Camino robusto (reusa las raíces ya probadas)
+	call roots_robust (model, NC, T, n, P, iso, iv, iTyp, hay, etaR, ne, ws, probada, iGues == 0)
+	where (.not. probada) conAr = .false.
+	call resultado ()
+
+contains
+
+!	Arma Z, label e IC a partir de hay y etaR
+	subroutine resultado ()
+
+		integer :: kk
+		real(pr) :: f1x, f2x
+
+		if (iTyp /= 0) then
+		  kk = k1
+		  if (hay(kk)) then
+		    Z(kk) = b*P/(etaR(kk)*nRT)
+		    label(kk) = etiqueta(etaR(kk))
+		  else
+!		    La fase pedida no existe (isoterma A): se devuelve la otra
+		    Z(kk) = b*P/(etaR(3-kk)*nRT)
+		    label(kk) = etiqueta(etaR(3-kk))
+		    IC = -1
+		  endif
+		else
+		  do kk = 1, 2
+		    if (.not. hay(kk)) then
+		      etaR(kk) = etaR(3-kk); ArR(kk) = ArR(3-kk); conAr(kk) = conAr(3-kk)
+		    endif
+		    Z(kk) = b*P/(etaR(kk)*nRT)
+		    label(kk) = etiqueta(etaR(kk))
+		  enddo
+		  if (hay(1) .and. hay(2)) then
+!		    Comparación de G residual: G/(nRT) = A/(nRT) + Z - 1 - ln Z
+		    do kk = 1, 2
+		      if (.not. conAr(kk)) call eval_P (model, NC, T, n, b, etaR(kk), Pc, f1x, f2x, ArR(kk), ne, ws)
+		      G(kk) = ArR(kk)/nRT + Z(kk) - 1 - log(Z(kk))
+		    enddo
+		    IC = 1
+		    if (G(1) < G(2)) IC = -1
+		  else
+		    IC = 1
+		    if (label(1) <= 0) IC = -1
+		  endif
+		endif
+		if (present(nEval)) nEval = ne
+
+	endsubroutine resultado
+
+!	Etiqueta: con la isoterma clasificada, por la posición respecto de la inflexión;
+!	si no, la del camino rápido
+	integer function etiqueta (e)
+		real(pr), intent(in) :: e
+		if (iso%tipo > 0) then
+		  etiqueta = label_iso(iso, e)
+		elseif (e == etaR(1) .and. conv(1)) then
+		  etiqueta = lab(1)
+		else
+		  etiqueta = lab(2)
+		endif
+	endfunction etiqueta
 
 endsubroutine Z_TP
 !-------------------------------------------------------------------------------
@@ -174,18 +254,34 @@ subroutine isotherm_classify (model, NC, T, n, iso, ne, spinodals)
 	integer, intent(inout)            :: ne
 	logical, intent(in), optional     :: spinodals
 
+	type(thermo_work) :: ws                      ! área de trabajo propia (reiniciada en cada llamada)
+
+	call classify_ws (model, NC, T, n, iso, ne, ws, spinodals)
+
+endsubroutine isotherm_classify
+!-------------------------------------------------------------------------------
+subroutine classify_ws (model, NC, T, n, iso, ne, ws, spinodals)
+
+	type(thermo_model), intent(inout) :: model
+	type(thermo_work), intent(inout)  :: ws
+	integer, intent(in)               :: NC
+	real(pr), intent(in)              :: T, n(NC)
+	type(isotherm_data), intent(out)  :: iso
+	integer, intent(inout)            :: ne
+	logical, intent(in), optional     :: spinodals
+
 	integer  :: k
 	real(pr) :: P, f1, f2, Ar, f2_0, f1_inf, f2_hi
 
 	call thermo_covolume (model, NC, T, n, iso%b)
 
 !	Curvatura en eta -> 0 (signo de B2): si es >= 0 no hay inflexión (tipo C)
-	call eval_P (model, NC, T, n, iso%b, eta0, P, f1, f2_0, Ar, ne)
+	call eval_P (model, NC, T, n, iso%b, eta0, P, f1, f2_0, Ar, ne, ws)
 
 !	Cota superior: dP/deta > 0 y d2P/deta2 > 0 (eta = 0.4, 0.7, 0.85, ...)
 	do k = 0, 50
 	  iso%eta_hi = 1 - 0.6_pr*0.5_pr**k
-	  call eval_P (model, NC, T, n, iso%b, iso%eta_hi, P, f1, f2, Ar, ne)
+	  call eval_P (model, NC, T, n, iso%b, iso%eta_hi, P, f1, f2, Ar, ne, ws)
 	  if (f1 > 0 .and. f2 > 0) exit
 	enddo
 	f2_hi = f2
@@ -196,7 +292,7 @@ subroutine isotherm_classify (model, NC, T, n, iso, ne, spinodals)
 	endif
 
 !	Inflexión: cero de d2P/deta2 en (eta0, eta_hi)
-	call zero_f2 (model, NC, T, n, iso%b, eta0, iso%eta_hi, f2_0, f2_hi, iso%eta_inf, f1_inf, iso%P_inf, ne)
+	call zero_f2 (model, NC, T, n, iso%b, eta0, iso%eta_hi, f2_0, f2_hi, iso%eta_inf, f1_inf, iso%P_inf, ne, ws)
 	if (f1_inf > 0) then
 	  iso%tipo = ISO_B
 	  return
@@ -207,22 +303,23 @@ subroutine isotherm_classify (model, NC, T, n, iso, ne, spinodals)
 	if (present(spinodals)) then
 	  if (.not. spinodals) return
 	endif
-	call spinodals_A (model, NC, T, n, iso, ne)
+	call spinodals_A (model, NC, T, n, iso, ne, ws)
 
-endsubroutine isotherm_classify
+endsubroutine classify_ws
 !-------------------------------------------------------------------------------
 !	Espinodales de una isoterma tipo A (ceros de dP/deta a cada lado de la inflexión).
-subroutine spinodals_A (model, NC, T, n, iso, ne)
+subroutine spinodals_A (model, NC, T, n, iso, ne, ws)
 
 	type(thermo_model), intent(inout)  :: model
+	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
 	integer, intent(in)                :: NC
 	real(pr), intent(in)               :: T, n(NC)
 	type(isotherm_data), intent(inout) :: iso
 	integer, intent(inout)             :: ne
 
 	if (iso%spin) return
-	call zero_f1 (model, NC, T, n, iso%b, eta0, iso%eta_inf, 1.0_pr, iso%eta_max, iso%P_max, ne)
-	call zero_f1 (model, NC, T, n, iso%b, iso%eta_inf, iso%eta_hi, -1.0_pr, iso%eta_min, iso%P_min, ne)
+	call zero_f1 (model, NC, T, n, iso%b, eta0, iso%eta_inf, 1.0_pr, iso%eta_max, iso%P_max, ne, ws)
+	call zero_f1 (model, NC, T, n, iso%b, iso%eta_inf, iso%eta_hi, -1.0_pr, iso%eta_min, iso%P_min, ne, ws)
 	iso%spin = .true.
 
 endsubroutine spinodals_A
@@ -232,14 +329,17 @@ endsubroutine spinodals_A
 !	hay(1): existe raíz de vapor; hay(2): existe raíz de líquido (en tipos B y C la
 !	raíz única se asigna a la fase pedida, o a ambas si iTyp = 0).
 !
-subroutine roots_robust (model, NC, T, n, P, iso, iv, iTyp, hay, etaR, ne)
+subroutine roots_robust (model, NC, T, n, P, iso, iv, iTyp, hay, etaR, ne, ws, probada, yaIntentoIG)
 
 	type(thermo_model), intent(inout) :: model
+	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
 	integer, intent(in)               :: NC, iv, iTyp
 	real(pr), intent(in)              :: T, n(NC), P
 	type(isotherm_data), intent(inout) :: iso
 	logical, intent(out)              :: hay(2)
-	real(pr), intent(out)             :: etaR(2)
+	real(pr), intent(inout)           :: etaR(2)      ! entrada: raíces ya probadas (si probada)
+	logical, intent(in)               :: probada(2)
+	logical, intent(in)               :: yaIntentoIG  ! el vapor ya se intentó desde el gas ideal
 	integer, intent(inout)            :: ne
 
 	real(pr) :: hi, Phi, f1, f2, Ar, eta, etaIG
@@ -249,19 +349,19 @@ subroutine roots_robust (model, NC, T, n, P, iso, iv, iTyp, hay, etaR, ne)
 !	Cota superior con P(hi) > P
 	hi = iso%eta_hi
 	do k = 1, 60
-	  call eval_P (model, NC, T, n, iso%b, hi, Phi, f1, f2, Ar, ne)
+	  call eval_P (model, NC, T, n, iso%b, hi, Phi, f1, f2, Ar, ne, ws)
 	  if (Phi > P .and. f1 > 0) exit
 	  hi = 1 - (1 - hi)/2
 	enddo
 
-	hay = .false.
-	etaR = 0
+	hay = probada
+	where (.not. probada) etaR = 0
 !	Estimación de gas ideal para las raíces del lado de baja densidad
 	etaIG = iso%b*P/(sum(n(:NC))*R_gas*T)
 	if (iso%tipo /= ISO_A) then
 
 !	  Raíz única en (0, hi)
-	  call root_eta (model, NC, T, n, iso%b, P, 0.0_pr, hi, min(etaIG, 0.5_pr*hi), iv, eta, f1, f2, ne, ok)
+	  call root_eta (model, NC, T, n, iso%b, P, 0.0_pr, hi, min(etaIG, 0.5_pr*hi), iv, eta, f1, f2, ne, ok, ws)
 	  etaR = eta
 	  if (iTyp < 0) then
 	    hay(1) = .true.
@@ -282,22 +382,22 @@ subroutine roots_robust (model, NC, T, n, P, iso, iv, iTyp, hay, etaR, ne)
 !	(0, eta_inf) hay una única raíz (la de vapor); si P(eta_inf) <= P, en (eta_inf, hi)
 !	hay una única raíz (la de líquido). Si no, hace falta el extremo de P para saber si
 !	la raíz existe.
-	if (iTyp <= 0) call raiz_vapor ()
-	if (iTyp >= 0) call raiz_liquido ()
-	if (iTyp < 0 .and. .not. hay(1)) call raiz_liquido ()
-	if (iTyp > 0 .and. .not. hay(2)) call raiz_vapor ()
+	if (iTyp <= 0 .and. .not. probada(1)) call raiz_vapor ()
+	if (iTyp >= 0 .and. .not. probada(2)) call raiz_liquido ()
+	if (iTyp < 0 .and. .not. hay(1) .and. .not. probada(2)) call raiz_liquido ()
+	if (iTyp > 0 .and. .not. hay(2) .and. .not. probada(1)) call raiz_vapor ()
 
 contains
 
 	subroutine raiz_vapor ()
 		real(pr) :: Pc, Arx
-		if (iso%P_inf < P .and. .not. iso%spin) then
+		if (iso%P_inf < P .and. .not. iso%spin .and. .not. yaIntentoIG) then
 !		  Intento directo desde el gas ideal: si converge con dP/deta > 0 por debajo de
 !		  la inflexión, es la raíz de vapor (la única en la rama creciente (0, eta_max)).
 		  call root_eta (model, NC, T, n, iso%b, P, 0.0_pr, iso%eta_inf, min(etaIG, 0.5_pr*iso%eta_inf), iv, &
-		                 etaR(1), f1, f2, ne, ok, itMax = 12)
+		                 etaR(1), f1, f2, ne, ok, ws, itMax = 12)
 		  if (ok .and. f1 > 0) then
-		    call eval_P (model, NC, T, n, iso%b, etaR(1), Pc, f1, f2, Arx, ne)
+		    call eval_P (model, NC, T, n, iso%b, etaR(1), Pc, f1, f2, Arx, ne, ws)
 		    if (f1 > 0 .and. abs(Pc - P) <= 1E-9_pr*max(P, sum(n(:NC))*R_gas*T*etaR(1)/iso%b)) then
 		      hay(1) = .true.
 		      return
@@ -306,13 +406,13 @@ contains
 		endif
 		if (iso%P_inf >= P) then
 		  call root_eta (model, NC, T, n, iso%b, P, 0.0_pr, iso%eta_inf, min(etaIG, 0.5_pr*iso%eta_inf), iv, &
-		                 etaR(1), f1, f2, ne, ok)
+		                 etaR(1), f1, f2, ne, ok, ws)
 		  hay(1) = .true.
 		else
-		  call spinodals_A (model, NC, T, n, iso, ne)
+		  call spinodals_A (model, NC, T, n, iso, ne, ws)
 		  if (P <= iso%P_max) then
 		    call root_eta (model, NC, T, n, iso%b, P, 0.0_pr, iso%eta_max, min(etaIG, 0.5_pr*iso%eta_max), iv, &
-		                   etaR(1), f1, f2, ne, ok)
+		                   etaR(1), f1, f2, ne, ok, ws)
 		    hay(1) = .true.
 		  endif
 		endif
@@ -320,12 +420,12 @@ contains
 
 	subroutine raiz_liquido ()
 		if (iso%P_inf <= P) then
-		  call root_eta (model, NC, T, n, iso%b, P, iso%eta_inf, hi, -1.0_pr, iv, etaR(2), f1, f2, ne, ok)
+		  call root_eta (model, NC, T, n, iso%b, P, iso%eta_inf, hi, -1.0_pr, iv, etaR(2), f1, f2, ne, ok, ws)
 		  hay(2) = .true.
 		else
-		  call spinodals_A (model, NC, T, n, iso, ne)
+		  call spinodals_A (model, NC, T, n, iso, ne, ws)
 		  if (P >= iso%P_min) then
-		    call root_eta (model, NC, T, n, iso%b, P, iso%eta_min, hi, -1.0_pr, iv, etaR(2), f1, f2, ne, ok)
+		    call root_eta (model, NC, T, n, iso%b, P, iso%eta_min, hi, -1.0_pr, iv, etaR(2), f1, f2, ne, ok, ws)
 		    hay(2) = .true.
 		  endif
 		endif
@@ -338,15 +438,17 @@ endsubroutine roots_robust
 !	elegida, salvaguardado por bisección en eta. Si etaIni no está en (lo, hi), arranca del
 !	punto medio (o de la media geométrica si el intervalo abarca varios órdenes).
 !
-subroutine root_eta (model, NC, T, n, b, Ps, lo_in, hi_in, etaIni, iv, eta, f1, f2, ne, ok, itMax)
+subroutine root_eta (model, NC, T, n, b, Ps, lo_in, hi_in, etaIni, iv, eta, f1, f2, ne, ok, ws, itMax, Ar_out)
 
 	type(thermo_model), intent(inout) :: model
+	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
 	integer, intent(in)               :: NC, iv
 	real(pr), intent(in)              :: T, n(NC), b, Ps, lo_in, hi_in, etaIni
 	real(pr), intent(out)             :: eta, f1, f2
 	integer, intent(inout)            :: ne
 	logical, intent(out)              :: ok
 	integer, intent(in), optional     :: itMax          ! máximo de iteraciones (por defecto maxIt)
+	real(pr), intent(out), optional   :: Ar_out         ! A^r en la última evaluación
 
 	integer  :: it, ivx, nIt
 	real(pr) :: lo, hi, P, Ar, g, gp, gpp, d1, d2, u, du, den, etaN
@@ -361,7 +463,8 @@ subroutine root_eta (model, NC, T, n, b, Ps, lo_in, hi_in, etaIni, iv, eta, f1, 
 
 	do it = 1, nIt
 
-	  call eval_P (model, NC, T, n, b, eta, P, f1, f2, Ar, ne)
+	  call eval_P (model, NC, T, n, b, eta, P, f1, f2, Ar, ne, ws)
+	  if (present(Ar_out)) Ar_out = Ar
 	  if (P < Ps) then
 	    lo = eta
 	  else
@@ -418,9 +521,10 @@ endsubroutine root_eta
 !	(requeriría ArV4). Basta una precisión moderada: la inflexión solo separa las ramas
 !	y da el signo de dP/deta en ella (las espinodales se refinan después).
 !
-subroutine zero_f2 (model, NC, T, n, b, lo_in, hi_in, flo_in, fhi_in, eta, f1, P, ne)
+subroutine zero_f2 (model, NC, T, n, b, lo_in, hi_in, flo_in, fhi_in, eta, f1, P, ne, ws)
 
 	type(thermo_model), intent(inout) :: model
+	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
 	integer, intent(in)               :: NC
 	real(pr), intent(in)              :: T, n(NC), b, lo_in, hi_in, flo_in, fhi_in
 	real(pr), intent(out)             :: eta, f1, P
@@ -438,7 +542,7 @@ subroutine zero_f2 (model, NC, T, n, b, lo_in, hi_in, flo_in, fhi_in, eta, f1, P
 	do it = 1, maxIt
 	  if (it > 1) eta = exp((log(lo)*fhi - log(hi)*flo)/(fhi - flo))
 	  if (.not. (eta > lo .and. eta < hi)) eta = punto_medio(lo, hi)
-	  call eval_P (model, NC, T, n, b, eta, P, f1x, f2, Ar, ne)
+	  call eval_P (model, NC, T, n, b, eta, P, f1x, f2, Ar, ne, ws)
 	  f1 = f1x
 	  if (abs(hi - lo) <= 1E-3_pr*eta .or. f2 == 0) return
 	  if (f2 < 0) then
@@ -459,9 +563,10 @@ endsubroutine zero_f2
 !	(sgnLo = signo de f1 en lo, conocido): Newton con derivada d2P/deta2 (ArV3),
 !	salvaguardado por bisección. Arranca en el punto medio aritmético.
 !
-subroutine zero_f1 (model, NC, T, n, b, lo_in, hi_in, sgnLo, eta, Pe, ne)
+subroutine zero_f1 (model, NC, T, n, b, lo_in, hi_in, sgnLo, eta, Pe, ne, ws)
 
 	type(thermo_model), intent(inout) :: model
+	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
 	integer, intent(in)               :: NC
 	real(pr), intent(in)              :: T, n(NC), b, lo_in, hi_in, sgnLo
 	real(pr), intent(out)             :: eta, Pe
@@ -474,7 +579,7 @@ subroutine zero_f1 (model, NC, T, n, b, lo_in, hi_in, sgnLo, eta, Pe, ne)
 	flo = sgnLo
 	eta = (lo + hi)/2
 	do it = 1, maxIt
-	  call eval_P (model, NC, T, n, b, eta, Pe, f1, f2, Ar, ne)
+	  call eval_P (model, NC, T, n, b, eta, Pe, f1, f2, Ar, ne, ws)
 	  if (f1*flo > 0) then
 	    lo = eta; flo = f1
 	  else
@@ -492,9 +597,10 @@ endsubroutine zero_f1
 !	Etiqueta en el camino rápido (sin clasificar): d2P/deta2 < 0 -> vapor; si > 0, es
 !	líquido salvo que la isoterma sea tipo C (curvatura >= 0 también en eta -> 0).
 !
-subroutine label_fast (model, NC, T, n, b, f2, lab, ne)
+subroutine label_fast (model, NC, T, n, b, f2, lab, ne, ws)
 
 	type(thermo_model), intent(inout) :: model
+	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
 	integer, intent(in)               :: NC
 	real(pr), intent(in)              :: T, n(NC), b, f2
 	integer, intent(out)              :: lab
@@ -505,7 +611,7 @@ subroutine label_fast (model, NC, T, n, b, f2, lab, ne)
 	if (f2 < 0) then
 	  lab = -1
 	else
-	  call eval_P (model, NC, T, n, b, eta0, P, f1, f2_0, Ar, ne)
+	  call eval_P (model, NC, T, n, b, eta0, P, f1, f2_0, Ar, ne, ws)
 	  lab = 1
 	  if (f2_0 >= 0) lab = 0
 	endif
@@ -530,9 +636,10 @@ endfunction label_iso
 !
 !	P, dP/deta y d2P/deta2 en eta (una evaluación del modelo).
 !
-subroutine eval_P (model, NC, T, n, b, eta, P, f1, f2, Ar, ne)
+subroutine eval_P (model, NC, T, n, b, eta, P, f1, f2, Ar, ne, ws)
 
 	type(thermo_model), intent(inout) :: model
+	type(thermo_work), intent(inout)  :: ws         ! área de trabajo del cálculo
 	integer, intent(in)               :: NC
 	real(pr), intent(in)              :: T, n(NC), b, eta
 	real(pr), intent(out)             :: P, f1, f2, Ar
@@ -542,7 +649,7 @@ subroutine eval_P (model, NC, T, n, b, eta, P, f1, f2, Ar, ne)
 	real(pr) :: Arn(NC), ArVn(NC), ArTn(NC), Arn2(NC,NC)
 
 	V = b/eta
-	call thermo_Ar (model, NC, 0, 0, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3)
+	call thermo_Ar (model, NC, 0, 0, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3, ws)
 	ne = ne + 1
 	nRT = sum(n(:NC))*R_gas*T
 	P = nRT/V - ArV

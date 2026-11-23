@@ -27,7 +27,7 @@ program rendimiento_zmax
 	type(thermo_model) :: model
 	character(256) :: fv, fn, arg
 	character(40)  :: nombre(nCasos)
-	integer  :: NC, NG, NGA, NST, iT, nT, iP, ic, k, rep, ICv, ICn, lab(2), iTypC(nCasos), iGv, iGn, n
+	integer  :: NC, NG, NGA, NST, iT, nT, iP, ic, k, rep, ICv, ICn, lab(2), labRef(2), iTypC(nCasos), iGv, iGn, n
 	integer  :: neV(nCasos), neN(nCasos), nPts(nCasos), ne
 	integer(8) :: c0, c1, cr
 	real(pr) :: Tmin, Tmax, T, Patm, x(NCMv), Zv(2), Zn(2), Zref(2), tV(nCasos), tN(nCasos)
@@ -69,13 +69,14 @@ program rendimiento_zmax
 
 !	    Raíces de referencia (para las estimaciones de los casos 4 y 5)
 	    Zref = 0
-	    call Z_TP (model, NC, T, Patm*atm2bar, x(:NC), 0, 0, Zref, lab, ICn)
+	    call Z_TP (model, NC, T, Patm*atm2bar, x(:NC), 0, 0, Zref, labRef, ICn)
 
 	    do ic = 1, nCasos
 	      k = 1; if (iTypC(ic) > 0) k = 2
 	      if (ic >= 4) then
-	        if (k == 1 .and. lab(1) > 0) cycle      ! sin raíz de vapor propia: no hay estimación válida
-	        if (k == 2 .and. lab(2) < 0) cycle
+!	        Solo si la fase pedida existe (si no, no hay estimación válida de esa fase)
+	        if (k == 1 .and. labRef(1) > 0) cycle
+	        if (k == 2 .and. labRef(2) < 0) cycle
 	      endif
 	      nPts(ic) = nPts(ic) + 1
 	      iGv = 0; iGn = 0
