@@ -1,0 +1,23 @@
+Salidas de referencia de TPfractionFlash (TPF-v0.5.3, GCA-v1.14.0.0, thermopack-v0.4.1;
+ifx -O2, 2026-11-23). Generadas con la base test/FOR01x.DAT (igual a la de TPfractionFlash).
+
+caso	origen	código	resultados	tiempo_s
+HAc_nC6_1A	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/HAc + nC6 (1A).txt	0	11	0.008
+acetol_H2O	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/acetol + H2O.txt	0	102	0.029
+aminas_alcohol	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/aminas+alcohol.txt	0	21	0.011
+dihexilamina_agua	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/dihexilamina + agua.txt	0	5	0.015
+alcohol_fenol	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/alcohol+phenol.txt	0	21	0.017
+furano_HC	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/furano + HC.txt	0	295	0.038
+H2O_anisol	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/H2O + anisol.txt	0	40	0.025
+benzaldehido	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/benzaldehido.txt	0	85	0.031
+H2O_EtOH_C6H6_MePh	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/H2O+EtOH+C6H6+MePh.txt	0	21	0.019
+acido_amina	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/ácido+amina.txt	0	21	0.020
+aldehidos	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/aldehidos.txt	0	21	0.012
+DME_alcohol	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/DME + alcohol.txt	0	21	0.009
+MMH	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/MMH - entrada nueva.txt	0	174	0.039
+alcoxialcoholes	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/alcoxyalcoholes.txt	0	65	0.018
+CO2_ester	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/CO2 + éster (GCA).txt	0	5	0.016
+bio_oil2	~/Dropbox/Fortran/TPfractionFlash/Archivos de entrada/bio-oil2.txt	0	8	0.037
+Rxn_1-PrOH_EtOOH	~/Drive/Rxn/1-PrOH + EtOOH + EtOOnPr + H2O/frac.GCA n.par.txt	0	42	0.026
+Rxn_EtOH_EtOOH	~/Drive/Rxn/EtOH + EtOOH + EtOOEt + H2O/frac.GCA n.par.txt	0	59	0.026
+Rxn_1-HxOH_EtOOH	~/Drive/Rxn/1-HxOH + EtOOH + EtOO-Hx + H2O/frac.GCA n.par.txt	0	193	0.050
