@@ -91,3 +91,12 @@ dc_nuevo.x: dc_nuevo.f90 $(NUEVOS_DC)
 
 puro_viejo_nuevo.x: gca_vieja_O2.o puro_viejo_nuevo.f90 strlen_ext.f90 $(NUEVOS_DC)
 	$(FC) $(subst -fpe0,,$(FLAGS)) -check bounds -module . -o puro_viejo_nuevo.x $(NUEVOS_DC) puro_viejo_nuevo.f90 gca_vieja_O2.o strlen_ext.f90
+
+# Presión de saturación de puros a T bajas (p^sat hasta ~1e-19 bar): iteraciones y ln phi^sat
+psat_baja: psat_baja.x
+	@d=$$(mktemp -d); cp ../FOR01*.DAT $$d; cd $$d; \
+	  echo "n-C6"; $(CURDIR)/psat_baja.x $(CURDIR)/../tpf/entradas/HAc_nC6_1A.txt 1 340 80 14; \
+	  echo "AcOH"; $(CURDIR)/psat_baja.x $(CURDIR)/../tpf/entradas/HAc_nC6_1A.txt 2 380 120 14; rm -rf $$d
+
+psat_baja.x: psat_baja.f90 $(NUEVOS_DC)
+	$(FC) $(FLAGS) -check bounds -module . -o psat_baja.x $(NUEVOS_DC) psat_baja.f90

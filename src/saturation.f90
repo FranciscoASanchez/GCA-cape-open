@@ -22,7 +22,8 @@ contains
 !	Presión de saturación del componente i puro a T: ln phi^L(T,P) = ln phi^V(T,P).
 !
 !	Newton en ln P con derivada exacta: para un puro, d ln phi/d ln P = Z - 1, así que
-!	d(ln phi^L - ln phi^V)/d ln P = Z_L - Z_V. Paso acotado a |d ln P| <= 1.
+!	d(ln phi^L - ln phi^V)/d ln P = Z_L - Z_V. Paso acotado a |d ln P| <= 1 solo cerca del
+!	crítico (Z_V - Z_L < 0.9); lejos, el paso completo equivale a p^sat = f^L(T,P)/phi^V.
 !	Si a la P de la iteración no existe la raíz líquida (o la de vapor), P se aumenta
 !	(o se reduce) y se sigue.
 !
@@ -78,7 +79,12 @@ subroutine psat_pure (model, NC, i, T, P, info, Z, nIt)
 
 	  f = lnphiL(i) - lnphiV(i)
 	  dlnP = -f/(ZL(2) - ZV(1))
-	  if (abs(dlnP) > 1) dlnP = sign(1.0_pr, dlnP)
+!	  Lejos del crítico (Z_V - Z_L > 0.9) el paso completo es seguro: con vapor casi ideal es
+!	  ln P_nuevo = ln phi^L(T,P) + ln P - ln phi^V, es decir, p^sat = f^L(T,P)/phi^V salvo la
+!	  corrección de Poynting, que se anula en la iteración siguiente (contracción ~ Z_L/Z_V).
+!	  Así una p^sat de 1e-20 bar se alcanza en 2-3 iteraciones desde cualquier P con líquido.
+!	  Cerca del crítico, el paso se acota a |d ln P| <= 1.
+	  if (ZV(1) - ZL(2) < 0.9_pr .and. abs(dlnP) > 1) dlnP = sign(1.0_pr, dlnP)
 	  lnP = lnP + dlnP
 	  if (abs(f) < 1E-12_pr .or. abs(dlnP) < 1E-13_pr) then
 	    P = exp(lnP)
