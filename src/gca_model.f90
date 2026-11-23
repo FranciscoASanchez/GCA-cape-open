@@ -21,7 +21,7 @@ module gca_model
 	implicit none
 
 	private
-	public :: pr, NCM, NGM, NSM, NGAM, gca_data, gca_work, gca_work_reset, gca_read, gca_Ar, gca_covolume, gca_invalidate_cache
+	public :: pr, NCM, NGM, NSM, NGAM, gca_data, gca_work, gca_work_reset, gca_read, gca_read_legacy, gca_Ar, gca_covolume, gca_invalidate_cache
 
 	integer, parameter  :: pr = c_double
 	integer, parameter  :: NCM = 30, NGM = 30, NGAM = 14      ! NSM viene del módulo association
@@ -35,6 +35,10 @@ module gca_model
 
 !	  Compuestos
 	  real(pr), dimension(NCM)      :: TC, PC, omega, Tsat, Psat, dc, HA, HB
+!	  Datos de la línea extra del formato de TPF/GC3 (gca_read_legacy): masa molar [g/mol],
+!	  corrección de Peneloux [cm3/mol] y coeficientes de Cp de gas ideal (Passut-Danner)
+	  real(pr), dimension(NCM)      :: MW, Pen
+	  real(pr)                      :: CpCoef(7,NCM)
 	  character(10), dimension(NCM) :: cName
 
 !	  Grupos atractivos
@@ -136,6 +140,54 @@ subroutine gca_read (gca, inputFile, outputFile)
 
 endsubroutine gca_read
 !-------------------------------------------------------------------------------
+!
+!	Lee un modelo con el formato de entrada de TPfractionFlash/GC3 (thermopack):
+!	línea "NG NGA", parámetros grupales (PARGR, igual que gca_read) y moleculares con
+!	el formato viejo de PARMOL: línea nUnit (0: Pc y Psat en MPa; 1: en atm) y, por
+!	compuesto, nombre / Tc Pc omega Tsat Psat dc / M Peneloux A B C D E F G.
+!	Si dc = 0 se estima desde Tc y Pc. NO reajusta dc a (Tsat, Psat): eso lo hace
+!	gca_load_legacy (módulo gca_tools), que necesita el cálculo de presión de saturación.
+!	Unidades guardadas: Tc, Tsat [K]; Pc, Psat [atm].
+!
+subroutine gca_read_legacy (gca, NC, inputFile, outputFile)
+
+	type(gca_data), intent(inout) :: gca
+	integer, intent(in)           :: NC, inputFile, outputFile
+
+	integer  :: i, nUnit
+	real(pr) :: Tin, Pin
+
+	gca%NC = NC
+	read (inputFile, *) gca%NG, gca%NGA
+	call GCA_PARGR (gca, NC, inputFile, outputFile)
+
+	read (inputFile, *) nUnit
+	gca%HA(:NC) = 0
+	gca%HB(:NC) = 0
+	do i = 1, NC
+	  read (inputFile, *) gca%cName(i)
+	  read (inputFile, *) gca%TC(i), gca%PC(i), gca%omega(i), gca%Tsat(i), gca%Psat(i), gca%dc(i)
+	  read (inputFile, *) gca%MW(i), gca%Pen(i), gca%CpCoef(:7,i)
+	  if (nUnit == 0) then
+	    gca%PC(i) = gca%PC(i)/0.101325_pr
+	    gca%Psat(i) = gca%Psat(i)/0.101325_pr
+	  endif
+	  if (gca%dc(i) == 0) gca%dc(i) = (7.337449944_pr*gca%TC(i)/gca%PC(i))**.3333333333D0
+!	  Constantes de Antoine aproximadas (como en PARMOL): estimación de presiones de saturación
+	  if (gca%Tsat(i) < 1.D-1) then
+	    Tin = 0.7_pr*gca%TC(i)
+	    Pin = gca%PC(i)*exp(-(1 + gca%omega(i))*2.3026_pr)
+	  else
+	    Tin = gca%Tsat(i)
+	    Pin = gca%Psat(i)
+	  endif
+	  gca%HB(i) = log(gca%PC(i)/Pin)/(1/gca%TC(i) - 1/Tin)
+	  gca%HA(i) = log(gca%PC(i)) - gca%HB(i)/gca%TC(i)
+	enddo
+	call gca_invalidate_cache (gca)
+
+endsubroutine gca_read_legacy
+!-------------------------------------------------------------------------------
 SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3, work)
 !       )
     
@@ -184,7 +236,10 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	real(pr)                     :: argu, aa, AAH, ajk, akj, alf, Arn2_att(NC,NC), ArTV_att, arg, D2, d2AdT2a, D2ARG, d2Q, d2tau, D3, D4, D5, D6, D7, dAdTa, daKJ, darg, daT, dCrt, ddel, delI, delIK, dFdTa, dFV2att, dFV3att, dFVatt, dH2T, dH4T, dH5T, DH6T, dnom, dP, dPdTat, DQ_p, Fatt, H2, H2_p, H2H4, H2H8, H3H5, H3ij, H3kj, H4, H5, H6, H7ij, H7H6, H7kj, H8, H8ij, H9ij, H9kj, H10ij, H10kj, H11, H12, H20, H21, H30, H30TT, H31, H31TT, H32, H33, H34, H35, H36, Hder, HEL, HEL2, HEL2k, HEL3K, HEL4k, HEL5k, HEL6k, HEL7K, HEL9, HEL10, HEL11k, HEL12k, HEL13k, HEL14k, HELP, HELP1, HELPi, HELPi1, HELPi2, HELPT, qt, PSij, PSik, PTij, PSkj, tau, tet, thetaA, thetaE, thetaU, xMSi, xMSk, xSum
 	real(pr), dimension(gca%NG)      :: dH2dT, dH4dT, dH5dT, dH6dT, HELP2, HELP4, HELP5, HELP6, HELP11, HELP12, HELP13, HELP14, nyT, theta
 	real(pr), dimension(NC,gca%NG)   :: dH3dT, dH7dT, HELP8, PS
-	real(pr), dimension(gca%NG,gca%NG)   :: Aat_jk, DeltaAat_jk, E, HELP3, HELP7, HELP9, HELP10
+!	HELP3, HELP7, HELP9 y HELP10 se indexan (compuesto, grupo): el código original los
+!	declaraba (NG,NG) y con NC > NG escribía fuera del arreglo (corregido 2026-11-23)
+	real(pr), dimension(NC,gca%NG)       :: HELP3, HELP7, HELP9, HELP10
+	real(pr), dimension(gca%NG,gca%NG)   :: Aat_jk, DeltaAat_jk, E
 
 !	Internal variables used exclusively by the association term
 	integer, dimension(gca%NST)      :: pivot_vector

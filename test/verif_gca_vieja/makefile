@@ -5,6 +5,8 @@
 #   make rendimiento      evaluaciones y tiempo: ZMAX contra el solver nuevo (-O2)
 #   make fug              ln phi y derivadas (src/fugacity.f90): vieja, diferencias finitas e identidades
 #   make rendimiento_fug  tiempo de GCEOS contra lnphi_TP (-O2)
+#   make dc               d_c reajustados a (Tsat, Psat): PARMOL viejo contra gca_load_legacy
+#                         en las entradas de test/tpf (y ln phi de los puros con los mismos d_c)
 #   make LEGACY=<ruta>    si los programas viejos están en otro lugar
 #
 # VIEJA: archivo de la GCA vieja a verificar (por defecto la 1.14.0.0 de TPfractionFlash,
@@ -73,3 +75,19 @@ zmax_vs_nuevo.x: gca_vieja.o zmax_vs_nuevo.f90 strlen_ext.f90 $(SRC)/association
 
 clean:
 	rm -f *.x *.o *.mod *.log
+
+# Reajuste de d_c (formato de entrada de TPF/GC3). La vieja con -O2: con -O0 se cuelga en
+# bio_oil2 (ver CLAUDE.md, hallazgo 14).
+NUEVOS_DC = $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 \
+            $(SRC)/fugacity.f90 $(SRC)/saturation.f90 $(SRC)/gca_tools.f90
+dc: dc_viejo.x dc_nuevo.x puro_viejo_nuevo.x
+	./dc_compara.sh
+
+dc_viejo.x: gca_vieja_O2.o dc_viejo.f90 strlen_ext.f90
+	$(FC) -O2 -o dc_viejo.x dc_viejo.f90 gca_vieja_O2.o strlen_ext.f90
+
+dc_nuevo.x: dc_nuevo.f90 $(NUEVOS_DC)
+	$(FC) $(FLAGS) -check bounds -module . -o dc_nuevo.x $(NUEVOS_DC) dc_nuevo.f90
+
+puro_viejo_nuevo.x: gca_vieja_O2.o puro_viejo_nuevo.f90 strlen_ext.f90 $(NUEVOS_DC)
+	$(FC) $(subst -fpe0,,$(FLAGS)) -check bounds -module . -o puro_viejo_nuevo.x $(NUEVOS_DC) puro_viejo_nuevo.f90 gca_vieja_O2.o strlen_ext.f90

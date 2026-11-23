@@ -113,5 +113,5 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, gas, heavy, K, x, y, Z, i
 
 1. **Error de fase**: se mantiene "ambas fases fallan" como error del punto (si falla una sola, se sigue y se reintenta en la siguiente actualización), pero sin `stop` y con la falta de convergencia informada.
 2. **Reajuste de d_c**: **obligatorio** en los programas propios (TPF, GC3) cuando la entrada trae Tsat > 0; para CAPE-OPEN puede esperar.
-3. **Sensibilidad**: respecto de z; se usará para un programa nuevo de envolventes de fase (no prioritario).
+3. **Sensibilidad**: respecto de z (no ln z) **y de β**. Usos: la curva de destilación (Rayleigh) usa la sensibilidad en z y en β; un programa de **presión de vapor Reid (RVP)** (fuera de esta carpeta) usa la sensibilidad en β para extrapolar un esquema de sustitución directa, porque la RVP especifica V^V/V^L = 4 y el flash especifica β = n^V/n^F; además, se usará para un programa nuevo de envolventes de fase. No prioritaria para el primer porte, pero la columna de β debe estar.
 4. **Gas ideal (Passut-Danner)**: la línea extra por compuesto se lee y se guarda, pero el autor quiere cambiar esa correlación (ver CLAUDE.md, "Gas ideal").
