@@ -30,7 +30,9 @@ Para cada componente i que se distribuye: Fᵢ = ln Kᵢ + ln φᵢⱽ − ln φ
 
 J(i,j) = n·∂ln φᵢⱽ/∂nⱼ · ∂yⱼ/∂ξⱼ − n·∂ln φᵢᴸ/∂nⱼ · ∂xⱼ/∂ξⱼ + δᵢⱼ, con ∂xⱼ/∂ξⱼ = −yⱼβ/denⱼ, ∂yⱼ/∂ξⱼ = yⱼ + Kⱼ ∂xⱼ/∂ξⱼ. Última columna: (∂ln φⱽ/∂P − ∂ln φᴸ/∂P)·P o (∂ln φⱽ/∂T − ∂ln φᴸ/∂T)·T. Última fila: ∂yⱼ/∂ξⱼ − ∂xⱼ/∂ξⱼ.
 
-**Observación**: usa n·∂ln φ/∂n como si fuera ∂ln φ/∂xⱼ, lo que vale si Σw = 1. Durante las iteraciones Σx y Σy difieren de 1 (solo convergen a 1 en la solución), así que el jacobiano es aproximado: ∂ln φᵢ/∂wⱼ = (n·∂ln φᵢ/∂nⱼ)/Σw. Converge igual (cuasi-Newton), pero el jacobiano exacto es igual de barato.
+Es la formulación en número de moles de "Basic equations" (`TPfractionFlash/Basic equations.pdf`, ecs. 18–19): lᵢ = (1−β)F·xᵢ, vᵢ = βF·yᵢ, y ∂ln φᵢⱽ/∂ξⱼ = (V·∂ln φᵢⱽ/∂vⱼ)·dyⱼ/dξⱼ con V = βF (válida también para β = 0 o 1, porque n·∂ln φ/∂n es de grado cero).
+
+**Observación (sutil)**: la ec. 19 identifica V = βF con los moles totales del vapor, Σvⱼ = βF·Σyⱼ, lo que vale si Σy = 1. El paquete termodinámico recibe `w` sin normalizar y devuelve (n·∂ln φᵢ/∂nⱼ) con n = Σw; por homogeneidad, βF·∂ln φᵢ/∂vⱼ = (n·∂ln φᵢ/∂nⱼ)/Σy. En la solución Σy = Σx = 1 y no hay diferencia; durante las iteraciones falta el factor 1/Σw (Newton levemente aproximado, sin efecto sobre el resultado). En el porte se puede medir si incluirlo cambia el número de iteraciones.
 
 ### 3.3 Control de paso
 
@@ -55,12 +57,12 @@ K de Wilson con Tc, Pc, ω del modelo. Si T > máx(Tc): con T especificada **ter
 1. **No se informa la falta de convergencia**: si se agotan las 50 iteraciones sin llegar a ‖F‖ < 1e-8, el punto se escribe como si hubiera convergido.
 2. **`initialization` devuelve `error_init`, pero `flash` lo ignora.**
 3. **`stop` dentro de la inicialización** (T > máx(Tc) con T especificada): termina todo el programa en lugar de marcar el punto.
-4. Jacobiano aproximado (3.2) mientras Σw ≠ 1.
+4. Factor 1/Σw ausente en el jacobiano mientras Σw ≠ 1 (3.2; sin efecto sobre el resultado).
 5. Precedencia de la condición de error (3.5): probablemente se quería "cualquier fase" o es intencional; a decidir.
 6. Gases/pesados reducen la dimensión del sistema solo si están al **final** de la lista; en el medio se resuelven con filas de identidad (funciona, pero es asimétrico).
 7. K de los gases: 6.02e23 en la inicialización y 1e100 en el flash.
 8. `norm(..., 'i')` usa `maxval(v)` en lugar de `maxval(abs(v))` (no se usa).
-9. **Sensibilidad (`sensitivity_vector`)**: las columnas de composición son derivadas respecto de **ln zⱼ** (el factor `/z(j)` está comentado: zⱼ·∂F/∂zⱼ), pero `tpfClass` extrapola con Δzⱼ (no Δln zⱼ). Si es así, la extrapolación de la destilación de Rayleigh está escalada por zⱼ. A verificar.
+9. **Sensibilidad (`sensitivity_vector`)**: la intención actual es derivar respecto de **zⱼ** (originalmente era ln zⱼ, pero daba problemas; los comentarios no se actualizaron). Sin embargo, con el factor `/z(j)` comentado el código calcula zⱼ·∂F/∂zⱼ, es decir, la derivada respecto de ln zⱼ, mientras `tpfClass` extrapola con Δzⱼ. Si la intención es z, hay que activar `/z(j)`. A verificar con diferencias finitas al portar.
 10. **Reajuste de d_c en la lectura**: el `PARMOL` viejo reajusta d_c para reproducir Psat a Tsat cuando Tsat > 0.1 (o ω > 0). El lector nuevo (`gca_read`, formato de `gcaeosv.f90`) no lo hace, y además el formato de entrada de TPF/GC3 tiene una línea `nUnit` y una línea extra por compuesto (M, Peneloux, Passut-Danner). **Para reproducir TPF hace falta un lector con ese formato y el reajuste de d_c** (que en el `CLAUDE.md` figuraba como "opción futura": es práctica actual).
 11. Errores de los casos del barrido (`docs/tpf_barrido.md`): violación de segmento en `GasNatural.txt` y `HF + H2O.txt` (a investigar al portar).
 
@@ -69,12 +71,12 @@ K de Wilson con Tc, Pc, ω del modelo. Si T > máx(Tc): con T especificada **ter
 | Elemento | Decisión |
 |---|---|
 | Variables ξ = (ln K, ln T o ln P) y ecuaciones | Sí |
-| Newton con jacobiano analítico | Sí, con el jacobiano exacto (∂ln φ/∂w = n·∂ln φ/∂n / Σw) |
+| Newton con jacobiano analítico (formulación en moles, ecs. 18–19) | Sí; medir si conviene el factor 1/Σw |
 | Paso máximo en ln T/ln P, anti-oscilación, búsqueda lineal | Sí (revisar valores con la regresión) |
 | Inicialización (Wilson + sustitución sucesiva con corrección de P o T) | Sí, sin `stop`; error devuelto |
 | Gases, pesados y trazas | Sí; tratamiento simétrico (sin depender de la posición en la lista) |
 | `guess` 0/2 manual | No: la estimación de Z es siempre la del paso anterior (el solver nuevo tiene respaldo robusto) |
-| Sensibilidad dξ/dS | Sí, como salida opcional, documentada (derivadas respecto de ln zⱼ, ln T o ln P y β, como en `tpfClass`) |
+| Sensibilidad dξ/dS | Sí, como salida opcional, respecto de zⱼ (no ln zⱼ), ln T o ln P y β (como en `tpfClass`); para envolventes de fase más adelante, no prioritario |
 | E/S dentro del algoritmo | No: el algoritmo devuelve resultados y un código; la lectura, la salida y el registro de iteraciones quedan en el programa |
 | `tpfClass` (orientado a objetos) | No en el núcleo; su idea (estado del flash + extrapolación) se recupera con un tipo contenedor y rutinas F90 |
 
@@ -107,8 +109,9 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, gas, heavy, K, x, y, Z, i
 2. `flash_lv` y el programa `tpf`; regresión contra `test/tpf/referencia` (tolerancia a definir: TPF converge a ‖F‖ < 1e-8 y `ZMAX` tiene su propia tolerancia).
 3. Sensibilidad y comparación de rendimiento.
 
-## 7. Preguntas
+## 7. Decisiones (2026-11-23)
 
-1. Condición de error (4.5): ¿"ambas fases fallan" o "cualquiera"?
-2. ¿Se mantiene el reajuste de d_c como comportamiento por defecto cuando la entrada trae Tsat > 0 (compatibilidad), o pasa a ser una opción explícita?
-3. ¿La sensibilidad (4.9) se usa hoy en algún cálculo vigente además de la destilación de Rayleigh?
+1. **Error de fase**: se mantiene "ambas fases fallan" como error del punto (si falla una sola, se sigue y se reintenta en la siguiente actualización), pero sin `stop` y con la falta de convergencia informada.
+2. **Reajuste de d_c**: **obligatorio** en los programas propios (TPF, GC3) cuando la entrada trae Tsat > 0; para CAPE-OPEN puede esperar.
+3. **Sensibilidad**: respecto de z; se usará para un programa nuevo de envolventes de fase (no prioritario).
+4. **Gas ideal (Passut-Danner)**: la línea extra por compuesto se lee y se guarda, pero el autor quiere cambiar esa correlación (ver CLAUDE.md, "Gas ideal").
