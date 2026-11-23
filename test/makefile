@@ -11,7 +11,7 @@ FLAGS = -O0 -g -traceback -check bounds,pointers,stack,shape -fpe0 -diag-disable
 REF   = ../ref/gca_nueva
 SRC   = ../src
 
-todo: regresion fd xs vol
+todo: regresion fd xs etapas vol
 
 regresion: regr_gca.x
 	./regr_gca.x input_assoc.txt new_assoc.txt
@@ -50,6 +50,13 @@ vol: vol_barrido.x
 vol_barrido.x: $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 vol_barrido.f90
 	$(FC) -O2 -g -traceback -diag-disable=10448,5462,6717 -module . -o vol_barrido.x \
 	  $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 vol_barrido.f90
+
+# Reutilización de la etapa V de gca_Ar mediante el área de trabajo (bit a bit)
+etapas: etapas.x
+	for f in input_assoc.txt input_noassoc.txt input_2sim.txt input_2asim.txt input_1A.txt; do ./etapas.x $$f | tr -d '\n'; echo; done
+
+etapas.x: $(SRC)/association.f90 $(SRC)/gca_model.f90 etapas.f90
+	$(FC) $(FLAGS) -module . -o etapas.x $(SRC)/association.f90 $(SRC)/gca_model.f90 etapas.f90
 
 # Tiempo por llamada de gca_Ar (-O2): iDer = iTemp = 0 y 2, Xs analítica y numérica
 tiempo: tiempo_gca.x

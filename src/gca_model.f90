@@ -59,11 +59,28 @@ module gca_model
 
 	end type gca_data
 
+!	Etapa V de gca_Ar (todo lo que depende de V y que usa la etapa de derivadas en n y T),
+!	válida para T, V y n iguales a los guardados. Permite que una llamada con derivadas
+!	en el V ya convergido (por ejemplo, ln phi después del solver de volumen) no repita
+!	la parte de volumen. Generado a partir de la lista de variables de la etapa V que
+!	lee la etapa de derivadas (ver docs).
+	type gca_vstage
+	  logical  :: ok = .false.
+	  real(pr) :: T = 0, V = 0, n(NCM) = 0
+	  logical  :: analytic = .false.
+	  integer  :: pivot_vector(NSM) = 0
+	  real(pr), dimension(NGM,NGM) :: Aat_jk, DeltaAat_jk, E
+	  real(pr), dimension(NGM)     :: HELP2, HELP4, HELP5, HELP6, HELP11, HELP12, theta, NyT
+	  real(pr), dimension(NSM,NSM) :: H, Hinv, dXs_ds
+	  real(pr), dimension(NSM)     :: aux, dXs_dT, dXs_dV, sm, sm_Xs, Xs
+	  real(pr) :: dFVas, dia, DNOM, DYDV, Fas, Ffv, lambda1, lambda2, lambda3, Ntot, Prep, qT, R1, R2, R33, R34, R4, R6, RG_ratio, RT, Vgc, Y, Y2, Ar, ArV, ArV2, ArV3
+	end type gca_vstage
 !	Área de trabajo de un cálculo (solver de volumen, flash): NO es estado del modelo.
 !	Es una variable local de quien llama, reiniciada al empezar cada cálculo, y se pasa
 !	a gca_Ar como argumento opcional. Hoy: continuación de Xs entre evaluaciones.
 	type gca_work
 	  type(assoc_work) :: assoc
+	  type(gca_vstage) :: vs                  ! etapa V de la última evaluación
 !	  Lo que no depende de V (válido para T y n iguales a los guardados): n*nu, q~, theta,
 !	  moles de sitios y lambda_1..3. Si cambian los parámetros del modelo, no reusar el
 !	  área de trabajo (vive lo que dura un cálculo).
@@ -159,6 +176,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	logical                          :: analytic                ! Xs por solución analítica
 	logical                          :: continua                ! Xs inicial por continuación
 	logical                          :: compCache               ! lo que no depende de V viene del área de trabajo
+	logical                          :: vCache                  ! la etapa V viene del área de trabajo
 	real(pr)                         :: Hinv(gca%NST,gca%NST)  ! inversa explícita de H (Xs analítica)
 	real(pr)                     :: ArTV_assoc, aux_d2fn, d2AdT2as, d2FasdT2, dAdTassoc, dFasdT, dFVas, dFVVas, dFV3as, dPdTas, dFdnas, DFDNTAS, dPdnas, Fas, Sum_S
 	real(pr), dimension(gca%NST)     :: aux, d2Fassoc_dsdT, dXs_dT, dXs_dV, d2Xs_dV2, sm, sm_Xs
@@ -195,6 +213,39 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	RT = T*Rgc                                          ! [atm cm3/mol]
 	dPdV = 0; dPdT = 0; dPdn = 0; dPdTat = 0
 	ArTn = 0; ArT2 = 0
+!
+!	Etapa V: si el área de trabajo tiene la de este mismo T, V y n, se restaura
+	vCache = .false.
+	if (present(work)) then
+	  if (work%vs%ok .and. work%vs%T == T .and. work%vs%V == V) vCache = all(work%vs%n(:NC) == n(:NC))
+	endif
+	if (vCache) then
+	  Aat_jk(:NG,:NG) = work%vs%Aat_jk(:NG,:NG)
+	  DeltaAat_jk(:NG,:NG) = work%vs%DeltaAat_jk(:NG,:NG)
+	  E(:NG,:NG) = work%vs%E(:NG,:NG)
+	  HELP2(:NG) = work%vs%HELP2(:NG)
+	  HELP4(:NG) = work%vs%HELP4(:NG)
+	  HELP5(:NG) = work%vs%HELP5(:NG)
+	  HELP6(:NG) = work%vs%HELP6(:NG)
+	  HELP11(:NG) = work%vs%HELP11(:NG)
+	  HELP12(:NG) = work%vs%HELP12(:NG)
+	  theta(:NG) = work%vs%theta(:NG)
+	  NyT(:NG) = work%vs%NyT(:NG)
+	  H(:NST,:NST) = work%vs%H(:NST,:NST)
+	  Hinv(:NST,:NST) = work%vs%Hinv(:NST,:NST)
+	  dXs_ds(:NST,:NST) = work%vs%dXs_ds(:NST,:NST)
+	  aux(:NST) = work%vs%aux(:NST)
+	  dXs_dT(:NST) = work%vs%dXs_dT(:NST)
+	  dXs_dV(:NST) = work%vs%dXs_dV(:NST)
+	  sm(:NST) = work%vs%sm(:NST)
+	  sm_Xs(:NST) = work%vs%sm_Xs(:NST)
+	  Xs(:NST) = work%vs%Xs(:NST)
+	  pivot_vector(:NST) = work%vs%pivot_vector(:NST)
+	  analytic = work%vs%analytic
+	  dFVas = work%vs%dFVas; dia = work%vs%dia; DNOM = work%vs%DNOM; DYDV = work%vs%DYDV; Fas = work%vs%Fas; Ffv = work%vs%Ffv; lambda1 = work%vs%lambda1; lambda2 = work%vs%lambda2; lambda3 = work%vs%lambda3
+	  Ntot = work%vs%Ntot; Prep = work%vs%Prep; qT = work%vs%qT; R1 = work%vs%R1; R2 = work%vs%R2; R33 = work%vs%R33; R34 = work%vs%R34; R4 = work%vs%R4; R6 = work%vs%R6
+	  RG_ratio = work%vs%RG_ratio; RT = work%vs%RT; Vgc = work%vs%Vgc; Y = work%vs%Y; Y2 = work%vs%Y2; Ar = work%vs%Ar; ArV = work%vs%ArV; ArV2 = work%vs%ArV2; ArV3 = work%vs%ArV3
+	else
 !
 !	Cantidades que no dependen de V: del área de trabajo si T y n no cambiaron
 	compCache = .false.
@@ -465,6 +516,35 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	ArV = RT*DFV*1000 * RG_ratio                        ! [bar]
 	ArV2 = RT*DFVDV*1000000 * RG_ratio                  ! [bar/L]
 	ArV3 = RT*dFV3*1E9_pr * RG_ratio                    ! [bar/L^2]
+	if (present(work)) then
+	    work%vs%ok = .true.; work%vs%T = T; work%vs%V = V; work%vs%n(:NC) = n(:NC)
+	    work%vs%Aat_jk(:NG,:NG) = Aat_jk(:NG,:NG)
+	    work%vs%DeltaAat_jk(:NG,:NG) = DeltaAat_jk(:NG,:NG)
+	    work%vs%E(:NG,:NG) = E(:NG,:NG)
+	    work%vs%HELP2(:NG) = HELP2(:NG)
+	    work%vs%HELP4(:NG) = HELP4(:NG)
+	    work%vs%HELP5(:NG) = HELP5(:NG)
+	    work%vs%HELP6(:NG) = HELP6(:NG)
+	    work%vs%HELP11(:NG) = HELP11(:NG)
+	    work%vs%HELP12(:NG) = HELP12(:NG)
+	    work%vs%theta(:NG) = theta(:NG)
+	    work%vs%NyT(:NG) = NyT(:NG)
+	    work%vs%H(:NST,:NST) = H(:NST,:NST)
+	    work%vs%Hinv(:NST,:NST) = Hinv(:NST,:NST)
+	    work%vs%dXs_ds(:NST,:NST) = dXs_ds(:NST,:NST)
+	    work%vs%aux(:NST) = aux(:NST)
+	    work%vs%dXs_dT(:NST) = dXs_dT(:NST)
+	    work%vs%dXs_dV(:NST) = dXs_dV(:NST)
+	    work%vs%sm(:NST) = sm(:NST)
+	    work%vs%sm_Xs(:NST) = sm_Xs(:NST)
+	    work%vs%Xs(:NST) = Xs(:NST)
+	    work%vs%pivot_vector(:NST) = pivot_vector(:NST)
+	    work%vs%analytic = analytic
+	    work%vs%dFVas = dFVas; work%vs%dia = dia; work%vs%DNOM = DNOM; work%vs%DYDV = DYDV; work%vs%Fas = Fas; work%vs%Ffv = Ffv; work%vs%lambda1 = lambda1; work%vs%lambda2 = lambda2; work%vs%lambda3 = lambda3
+	    work%vs%Ntot = Ntot; work%vs%Prep = Prep; work%vs%qT = qT; work%vs%R1 = R1; work%vs%R2 = R2; work%vs%R33 = R33; work%vs%R34 = R34; work%vs%R4 = R4; work%vs%R6 = R6
+	    work%vs%RG_ratio = RG_ratio; work%vs%RT = RT; work%vs%Vgc = Vgc; work%vs%Y = Y; work%vs%Y2 = Y2; work%vs%Ar = Ar; work%vs%ArV = ArV; work%vs%ArV2 = ArV2; work%vs%ArV3 = ArV3
+	endif
+	endif                                               ! fin de la etapa V
 !
 !
 !
