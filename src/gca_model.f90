@@ -428,6 +428,8 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 !---------------------------------------------------------------------------------------------
 !	Derivatives with respect to T, n, and cross with also V
 !
+!	Los lazos DO 22 y DO 6 (y el DO 8 del final) solo sirven para las derivadas respecto de n
+	if (iDer > 0) then
 	DO 22 I=1,NC
 
 	  XSUM=0
@@ -488,6 +490,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 61	  enddo
 
 6	enddo
+	endif
 !
 	if (iTemp > 0) then
 !
@@ -543,6 +546,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	      !  (\tau g)" = \tau" g + 2 \tau' g' + \tau g"
 	      H31TT = H31TT + thetaU * (D2TAU * AKJ + 2*DARG * DAKJ + gca%d2gdT2(K,J))*dnom  ! H31TT = \sum_k { \theta_k * (\tau_{kj} g_{kj})" {\tilde q}/V }
 
+	      if (iDer > 0) then                             ! DH3DT y DH7DT solo se usan en d2F/dndT
 	      DO 302 I=1,NC
 
 	        if (gca%ny(i,k) /= 0) then
@@ -554,6 +558,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	        endif
 
 302	      enddo
+	      endif
 
 301	    enddo
 	    H2=HELP2(J)                                    
@@ -613,6 +618,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 !
 !  	    Calculation of the number of associating site moles derivatives of the non-bonded fraction. This is required for the
 !  	    calculation of d2[ln(phi_k)]/[dni dnj], and for d[ln(phi_k)]/dT and dP
+	    if (iDer > 0) then                               ! dXs/ds solo para derivadas respecto de n
 	    do i = 1, NST
 	
 	      if (sm(i) >= macheps) dXs_ds(i,:NST) = -sm(i)*Xs(:NST)*gca%Delta(i,:NST)/Vgc/nTot
@@ -628,6 +634,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	    enddo
 	    
 	    dXs_dn(:NST,:NC) = matmul(dXs_ds(:NST,:NST),dfloat(gca%sigma(:NST,:NC)))
+	    endif
 	    dFasdT = 0
 	    if (iTemp > 0) then
 !
@@ -660,6 +667,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	     
 	      enddo
 	      ArTV_assoc = -dPdTas
+	      if (iDer > 0) then                             ! d2F/ds dT solo para d2F/dn dT
 	      do k = 1, NST
 
 	        aux(:NST) = sm(:NST)*dXs_ds(:NST,k)
@@ -667,7 +675,8 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	        d2Fassoc_dsdT(k) = dot_product( sm_Xs(:NST), aux(:NST) )
 	        d2Fassoc_dsdT(k) = -(d2Fassoc_dsdT(k) + Xs(k)*dot_product( sm_Xs(:NST), gca%dDeldT(:NST,k) ))/Vgc   ! \frac{\partial^2 F^{\mathrm{assoc}}}{\partial s_k \partial T}
 
-	      enddo	      
+	      enddo
+	      endif	      
 !
 	    endif
 
@@ -803,6 +812,10 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 !
 !
 !	Calculation of dF/dn(i), d2FdVdn(i), d2FdTdn(i) and d2F/dn(i)dn(j)
+	if (iDer == 0) then
+	  Arn = 0; ArVn = 0; Arn2 = 0
+	  RETURN
+	endif
 	DO 8 I = 1, NC
 
 	  dFdnas = 0; dPdnas=0; dFdnTas=0; DFDTA=0; DFDNI=0; DPDNI=0
@@ -1170,8 +1183,8 @@ SUBROUTINE gca_T_update (gca, T, NC)
 	  enddo
 	endif
 !
+	gca%T_cache = T     ! el caché queda válido para esta T (antes estaba después del RETURN: nunca se asignaba)
 	RETURN
-	gca%T_cache = T
 ENDsubroutine gca_T_update
 !-----------------------------------------------------------------------
 SUBROUTINE GCA_PARMOL (gca, NC, inputFile, outputFile)
