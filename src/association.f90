@@ -16,7 +16,7 @@ module association
 	implicit none
 
 	private
-	public :: NSM, assoc_work, assoc_guess, assoc_store
+	public :: NSM, assoc_work, assoc_guess, assoc_store, Xs_analytic, assoc_hessian, small_inverse
 
 	integer, parameter :: pr = c_double
 	integer, parameter :: NSM = 24                 ! máximo de tipos de sitio
@@ -81,6 +81,111 @@ subroutine assoc_store (work, NST, NC, T, V, n, Xs, dXs_dV)
 	work%dXs_dV(:NST) = dXs_dV(:NST)
 
 endsubroutine assoc_store
+!-------------------------------------------------------------------------------
+!
+!	Fracciones no asociadas por solución analítica (Francisco, ZMAX de la GCA 1.13.x;
+!	reformulada aquí para evitar cancelación).
+!
+!	NST = 1 (sitio 1A):   X = 2/(1 + sqrt(1 + 4a)),  a = s*Delta*rho.
+!
+!	NST = 2 sin autoasociación (solo Delta(1,2)): con a_i = s_i*Delta(1,2)*rho,
+!	  X_1 = 1/(1 + a_2*X_2),  X_2 = 1/(1 + a_1*X_1).
+!	  Para el sitio de MENOR s (a_min <= a_may):  a_min*X^2 + (1 + a_may - a_min)*X - 1 = 0,
+!	  X_min = 2/(b + sqrt(b**2 + 4*a_min)),  b = 1 + a_may - a_min >= 1  (sin cancelación),
+!	  y luego X_may = 1/(1 + a_min*X_min).
+!	  (Resolver para el sitio mayoritario, como en ZMAX, da b < 0 en líquidos densos y
+!	  pierde dígitos en b + sqrt(...).)
+!
+!	Unidades como en gca_Ar: s en mol, Delta en cm3/mol, rho = 1/V en 1/cm3.
+!
+subroutine Xs_analytic (NST, sm, Delta, rho, Xs)
+
+	integer, intent(in)   :: NST
+	real(pr), intent(in)  :: sm(NST), Delta(NST,NST), rho
+	real(pr), intent(out) :: Xs(NST)
+
+	integer  :: iMin, iMay
+	real(pr) :: a, aMin, aMay, b
+
+	if (NST == 1) then
+
+	  a = sm(1)*max(Delta(1,1), 0.0_pr)*rho
+	  Xs(1) = 2/(1 + sqrt(1 + 4*a))
+
+	else
+
+	  if (sm(1) <= sm(2)) then
+	    iMin = 1; iMay = 2
+	  else
+	    iMin = 2; iMay = 1
+	  endif
+	  aMin = sm(iMin)*max(Delta(1,2), 0.0_pr)*rho
+	  aMay = sm(iMay)*max(Delta(1,2), 0.0_pr)*rho
+	  b = 1 + aMay - aMin
+	  Xs(iMin) = 2/(b + sqrt(b*b + 4*aMin))
+	  Xs(iMay) = 1/(1 + aMin*Xs(iMin))
+
+	endif
+
+endsubroutine Xs_analytic
+!-------------------------------------------------------------------------------
+!
+!	Hessiano de la función Q de Michelsen respecto de X en la solución (el mismo que
+!	arma Qfunction, con las mismas operaciones, pero sin calcular Q, ni el gradiente, ni
+!	logaritmos, y sin modificar X):
+!	   H(l,k) = -s_k s_l Delta_lk rho                     (Delta_lk > 0, s > 2 eps)
+!	   H(k,k) = H(k,k) - (s_k + sum_l s_k s_l Delta_lk X_l rho)/X_k
+!	Sitios en traza (s <= 2 eps): fila y columna de la identidad.
+!
+subroutine assoc_hessian (NST, X, sm, rho, Delta, H)
+
+	integer, intent(in)   :: NST
+	real(pr), intent(in)  :: X(NST), sm(NST), rho, Delta(NST,NST)
+	real(pr), intent(out) :: H(NST,NST)
+
+	real(pr), parameter :: macheps = epsilon(1.0_pr)
+	integer  :: k, l
+	real(pr) :: gk
+
+	H = 0
+	do k = 1, NST
+	  if (sm(k) > 2*macheps) then
+	    gk = 0
+	    do l = 1, NST
+	      if (Delta(l,k) > 0 .and. sm(l) > 2*macheps) then
+	        H(l,k) = -sm(k)*sm(l)*Delta(l,k)*rho
+	        gk = gk - H(l,k)*X(l)
+	      endif
+	    enddo
+	    H(k,k) = H(k,k) - (sm(k) + gk)/X(k)
+	    if (H(k,k) == 0) H(k,k) = 1E-20_pr
+	  else
+	    H(k,k) = 1
+	  endif
+	enddo
+
+endsubroutine assoc_hessian
+!-------------------------------------------------------------------------------
+!	Inversa explícita de una matriz de 1x1 o 2x2 (regla de Cramer).
+subroutine small_inverse (NST, H, Hinv)
+
+	integer, intent(in)   :: NST
+	real(pr), intent(in)  :: H(NST,NST)
+	real(pr), intent(out) :: Hinv(NST,NST)
+
+	real(pr) :: det
+
+	if (NST == 1) then
+	  Hinv(1,1) = 1/H(1,1)
+	else
+	  det = H(1,1)*H(2,2) - H(1,2)*H(2,1)
+	  Hinv(1,1) =  H(2,2)/det
+	  Hinv(2,2) =  H(1,1)/det
+	  Hinv(1,2) = -H(1,2)/det
+	  Hinv(2,1) = -H(2,1)/det
+	endif
+
+endsubroutine small_inverse
 !-------------------------------------------------------------------------------
 
 endmodule association

@@ -17,7 +17,7 @@
 module gca_model
 
 	use iso_c_binding, only: c_double
-	use association,   only: NSM, assoc_work, assoc_guess, assoc_store
+	use association,   only: NSM, assoc_work, assoc_guess, assoc_store, Xs_analytic, assoc_hessian, small_inverse
 	implicit none
 
 	private
@@ -64,6 +64,12 @@ module gca_model
 !	a gca_Ar como argumento opcional. Hoy: continuación de Xs entre evaluaciones.
 	type gca_work
 	  type(assoc_work) :: assoc
+!	  Lo que no depende de V (válido para T y n iguales a los guardados): n*nu, q~, theta,
+!	  moles de sitios y lambda_1..3. Si cambian los parámetros del modelo, no reusar el
+!	  área de trabajo (vive lo que dura un cálculo).
+	  logical  :: comp_ok = .false.
+	  real(pr) :: T = 0, n(NCM) = 0
+	  real(pr) :: NyT(NGM) = 0, qT = 0, theta(NGM) = 0, sm(NSM) = 0, lambda1 = 0, lambda2 = 0, lambda3 = 0
 	end type gca_work
 
 contains
@@ -152,7 +158,8 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	integer, dimension(gca%NST)      :: pivot_vector
 	logical                          :: analytic                ! Xs por solución analítica
 	logical                          :: continua                ! Xs inicial por continuación
-	real(pr)                         :: Q_an, d_an, g_an(gca%NST)
+	logical                          :: compCache               ! lo que no depende de V viene del área de trabajo
+	real(pr)                         :: Hinv(gca%NST,gca%NST)  ! inversa explícita de H (Xs analítica)
 	real(pr)                     :: ArTV_assoc, aux_d2fn, d2AdT2as, d2FasdT2, dAdTassoc, dFasdT, dFVas, dFVVas, dFV3as, dPdTas, dFdnas, DFDNTAS, dPdnas, Fas, Sum_S
 	real(pr), dimension(gca%NST)     :: aux, d2Fassoc_dsdT, dXs_dT, dXs_dV, d2Xs_dV2, sm, sm_Xs
 	real(pr), dimension(gca%NST,NC)  :: dXs_dn
@@ -189,11 +196,22 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	dPdV = 0; dPdT = 0; dPdn = 0; dPdTat = 0
 	ArTn = 0; ArT2 = 0
 !
+!	Cantidades que no dependen de V: del área de trabajo si T y n no cambiaron
+	compCache = .false.
+	if (present(work)) then
+	  if (work%comp_ok .and. work%T == T) compCache = all(work%n(:NC) == n(:NC))
+	endif
+	if (compCache) then
+	  NyT(:NG) = work%NyT(:NG)
+	  qT = work%qT
+	  theta(:NG) = work%theta(:NG)
+	else
 	NyT(:NG) = matmul(n(:NC),dfloat(gca%ny(:NC,:NG)))       !ñ_j = \sum_{i=1}^{NC} {n_i \nu_{ji}}
 !	total number of surface area moles:
 	qT = dot_product(NyT(:NG),gca%q(:NG))                   !\tilde q
 !	Surface fraccion of each group
 	theta(:NG) = gca%q(:NG)/qT*NyT(:NG)
+	endif
 !
 !	Association contribution
 	Xs(:NST) = 1; dXs_dV(:NST) = 0;  dXs_dT(:NST) = 0; dXs_ds(:NST,:NST) = 0;
@@ -202,7 +220,11 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	analytic = gca%analytic_Xs .and. (NST == 1 .or. (NST == 2 .and. gca%Delta(1,1) <= 0 .and. gca%Delta(2,2) <= 0))
 	if (NST > 0) then
 
-	  sm(:NST) = matmul(dfloat(gca%sigma(:NST,:NC)),n(:NC))
+	  if (compCache) then
+	    sm(:NST) = work%sm(:NST)
+	  else
+	    sm(:NST) = matmul(dfloat(gca%sigma(:NST,:NC)),n(:NC))
+	  endif
 !	  Estimación de Xs por continuación desde la evaluación anterior del mismo cálculo
 	  continua = .false.
 	  if (present(work) .and. .not. analytic) call assoc_guess (work%assoc, NST, NC, T, Vgc, n, Xs(:NST), continua)
@@ -223,6 +245,9 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	Sum_S = sum(sm(:NST))
 !
 !     Free-volume contribution:
+	if (compCache) then
+	  lambda1 = work%lambda1; lambda2 = work%lambda2; lambda3 = work%lambda3
+	else
 	lambda1 = 0; lambda2 = 0; lambda3 = 0
 	DO 3 I=1,NC
 
@@ -234,6 +259,12 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	  lambda3 = lambda3+DLA*DIA                         !\lambda_3
 
 3	enddo
+	endif
+	if (present(work) .and. .not. compCache) then
+	  work%comp_ok = .true.; work%T = T; work%n(:NC) = n(:NC)
+	  work%NyT(:NG) = NyT(:NG); work%qT = qT; work%theta(:NG) = theta(:NG); work%sm(:NST) = sm(:NST)
+	  work%lambda1 = lambda1; work%lambda2 = lambda2; work%lambda3 = lambda3
+	endif
 !
 !-----------------------------------------------------------------------
 !
@@ -358,11 +389,12 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 
 	  if (analytic) then
 
-!	    Solución analítica de Xs; el Hessiano de Q (factorizado LU) se arma igual que en
-!	    OptiNewton para que las derivadas sigan por la vía general.
+!	    Solución analítica de Xs; el Hessiano de Q (el mismo que arma Qfunction, sin Q ni
+!	    logaritmos) se invierte en forma explícita (1x1 o 2x2): las derivadas de Xs siguen
+!	    las mismas fórmulas de la vía general, sin LU.
 	    call Xs_analytic (NST, sm(:NST), gca%Delta(:NST,:NST), 1_pr/Vgc, Xs(:NST))
-	    call Qfunction (NST, Xs(:NST), sm(:NST), 1_pr/Vgc, gca%Delta(:NST,:NST), Q_an, g_an(:NST), H(:NST,:NST))
-	    call LUDcmp (H(:NST,:NST), NST, NST, pivot_vector, d_an)
+	    call assoc_hessian (NST, Xs(:NST), sm(:NST), 1_pr/Vgc, gca%Delta(:NST,:NST), H(:NST,:NST))
+	    call small_inverse (NST, H(:NST,:NST), Hinv(:NST,:NST))
 
 	  else
 
@@ -376,7 +408,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	    
 !	  Vector -dg/dv provisionally stored in dXs_dV:
 	  dXs_dV(:NST) = -sm(:NST)*matmul( gca%Delta(:NST,:NST), sm_Xs(:NST) )/V2
-	  call LUBksb (H(:NST,:NST), NST, NST, pivot_vector, dXs_dV(:NST))
+	  call solve_H (analytic, NST, H(:NST,:NST), Hinv(:NST,:NST), pivot_vector, dXs_dV(:NST))
 	  if (present(work)) call assoc_store (work%assoc, NST, NC, T, Vgc, n, Xs(:NST), dXs_dV(:NST))
 
 	  do i = 1, NST
@@ -387,7 +419,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	                   - 2*sm(i)*dXs_dV(i)**2/Xs(i)**3
 
 	  enddo
-	  call LUBksb (H(:NST,:NST), NST, NST, pivot_vector, d2Xs_dV2(:NST)) 
+	  call solve_H (analytic, NST, H(:NST,:NST), Hinv(:NST,:NST), pivot_vector, d2Xs_dV2(:NST)) 
 
 
 !	  Association contribution to d(Ar/RT)/dV y d2(Ar/RT)/dV2:
@@ -643,7 +675,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	    do i = 1,NST
 
 	      dXs_ds(:NST,i) = -dXs_ds(:NST,i)
-	      call LUBksb (H(:NST,:NST), NST, NST, pivot_vector(:NST), dXs_ds(:NST,i))
+	      call solve_H (analytic, NST, H(:NST,:NST), Hinv(:NST,:NST), pivot_vector, dXs_ds(:NST,i))
 
 	    enddo
 	    
@@ -663,7 +695,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 
 !	        Vector -dg/dT provisionally stored in dXs_dT:
 		  dXs_dT(:NST) = sm(:NST)*aux(:NST)
-	        call LUBksb (H(:NST,:NST), NST, NST, pivot_vector, dXs_dT(:NST))
+	        call solve_H (analytic, NST, H(:NST,:NST), Hinv(:NST,:NST), pivot_vector, dXs_dT(:NST))
 	        aux(:NST) = 2*matmul( gca%dDeldT(:NST,:NST), sm(:NST)*dXs_dT(:NST) ) + matmul( gca%d2DeldT2(:NST,:NST), sm_Xs(:NST) )
 	        d2FasdT2 = -dot_product( aux(:NST),sm_Xs(:NST) )/Vgc/2
 	        d2AdT2as = 2*Rgc*dFasdT + RT*d2FasdT2
@@ -2273,52 +2305,29 @@ subroutine group_reading (inputFile, database_size, NC, NGM, NG, ny, iGroup)
 	return
 endsubroutine group_reading
 !-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
 !
-!	Fracciones no asociadas por solución analítica (Francisco, ZMAX de la GCA 1.13.x;
-!	reformulada aquí para evitar cancelación).
+!	Resuelve H x = b (b entra en x): con Xs analítica (NST <= 2) usa la inversa
+!	explícita; si no, la factorización LU de H que dejó OptiNewton.
 !
-!	NST = 1 (sitio 1A):   X = 2/(1 + sqrt(1 + 4a)),  a = s*Delta*rho.
-!
-!	NST = 2 sin autoasociación (solo Delta(1,2)): con a_i = s_i*Delta(1,2)*rho,
-!	  X_1 = 1/(1 + a_2*X_2),  X_2 = 1/(1 + a_1*X_1).
-!	  Para el sitio de MENOR s (a_min <= a_may):  a_min*X^2 + (1 + a_may - a_min)*X - 1 = 0,
-!	  X_min = 2/(b + sqrt(b**2 + 4*a_min)),  b = 1 + a_may - a_min >= 1  (sin cancelación),
-!	  y luego X_may = 1/(1 + a_min*X_min).
-!	  (Resolver para el sitio mayoritario, como en ZMAX, da b < 0 en líquidos densos y
-!	  pierde dígitos en b + sqrt(...).)
-!
-!	Unidades como en gca_Ar: s en mol, Delta en cm3/mol, rho = 1/V en 1/cm3.
-!
-subroutine Xs_analytic (NST, sm, Delta, rho, Xs)
+subroutine solve_H (analytic, NST, H, Hinv, pivot, x)
 
-	integer, intent(in)   :: NST
-	real(pr), intent(in)  :: sm(NST), Delta(NST,NST), rho
-	real(pr), intent(out) :: Xs(NST)
+	logical, intent(in)     :: analytic
+	integer, intent(in)     :: NST, pivot(NST)
+	real(pr), intent(in)    :: H(NST,NST), Hinv(NST,NST)
+	real(pr), intent(inout) :: x(NST)
 
-	integer  :: iMin, iMay
-	real(pr) :: a, aMin, aMay, b
-
-	if (NST == 1) then
-
-	  a = sm(1)*max(Delta(1,1), 0.0_pr)*rho
-	  Xs(1) = 2/(1 + sqrt(1 + 4*a))
-
-	else
-
-	  if (sm(1) <= sm(2)) then
-	    iMin = 1; iMay = 2
+	if (analytic) then
+	  if (NST == 1) then
+	    x(1) = Hinv(1,1)*x(1)
 	  else
-	    iMin = 2; iMay = 1
+	    x = matmul(Hinv, x)
 	  endif
-	  aMin = sm(iMin)*max(Delta(1,2), 0.0_pr)*rho
-	  aMay = sm(iMay)*max(Delta(1,2), 0.0_pr)*rho
-	  b = 1 + aMay - aMin
-	  Xs(iMin) = 2/(b + sqrt(b*b + 4*aMin))
-	  Xs(iMay) = 1/(1 + aMin*Xs(iMin))
-
+	else
+	  call LUBksb (H, NST, NST, pivot, x)
 	endif
 
-endsubroutine Xs_analytic
+endsubroutine solve_H
 !-----------------------------------------------------------------------
 subroutine OptiNewton (maxit, NTS, sm, Delta, rho, X, H, indx, in)
 !
