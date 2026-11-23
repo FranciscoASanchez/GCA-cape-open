@@ -11,7 +11,7 @@
 !===============================================================================
 module gca_tools
 
-	use thermo_models, only: pr, thermo_model, MODEL_GCA
+	use thermo_models, only: pr, thermo_model, MODEL_GCA, atm2bar
 	use gca_model,     only: gca_read_legacy, gca_invalidate_cache
 	use saturation,    only: psat_pure
 	implicit none
@@ -19,9 +19,6 @@ module gca_tools
 	private
 	public :: gca_fit_dc, gca_load_legacy, atm2bar
 
-!	Conversión consistente con las constantes de la GCA (R = 82.05 atm cm3/(mol K) y
-!	0.08314472 bar L/(mol K)): 1 atm = 1.013342 bar para el modelo
-	real(pr), parameter :: atm2bar = 0.08314472_pr*1000/82.05_pr
 
 contains
 

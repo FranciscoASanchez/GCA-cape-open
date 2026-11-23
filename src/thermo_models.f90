@@ -21,9 +21,14 @@ module thermo_models
 	implicit none
 
 	private
-	public :: pr, NCM, MODEL_NONE, MODEL_GCA, thermo_model, thermo_work, thermo_work_reset, thermo_Ar, thermo_covolume, thermo_has_ArV3
+	public :: pr, NCM, MODEL_NONE, MODEL_GCA, thermo_model, thermo_work, thermo_work_reset, thermo_Ar, thermo_covolume, thermo_has_ArV3, &
+	          thermo_critical, atm2bar
 
 	integer, parameter :: MODEL_NONE = 0, MODEL_GCA = 1
+
+!	Conversión atm -> bar consistente con las constantes de la GCA (R = 82.05 atm cm3/(mol K)
+!	y 0.08314472 bar L/(mol K)): para el modelo, 1 atm = 1.013342 bar
+	real(pr), parameter :: atm2bar = 0.08314472_pr*1000/82.05_pr
 
 	type thermo_model
 	  integer        :: id = MODEL_NONE      ! qué modelo es
@@ -128,6 +133,29 @@ logical function thermo_has_ArV3 (model)
 	end select
 
 endfunction thermo_has_ArV3
+!-------------------------------------------------------------------------------
+
+!-------------------------------------------------------------------------------
+!
+!	Propiedades críticas y factor acéntrico de los compuestos puros (para estimaciones
+!	iniciales, p. ej. la ecuación de Wilson). Tc [K], Pc [bar].
+!
+subroutine thermo_critical (model, NC, Tc, Pc, omega)
+
+	type(thermo_model), intent(in) :: model
+	integer, intent(in)            :: NC
+	real(pr), intent(out)          :: Tc(NC), Pc(NC), omega(NC)
+
+	select case (model%id)
+	case (MODEL_GCA)
+	  Tc = model%gca%TC(:NC)
+	  Pc = model%gca%PC(:NC)*atm2bar
+	  omega = model%gca%omega(:NC)
+	case default
+	  Tc = 0; Pc = 0; omega = 0
+	end select
+
+endsubroutine thermo_critical
 !-------------------------------------------------------------------------------
 
 endmodule thermo_models
