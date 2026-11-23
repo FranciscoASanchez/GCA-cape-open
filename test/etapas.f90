@@ -27,6 +27,7 @@ program etapas
 	call gca_read (g, 1, 3)
 	NC = g%NC
 	nMal = 0; ip = 0; peorC = 0
+	call gca_work_reset (w)
 	do
 	  read (1, *, iostat = ios) T, V, n(:NC)
 	  if (ios /= 0) exit

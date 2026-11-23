@@ -21,7 +21,7 @@
 !===============================================================================
 module volume_solver
 
-	use thermo_models, only: pr, thermo_model, thermo_work, thermo_Ar, thermo_covolume
+	use thermo_models, only: pr, thermo_model, thermo_work, thermo_work_reset, thermo_Ar, thermo_covolume
 	implicit none
 
 	private
@@ -73,7 +73,7 @@ contains
 !	var   (opcional): variable de los pasos de Halley (VAR_*); por defecto VAR_ETA.
 !	nEval (opcional): número de evaluaciones del modelo.
 !
-subroutine Z_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval)
+subroutine Z_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval, work, V)
 
 	type(thermo_model), intent(inout) :: model
 	integer, intent(in)               :: NC, iTyp, iGues
@@ -82,9 +82,37 @@ subroutine Z_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval)
 	integer, intent(out)              :: label(2), IC
 	integer, intent(in), optional     :: var
 	integer, intent(out), optional    :: nEval
+	type(thermo_work), intent(inout), optional :: work    ! área de trabajo de quien llama (reiniciada por él)
+	real(pr), intent(out), optional   :: V(2)             ! V [L] exactamente como se evaluó
+
+	type(thermo_work) :: wsl                     ! área de trabajo propia si no se pasa una
+	real(pr)          :: Vr(2)
+
+	Vr = 0
+	if (present(work)) then
+	  call Z_TP_ws (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval, work, Vr)
+	else
+	  call thermo_work_reset (wsl)
+	  call Z_TP_ws (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval, wsl, Vr)
+	endif
+	if (present(V)) V = Vr
+
+endsubroutine Z_TP
+!-------------------------------------------------------------------------------
+!	Cuerpo de Z_TP, con el área de trabajo como argumento obligatorio.
+subroutine Z_TP_ws (model, NC, T, P, n, iTyp, iGues, Z, label, IC, var, nEval, ws, Vr)
+
+	type(thermo_model), intent(inout) :: model
+	integer, intent(in)               :: NC, iTyp, iGues
+	real(pr), intent(in)              :: T, P, n(NC)
+	real(pr), intent(inout)           :: Z(2)
+	integer, intent(out)              :: label(2), IC
+	integer, intent(in), optional     :: var
+	integer, intent(out), optional    :: nEval
+	type(thermo_work), intent(inout)  :: ws
+	real(pr), intent(inout)           :: Vr(2)
 
 	type(isotherm_data) :: iso
-	type(thermo_work)   :: ws                    ! área de trabajo: local, reiniciada en cada llamada
 	integer  :: iv, ne, k, k1, k2, lab(2)
 	logical  :: ok, conv(2), probada(2), hay(2), conAr(2), hayf20
 	real(pr) :: b, eta, etaG, nRT, G(2), etaR(2), ArR(2), f1, f2, f2_0, Pc
@@ -194,10 +222,12 @@ contains
 		  kk = k1
 		  if (hay(kk)) then
 		    Z(kk) = b*P/(etaR(kk)*nRT)
+		    Vr(kk) = b/etaR(kk)
 		    label(kk) = etiqueta(etaR(kk))
 		  else
 !		    La fase pedida no existe (isoterma A): se devuelve la otra
 		    Z(kk) = b*P/(etaR(3-kk)*nRT)
+		    Vr(kk) = b/etaR(3-kk)
 		    label(kk) = etiqueta(etaR(3-kk))
 		    IC = -1
 		  endif
@@ -207,6 +237,7 @@ contains
 		      etaR(kk) = etaR(3-kk); ArR(kk) = ArR(3-kk); conAr(kk) = conAr(3-kk)
 		    endif
 		    Z(kk) = b*P/(etaR(kk)*nRT)
+		    Vr(kk) = b/etaR(kk)
 		    label(kk) = etiqueta(etaR(kk))
 		  enddo
 		  if (hay(1) .and. hay(2)) then
@@ -239,7 +270,7 @@ contains
 		endif
 	endfunction etiqueta
 
-endsubroutine Z_TP
+endsubroutine Z_TP_ws
 !-------------------------------------------------------------------------------
 !
 !	Clasificación de la isoterma P(eta) a T y n (no depende de P). Con spinodals =
@@ -254,8 +285,9 @@ subroutine isotherm_classify (model, NC, T, n, iso, ne, spinodals)
 	integer, intent(inout)            :: ne
 	logical, intent(in), optional     :: spinodals
 
-	type(thermo_work) :: ws                      ! área de trabajo propia (reiniciada en cada llamada)
+	type(thermo_work) :: ws                      ! área de trabajo propia
 
+	call thermo_work_reset (ws)
 	call classify_ws (model, NC, T, n, iso, ne, ws, spinodals)
 
 endsubroutine isotherm_classify

@@ -16,20 +16,30 @@ module association
 	implicit none
 
 	private
-	public :: NSM, assoc_work, assoc_guess, assoc_store, Xs_analytic, assoc_hessian, small_inverse
+	public :: NSM, assoc_work, assoc_work_reset, assoc_guess, assoc_store, Xs_analytic, assoc_hessian, small_inverse
 
 	integer, parameter :: pr = c_double
 	integer, parameter :: NSM = 24                 ! máximo de tipos de sitio
 
+!	Sin valores por defecto a propósito: inicializar un tipo grande en cada declaración
+!	cuesta tiempo (el compilador copia la plantilla entera). Se reinicia con
+!	assoc_work_reset (o thermo_work_reset) al empezar cada cálculo.
 	type assoc_work
-	  logical  :: valid = .false.                  ! .false. al declarar la variable (cada cálculo)
-	  real(pr) :: V = 0                            ! volumen de la última evaluación
-	  real(pr) :: n(30) = 0                        ! composición de la última evaluación
-	  real(pr) :: T = 0                            ! temperatura de la última evaluación
-	  real(pr) :: Xs(NSM) = 1, dXs_dV(NSM) = 0
+	  logical  :: valid                            ! .false. tras el reinicio
+	  real(pr) :: V                                ! volumen de la última evaluación
+	  real(pr) :: n(30)                            ! composición de la última evaluación
+	  real(pr) :: T                                ! temperatura de la última evaluación
+	  real(pr) :: Xs(NSM), dXs_dV(NSM)
 	end type assoc_work
 
 contains
+
+!-------------------------------------------------------------------------------
+!	Reinicia el área de trabajo (al empezar un cálculo).
+subroutine assoc_work_reset (work)
+	type(assoc_work), intent(inout) :: work
+	work%valid = .false.
+endsubroutine assoc_work_reset
 
 !-------------------------------------------------------------------------------
 !

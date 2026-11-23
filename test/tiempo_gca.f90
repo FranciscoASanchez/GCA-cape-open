@@ -31,6 +31,7 @@ program tiempo_gca
 	NC = g%NC
 	read (1, *) T, V, n(:NC)
 	s = 0
+	call gca_work_reset (w)
 	do iDer = 0, 2, 2
 	  do k = 1, 3
 	    g%analytic_Xs = (k /= 2)

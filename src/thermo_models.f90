@@ -17,11 +17,11 @@
 !===============================================================================
 module thermo_models
 
-	use gca_model, only: pr, NCM, gca_data, gca_work, gca_Ar, gca_covolume
+	use gca_model, only: pr, NCM, gca_data, gca_work, gca_work_reset, gca_Ar, gca_covolume
 	implicit none
 
 	private
-	public :: pr, NCM, MODEL_NONE, MODEL_GCA, thermo_model, thermo_work, thermo_Ar, thermo_covolume, thermo_has_ArV3
+	public :: pr, NCM, MODEL_NONE, MODEL_GCA, thermo_model, thermo_work, thermo_work_reset, thermo_Ar, thermo_covolume, thermo_has_ArV3
 
 	integer, parameter :: MODEL_NONE = 0, MODEL_GCA = 1
 
@@ -31,8 +31,8 @@ module thermo_models
 	end type thermo_model
 
 !	Área de trabajo de un cálculo (solver de volumen, flash, ...). NO es estado del
-!	modelo: quien hace el cálculo la declara como variable local (queda reiniciada en
-!	cada llamada por la inicialización por defecto) y la pasa a thermo_Ar. Cada modelo
+!	modelo: quien hace el cálculo la declara como variable local, la reinicia con
+!	thermo_work_reset al empezar y la pasa a thermo_Ar. Cada modelo
 !	guarda ahí lo que le sirva entre evaluaciones del mismo cálculo (en la GCA, la
 !	continuación de las fracciones no asociadas).
 	type thermo_work
@@ -41,6 +41,15 @@ module thermo_models
 
 contains
 
+!-------------------------------------------------------------------------------
+!	Reinicia el área de trabajo (al empezar un cálculo).
+subroutine thermo_work_reset (work)
+
+	type(thermo_work), intent(inout) :: work
+
+	call gca_work_reset (work%gca)
+
+endsubroutine thermo_work_reset
 !-------------------------------------------------------------------------------
 !
 !	Energía de Helmholtz residual y derivadas.

@@ -17,11 +17,11 @@
 module gca_model
 
 	use iso_c_binding, only: c_double
-	use association,   only: NSM, assoc_work, assoc_guess, assoc_store, Xs_analytic, assoc_hessian, small_inverse
+	use association,   only: NSM, assoc_work, assoc_work_reset, assoc_guess, assoc_store, Xs_analytic, assoc_hessian, small_inverse
 	implicit none
 
 	private
-	public :: pr, NCM, NGM, NSM, NGAM, gca_data, gca_work, gca_read, gca_Ar, gca_covolume, gca_invalidate_cache
+	public :: pr, NCM, NGM, NSM, NGAM, gca_data, gca_work, gca_work_reset, gca_read, gca_Ar, gca_covolume, gca_invalidate_cache
 
 	integer, parameter  :: pr = c_double
 	integer, parameter  :: NCM = 30, NGM = 30, NGAM = 14      ! NSM viene del módulo association
@@ -65,10 +65,10 @@ module gca_model
 !	la parte de volumen. Generado a partir de la lista de variables de la etapa V que
 !	lee la etapa de derivadas (ver docs).
 	type gca_vstage
-	  logical  :: ok = .false.
-	  real(pr) :: T = 0, V = 0, n(NCM) = 0
-	  logical  :: analytic = .false.
-	  integer  :: pivot_vector(NSM) = 0
+	  logical  :: ok
+	  real(pr) :: T, V, n(NCM)
+	  logical  :: analytic
+	  integer  :: pivot_vector(NSM)
 	  real(pr), dimension(NGM,NGM) :: Aat_jk, DeltaAat_jk, E
 	  real(pr), dimension(NGM)     :: HELP2, HELP4, HELP5, HELP6, HELP11, HELP12, theta, NyT
 	  real(pr), dimension(NSM,NSM) :: H, Hinv, dXs_ds
@@ -76,21 +76,36 @@ module gca_model
 	  real(pr) :: dFVas, dia, DNOM, DYDV, Fas, Ffv, lambda1, lambda2, lambda3, Ntot, Prep, qT, R1, R2, R33, R34, R4, R6, RG_ratio, RT, Vgc, Y, Y2, Ar, ArV, ArV2, ArV3
 	end type gca_vstage
 !	Área de trabajo de un cálculo (solver de volumen, flash): NO es estado del modelo.
-!	Es una variable local de quien llama, reiniciada al empezar cada cálculo, y se pasa
-!	a gca_Ar como argumento opcional. Hoy: continuación de Xs entre evaluaciones.
+!	Es una variable local de quien llama, reiniciada con gca_work_reset al empezar cada
+!	cálculo, y se pasa a gca_Ar como argumento opcional. Sin valores por defecto a
+!	propósito (ver assoc_work).
 	type gca_work
 	  type(assoc_work) :: assoc
 	  type(gca_vstage) :: vs                  ! etapa V de la última evaluación
 !	  Lo que no depende de V (válido para T y n iguales a los guardados): n*nu, q~, theta,
 !	  moles de sitios y lambda_1..3. Si cambian los parámetros del modelo, no reusar el
 !	  área de trabajo (vive lo que dura un cálculo).
-	  logical  :: comp_ok = .false.
-	  real(pr) :: T = 0, n(NCM) = 0
-	  real(pr) :: NyT(NGM) = 0, qT = 0, theta(NGM) = 0, sm(NSM) = 0, lambda1 = 0, lambda2 = 0, lambda3 = 0
+	  logical  :: comp_ok
+	  real(pr) :: T, n(NCM)
+	  real(pr) :: NyT(NGM), qT, theta(NGM), sm(NSM), lambda1, lambda2, lambda3
 	end type gca_work
 
 contains
 
+!-------------------------------------------------------------------------------
+!
+!	Invalida el caché de lo que depende de T. Llamar siempre que se modifiquen
+!	parámetros del modelo (por ejemplo, desde una rutina set_params).
+!
+subroutine gca_work_reset (work)
+
+	type(gca_work), intent(inout) :: work
+
+	call assoc_work_reset (work%assoc)
+	work%comp_ok = .false.
+	work%vs%ok = .false.
+
+endsubroutine gca_work_reset
 !-------------------------------------------------------------------------------
 !
 !	Invalida el caché de lo que depende de T. Llamar siempre que se modifiquen
