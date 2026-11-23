@@ -51,6 +51,13 @@ vol_barrido.x: $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solve
 	$(FC) -O2 -g -traceback -diag-disable=10448,5462,6717 -module . -o vol_barrido.x \
 	  $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 vol_barrido.f90
 
+# Tiempo por llamada de gca_Ar (-O2): iDer = iTemp = 0 y 2, Xs analítica y numérica
+tiempo: tiempo_gca.x
+	for f in input_noassoc.txt input_2sim.txt input_2asim.txt input_1A.txt input_assoc.txt; do ./tiempo_gca.x $$f; done
+
+tiempo_gca.x: $(SRC)/gca_model.f90 tiempo_gca.f90
+	$(FC) -O2 -diag-disable=10448,5462,6717 -module . -o tiempo_gca.x $(SRC)/gca_model.f90 tiempo_gca.f90
+
 xs_compara.x: $(SRC)/gca_model.f90 xs_compara.f90
 	$(FC) $(FLAGS) -module . -o xs_compara.x $(SRC)/gca_model.f90 xs_compara.f90
 

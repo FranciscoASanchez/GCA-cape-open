@@ -201,7 +201,7 @@ Para el cúbico, el F″(Z) de `CEOS` coincide con este criterio cuando hay tres
 | Método de 3er orden con recorte del término de corrección | CEOS | **Sí**, en η (o ρ), salvaguardado con intervalo |
 | Variable acotada ζ = b/V | VCALC | **Sí**: en la GCA η = b/V es la fracción de empaquetamiento, ∈ (0, 1) |
 | Barrido + bisección como último recurso | CEOS, VCALC | **Sí**, como respaldo y como herramienta de diagnóstico |
-| Continuación de Xs entre iteraciones | ZMAX | **No por ahora** (sería estado oculto). Si el perfilado lo justifica: estimación de Xs como argumento opcional explícito de `gca_Ar` |
+| Continuación de Xs entre iteraciones | ZMAX | **Sí, en un área de trabajo explícita** (variable local del solver, reiniciada en cada llamada y pasada a `thermo_Ar`). No es estado oculto: el problema de la versión vieja era guardarla en `COMMON`, donde sobrevivía entre llamadas e instancias. Corregido 2026-11-22 (la primera versión de este informe decía "no, sería estado oculto") |
 | Soluciones analíticas de Xs para 1A y 2 sitios cruzados | ZMAX | **Sí, más adelante, dentro de `gca_Ar`** (solo velocidad, no cambia el modelo) |
 | Resultados intermedios en `COMMON` para `GCEOS` | ZMAX | **No** |
 
