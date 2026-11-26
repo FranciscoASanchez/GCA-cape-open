@@ -14,3 +14,7 @@ test/dos_*.txt
 test/dos2_*.txt
 ref/gca_nueva/output.txt
 __pycache__/
+
+# Editor backups
+*.kate-swp
+*~

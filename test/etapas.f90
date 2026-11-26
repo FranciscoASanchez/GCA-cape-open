@@ -23,7 +23,7 @@ program etapas
 	real(pr) :: T, V, n(NCM), peorC
 
 	call get_command_argument(1, arg)
-	open (1, file = trim(arg), status = 'old'); open (3, file = '/dev/null')
+	open (1, file = trim(arg), status = 'old'); open (3, status = 'scratch')
 	call gca_read (g, 1, 3)
 	NC = g%NC
 	nMal = 0; ip = 0; peorC = 0

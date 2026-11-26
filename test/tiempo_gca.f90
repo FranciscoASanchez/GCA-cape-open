@@ -26,7 +26,7 @@ program tiempo_gca
 	real(pr)   :: tiempo(3)
 
 	call get_command_argument(1, arg)
-	open (1, file = trim(arg)); open (3, file = '/dev/null')
+	open (1, file = trim(arg)); open (3, status = 'scratch')
 	call gca_read (g, 1, 3)
 	NC = g%NC
 	read (1, *) T, V, n(:NC)

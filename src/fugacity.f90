@@ -83,6 +83,8 @@ contains
 		if (present(dlnphi_dn)) iDer = 2
 		iTemp = 0
 		if (present(dlnphi_dT)) iTemp = 1
+!		dlnphi_dP needs ArVn, which gca_Ar does not calculate with iDer = 1 and iTemp = 0
+		if (present(dlnphi_dP) .and. iDer == 1 .and. iTemp == 0) iDer = 2
 		call thermo_Ar (model, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3, ws)
 
 		ntot = sum(n(:NC))

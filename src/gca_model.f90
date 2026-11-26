@@ -198,6 +198,9 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 !
 !	iTemp = 1: derivatives with respect to T
 !
+!	ArVn is calculated only if iDer > 1 or iTemp > 0: iDer = 1 with iTemp = 0 is the
+!	cheap "ln phi only" call (Arn), and ArVn is left undefined.
+!
 !-----------------------------------------------------------------------
 	implicit none
 !

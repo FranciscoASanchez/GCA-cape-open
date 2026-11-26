@@ -13,7 +13,7 @@ program dc_nuevo
 	integer  :: imodel, NC, i, info, inf
 	real(pr) :: T, P, Pfit
 	call get_command_argument(1, f)
-	open (21, file = trim(f), status = 'old'); open (23, file = '/dev/null')
+	open (21, file = trim(f), status = 'old'); open (23, status = 'scratch')
 	read (21, *)
 	read (21, *) imodel, NC
 	call gca_load_legacy (model, NC, 21, 23, info)

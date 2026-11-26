@@ -1,102 +1,104 @@
-# Verificación de la GCA vieja (programas de ~/Dropbox/Fortran) contra gca_model.
+# Verification of the old GCA (programs in ~/Dropbox/Fortran) against gca_model.
 #
-#   make                  compila y corre verif (vieja vs nueva vs diferencias finitas) en A-D
-#   make zmax             compara ZMAX con el solver de volumen nuevo
-#   make rendimiento      evaluaciones y tiempo: ZMAX contra el solver nuevo (-O2)
-#   make fug              ln phi y derivadas (src/fugacity.f90): vieja, diferencias finitas e identidades
-#   make rendimiento_fug  tiempo de GCEOS contra lnphi_TP (-O2)
-#   make dc               d_c reajustados a (Tsat, Psat): PARMOL viejo contra gca_load_legacy
-#                         en las entradas de test/tpf (y ln phi de los puros con los mismos d_c)
-#   make LEGACY=<ruta>    si los programas viejos están en otro lugar
+#   make                  builds and runs verif (old vs new vs finite differences) on A-D
+#   make zmax             compares ZMAX with the new volume solver
+#   make rendimiento      evaluations and time: ZMAX against the new solver (-O2)
+#   make fug              ln phi and derivatives (src/fugacity.f90): old, finite differences and identities
+#   make rendimiento_fug  time of GCEOS against lnphi_TP (-O2)
+#   make dc               d_c refitted to (Tsat, Psat): old PARMOL against gca_load_legacy
+#                         on the inputs of test/tpf (and ln phi of the pure compounds with the same d_c)
+#   make LEGACY=<path>    if the old programs are somewhere else (default in config.mk)
 #
-# VIEJA: archivo de la GCA vieja a verificar (por defecto la 1.14.0.0 de TPfractionFlash,
-# que ya tiene el parche; con la 1.13.6.2 se reproduce el error del hallazgo 8c).
-LEGACY ?= $(HOME)/Dropbox/Fortran
+# VIEJA: file of the old GCA to verify (by default 1.14.0.0 from TPfractionFlash, which
+# already has the patch; with 1.13.6.2 the error of finding 8c is reproduced).
+TOP     = ../..
+include $(TOP)/config.mk
 VIEJA  ?= $(LEGACY)/TPfractionFlash/src/GCA-v1.14.0.0.f90
 SRC     = ../../src
-FC      = ifx
-FLAGS   = -O0 -g -traceback -fpe0 -diag-disable=10448,5462,6717,8291,7712
+FLAGS   = $(OPT0) $(FPE0) $(DIAG)
+# Same without floating-point exceptions trapping (puro_viejo_nuevo)
+FLAGS_NOFPE = $(OPT0) $(DIAG)
 
-verif: verif.x
-	./verif.x viejo_A.txt nuevo_A.txt puntos_A.txt
-	./verif.x viejo_B.txt nuevo_B.txt puntos_B.txt
-	./verif.x viejo_C.txt nuevo_C.txt puntos_C.txt
-	./verif.x viejo_D.txt nuevo_D.txt puntos_D.txt
+verif: verif.$(X)
+	./verif.$(X) viejo_A.txt nuevo_A.txt puntos_A.txt
+	./verif.$(X) viejo_B.txt nuevo_B.txt puntos_B.txt
+	./verif.$(X) viejo_C.txt nuevo_C.txt puntos_C.txt
+	./verif.$(X) viejo_D.txt nuevo_D.txt puntos_D.txt
 
-zmax: zmax_vs_nuevo.x
-	./zmax_vs_nuevo.x viejo_A.txt nuevo_A.txt 250 600 8 0.3 0.7
-	./zmax_vs_nuevo.x viejo_B.txt nuevo_B.txt 250 650 8 0.3 0.7
-	./zmax_vs_nuevo.x viejo_C.txt nuevo_C.txt 250 650 8 0.3 0.7
-	./zmax_vs_nuevo.x viejo_D.txt nuevo_D.txt 250 650 8 0.76 0.11 0.13
+zmax: zmax_vs_nuevo.$(X)
+	./zmax_vs_nuevo.$(X) viejo_A.txt nuevo_A.txt 250 600 8 0.3 0.7
+	./zmax_vs_nuevo.$(X) viejo_B.txt nuevo_B.txt 250 650 8 0.3 0.7
+	./zmax_vs_nuevo.$(X) viejo_C.txt nuevo_C.txt 250 650 8 0.3 0.7
+	./zmax_vs_nuevo.$(X) viejo_D.txt nuevo_D.txt 250 650 8 0.76 0.11 0.13
 
-rendimiento: rendimiento_zmax.x
-	./rendimiento_zmax.x viejo_A.txt nuevo_A.txt 250 600 8 0.3 0.7
-	./rendimiento_zmax.x viejo_B.txt nuevo_B.txt 250 650 8 0.3 0.7
-	./rendimiento_zmax.x viejo_C.txt nuevo_C.txt 250 650 8 0.3 0.7
-	./rendimiento_zmax.x viejo_D.txt nuevo_D.txt 250 650 8 0.76 0.11 0.13
+rendimiento: rendimiento_zmax.$(X)
+	./rendimiento_zmax.$(X) viejo_A.txt nuevo_A.txt 250 600 8 0.3 0.7
+	./rendimiento_zmax.$(X) viejo_B.txt nuevo_B.txt 250 650 8 0.3 0.7
+	./rendimiento_zmax.$(X) viejo_C.txt nuevo_C.txt 250 650 8 0.3 0.7
+	./rendimiento_zmax.$(X) viejo_D.txt nuevo_D.txt 250 650 8 0.76 0.11 0.13
 
-rendimiento_fug: rendimiento_fug.x
-	./rendimiento_fug.x viejo_A.txt nuevo_A.txt 250 600 8 0.3 0.7
-	./rendimiento_fug.x viejo_B.txt nuevo_B.txt 250 650 8 0.3 0.7
-	./rendimiento_fug.x viejo_C.txt nuevo_C.txt 250 650 8 0.3 0.7
-	./rendimiento_fug.x viejo_D.txt nuevo_D.txt 250 650 8 0.76 0.11 0.13
+rendimiento_fug: rendimiento_fug.$(X)
+	./rendimiento_fug.$(X) viejo_A.txt nuevo_A.txt 250 600 8 0.3 0.7
+	./rendimiento_fug.$(X) viejo_B.txt nuevo_B.txt 250 650 8 0.3 0.7
+	./rendimiento_fug.$(X) viejo_C.txt nuevo_C.txt 250 650 8 0.3 0.7
+	./rendimiento_fug.$(X) viejo_D.txt nuevo_D.txt 250 650 8 0.76 0.11 0.13
 
-rendimiento_fug.x: gca_vieja_O2.o rendimiento_fug.f90 strlen_ext.f90 $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 $(SRC)/fugacity.f90
-	$(FC) -O2 -diag-disable=10448,5462,6717,8291,7712 -module . -o rendimiento_fug.x $(SRC)/association.f90 $(SRC)/gca_model.f90 \
-	  $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 $(SRC)/fugacity.f90 rendimiento_fug.f90 gca_vieja_O2.o strlen_ext.f90
+rendimiento_fug.$(X): gca_vieja_O2.$(O) rendimiento_fug.f90 strlen_ext.f90 $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 $(SRC)/fugacity.f90
+	$(FC) $(OPT2) $(DIAG) $(call modules,.) $(call exe,rendimiento_fug.$(X)) $(SRC)/association.f90 $(SRC)/gca_model.f90 \
+	  $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 $(SRC)/fugacity.f90 rendimiento_fug.f90 gca_vieja_O2.$(O) strlen_ext.f90
 
-# Para medir tiempos, la vieja y la nueva con la misma optimización (-O2)
-gca_vieja_O2.o: $(VIEJA)
-	$(FC) -O2 -diag-disable=10448,5462,6717,8291,7712 -c -o gca_vieja_O2.o $(VIEJA)
+# To measure times, the old and the new code with the same optimization (-O2)
+gca_vieja_O2.$(O): $(VIEJA)
+	$(FC) $(OPT2) $(DIAG) $(call obj,gca_vieja_O2.$(O)) "$(VIEJA)"
 
-rendimiento_zmax.x: gca_vieja_O2.o rendimiento_zmax.f90 strlen_ext.f90 $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90
-	$(FC) -O2 -diag-disable=10448,5462,6717,8291,7712 -module . -o rendimiento_zmax.x \
-	  $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 rendimiento_zmax.f90 gca_vieja_O2.o strlen_ext.f90
+rendimiento_zmax.$(X): gca_vieja_O2.$(O) rendimiento_zmax.f90 strlen_ext.f90 $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90
+	$(FC) $(OPT2) $(DIAG) $(call modules,.) $(call exe,rendimiento_zmax.$(X)) \
+	  $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 rendimiento_zmax.f90 gca_vieja_O2.$(O) strlen_ext.f90
 
-gca_vieja.o: $(VIEJA)
-	$(FC) $(FLAGS) -c -o gca_vieja.o $(VIEJA)
+gca_vieja.$(O): $(VIEJA)
+	$(FC) $(FLAGS) $(call obj,gca_vieja.$(O)) "$(VIEJA)"
 
-fug: verif_fug.x
-	./verif_fug.x viejo_A.txt nuevo_A.txt puntos_A.txt
-	./verif_fug.x viejo_B.txt nuevo_B.txt puntos_B.txt
-	./verif_fug.x viejo_C.txt nuevo_C.txt puntos_C.txt
-	./verif_fug.x viejo_D.txt nuevo_D.txt puntos_D.txt
+fug: verif_fug.$(X)
+	./verif_fug.$(X) viejo_A.txt nuevo_A.txt puntos_A.txt
+	./verif_fug.$(X) viejo_B.txt nuevo_B.txt puntos_B.txt
+	./verif_fug.$(X) viejo_C.txt nuevo_C.txt puntos_C.txt
+	./verif_fug.$(X) viejo_D.txt nuevo_D.txt puntos_D.txt
 
-verif_fug.x: gca_vieja.o verif_fug.f90 strlen_ext.f90 $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 $(SRC)/fugacity.f90
-	$(FC) $(FLAGS) -module . -o verif_fug.x $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 \
-	  $(SRC)/volume_solver.f90 $(SRC)/fugacity.f90 verif_fug.f90 gca_vieja.o strlen_ext.f90
+verif_fug.$(X): gca_vieja.$(O) verif_fug.f90 strlen_ext.f90 $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 $(SRC)/fugacity.f90
+	$(FC) $(FLAGS) $(call modules,.) $(call exe,verif_fug.$(X)) $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 \
+	  $(SRC)/volume_solver.f90 $(SRC)/fugacity.f90 verif_fug.f90 gca_vieja.$(O) strlen_ext.f90
 
-verif.x: gca_vieja.o verif.f90 strlen_ext.f90 $(SRC)/association.f90 $(SRC)/gca_model.f90
-	$(FC) $(FLAGS) -module . -o verif.x $(SRC)/association.f90 $(SRC)/gca_model.f90 verif.f90 gca_vieja.o strlen_ext.f90
+verif.$(X): gca_vieja.$(O) verif.f90 strlen_ext.f90 $(SRC)/association.f90 $(SRC)/gca_model.f90
+	$(FC) $(FLAGS) $(call modules,.) $(call exe,verif.$(X)) $(SRC)/association.f90 $(SRC)/gca_model.f90 verif.f90 gca_vieja.$(O) strlen_ext.f90
 
-zmax_vs_nuevo.x: gca_vieja.o zmax_vs_nuevo.f90 strlen_ext.f90 $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90
-	$(FC) -O2 -diag-disable=10448,5462,6717,8291,7712 -module . -o zmax_vs_nuevo.x \
-	  $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 zmax_vs_nuevo.f90 gca_vieja.o strlen_ext.f90
+zmax_vs_nuevo.$(X): gca_vieja.$(O) zmax_vs_nuevo.f90 strlen_ext.f90 $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90
+	$(FC) $(OPT2) $(DIAG) $(call modules,.) $(call exe,zmax_vs_nuevo.$(X)) \
+	  $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 zmax_vs_nuevo.f90 gca_vieja.$(O) strlen_ext.f90
 
 clean:
-	rm -f *.x *.o *.mod *.log
+	rm -f $(CLEANFILES) *.log
 
-# Reajuste de d_c (formato de entrada de TPF/GC3). La vieja con -O2: con -O0 se cuelga en
-# bio_oil2 (ver CLAUDE.md, hallazgo 14).
+# Refit of d_c (TPF/GC3 input format). The old code with -O2: with -O0 it hangs on
+# bio_oil2 (see CLAUDE.md, finding 14).
 NUEVOS_DC = $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 \
             $(SRC)/fugacity.f90 $(SRC)/saturation.f90 $(SRC)/gca_tools.f90
-dc: dc_viejo.x dc_nuevo.x puro_viejo_nuevo.x
-	./dc_compara.sh
+dc: dc_viejo.$(X) dc_nuevo.$(X) puro_viejo_nuevo.$(X)
+	X=$(X) ./dc_compara.sh
 
-dc_viejo.x: gca_vieja_O2.o dc_viejo.f90 strlen_ext.f90
-	$(FC) -O2 -o dc_viejo.x dc_viejo.f90 gca_vieja_O2.o strlen_ext.f90
+dc_viejo.$(X): gca_vieja_O2.$(O) dc_viejo.f90 strlen_ext.f90
+	$(FC) $(OPT2) $(call exe,dc_viejo.$(X)) dc_viejo.f90 gca_vieja_O2.$(O) strlen_ext.f90
 
-dc_nuevo.x: dc_nuevo.f90 $(NUEVOS_DC)
-	$(FC) $(FLAGS) -check bounds -module . -o dc_nuevo.x $(NUEVOS_DC) dc_nuevo.f90
+dc_nuevo.$(X): dc_nuevo.f90 $(NUEVOS_DC)
+	$(FC) $(FLAGS) $(CHECKB) $(call modules,.) $(call exe,dc_nuevo.$(X)) $(NUEVOS_DC) dc_nuevo.f90
 
-puro_viejo_nuevo.x: gca_vieja_O2.o puro_viejo_nuevo.f90 strlen_ext.f90 $(NUEVOS_DC)
-	$(FC) $(subst -fpe0,,$(FLAGS)) -check bounds -module . -o puro_viejo_nuevo.x $(NUEVOS_DC) puro_viejo_nuevo.f90 gca_vieja_O2.o strlen_ext.f90
+puro_viejo_nuevo.$(X): gca_vieja_O2.$(O) puro_viejo_nuevo.f90 strlen_ext.f90 $(NUEVOS_DC)
+	$(FC) $(FLAGS_NOFPE) $(CHECKB) $(call modules,.) $(call exe,puro_viejo_nuevo.$(X)) $(NUEVOS_DC) puro_viejo_nuevo.f90 gca_vieja_O2.$(O) strlen_ext.f90
 
-# Presión de saturación de puros a T bajas (p^sat hasta ~1e-19 bar): iteraciones y ln phi^sat
-psat_baja: psat_baja.x
+# Saturation pressure of pure compounds at low T (p^sat down to ~1e-19 bar): iterations and ln phi^sat
+psat_baja: psat_baja.$(X)
 	@d=$$(mktemp -d); cp ../FOR01*.DAT $$d; cd $$d; \
-	  echo "n-C6"; $(CURDIR)/psat_baja.x $(CURDIR)/../tpf/entradas/HAc_nC6_1A.txt 1 340 80 14; \
-	  echo "AcOH"; $(CURDIR)/psat_baja.x $(CURDIR)/../tpf/entradas/HAc_nC6_1A.txt 2 380 120 14; rm -rf $$d
+	  echo "n-C6"; "$(CURDIR)/psat_baja.$(X)" "$(CURDIR)/../tpf/entradas/HAc_nC6_1A.txt" 1 340 80 14; \
+	  echo "AcOH"; "$(CURDIR)/psat_baja.$(X)" "$(CURDIR)/../tpf/entradas/HAc_nC6_1A.txt" 2 380 120 14; rm -rf $$d
 
-psat_baja.x: psat_baja.f90 $(NUEVOS_DC)
-	$(FC) $(FLAGS) -check bounds -module . -o psat_baja.x $(NUEVOS_DC) psat_baja.f90
+psat_baja.$(X): psat_baja.f90 $(NUEVOS_DC)
+	$(FC) $(FLAGS) $(CHECKB) $(call modules,.) $(call exe,psat_baja.$(X)) $(NUEVOS_DC) psat_baja.f90

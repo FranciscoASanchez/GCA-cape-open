@@ -11,7 +11,7 @@ program dc_viejo
 	real(8)  :: DC, D, DT, HA, HB
 	COMMON /MOL/ DC(NCMv), D(NCMv), DT(NCMv), HA(NCMv), HB(NCMv)
 	call get_command_argument(1, f)
-	open (21, file = trim(f), status = 'old'); open (23, file = '/dev/null')
+	open (21, file = trim(f), status = 'old'); open (23, status = 'scratch')
 	read (21, *)
 	read (21, *) model, NC
 	read (21, *) NG, NGA

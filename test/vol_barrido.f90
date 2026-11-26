@@ -35,7 +35,7 @@ program vol_barrido
 
 	call get_command_argument(1, arg)
 	open (unit = 1, file = trim(arg), status = 'old')
-	open (unit = 3, file = '/dev/null')
+	open (unit = 3, status = 'scratch')
 	model%id = MODEL_GCA
 	call gca_read (model%gca, 1, 3)
 	NC = model%gca%NC

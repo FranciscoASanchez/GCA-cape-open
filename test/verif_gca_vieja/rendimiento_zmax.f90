@@ -23,7 +23,7 @@ program rendimiento_zmax
 	implicit none
 
 	integer, parameter :: NCMv = 30, nP = 25, nCasos = 5, nRep = 200
-	real(pr), parameter :: RGC = 82.05_pr, atm2bar = R_gas*1000/RGC
+	! atm2bar comes from thermo_models (same value: R_gas*1000/82.05)
 	type(thermo_model) :: model
 	character(256) :: fv, fn, arg
 	character(40)  :: nombre(nCasos)
@@ -44,7 +44,7 @@ program rendimiento_zmax
 	call get_command_argument(3, arg); read (arg, *) Tmin
 	call get_command_argument(4, arg); read (arg, *) Tmax
 	call get_command_argument(5, arg); read (arg, *) nT
-	open (unit = 21, file = trim(fv), status = 'old'); open (unit = 23, file = '/dev/null')
+	open (unit = 21, file = trim(fv), status = 'old'); open (unit = 23, status = 'scratch')
 	read (21, *) NC, NG, NGA
 	call PARGR (NC, NG, NGA, NST, 21, 23)
 	call PARMOL (NC, NG, NST, 21, 23)

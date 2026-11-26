@@ -24,6 +24,11 @@ def leer(nombre):
             continue
         t = linea.split()
         actual.setdefault(t[0], []).extend(float(x) for x in t[1:])
+    # With iTemp = 0 and iDer = 1, GCAEOS_Ar / gca_Ar do not calculate ArVn (the array keeps
+    # whatever the caller had): it is undefined and is not compared.
+    for k, blk in bloques.items():
+        if k[2] == 0 and k[3] == 1:
+            blk.pop('ArVn', None)
     return bloques
 
 

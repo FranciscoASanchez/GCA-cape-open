@@ -16,7 +16,7 @@ program psat_baja
 	call get_command_argument(3, a); read (a, *) Tmax
 	call get_command_argument(4, a); read (a, *) Tmin
 	call get_command_argument(5, a); read (a, *) nT
-	open (21, file = trim(f), status = 'old'); open (23, file = '/dev/null')
+	open (21, file = trim(f), status = 'old'); open (23, status = 'scratch')
 	read (21, *); read (21, *) imodel, NC
 	call gca_load_legacy (model, NC, 21, 23, info)
 	n = 0; n(i) = 1

@@ -19,7 +19,7 @@ program verif_fug
 	implicit none
 
 	integer, parameter :: NCMv = 30
-	real(pr), parameter :: RGC = 82.05_pr, atm2bar = R_gas*1000/RGC
+	! atm2bar comes from thermo_models (same value: R_gas*1000/82.05)
 	type(thermo_model) :: model
 	character(256) :: fv, fn, fp
 	integer  :: NC, NG, NGA, NST, ios, MTYP, IC, ICn, lab(2), j, k
@@ -30,7 +30,7 @@ program verif_fug
 	COMMON /MOL/ DC(NCMv), D(NCMv), DT_(NCMv), HA(NCMv), HB(NCMv)
 
 	call get_command_argument(1, fv); call get_command_argument(2, fn); call get_command_argument(3, fp)
-	open (unit = 21, file = trim(fv), status = 'old'); open (unit = 23, file = '/dev/null')
+	open (unit = 21, file = trim(fv), status = 'old'); open (unit = 23, status = 'scratch')
 	read (21, *) NC, NG, NGA
 	call PARGR (NC, NG, NGA, NST, 21, 23)
 	call PARMOL (NC, NG, NST, 21, 23)
