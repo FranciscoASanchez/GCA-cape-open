@@ -1,0 +1,36 @@
+# directory | file (ASCII) | original name in ~/Dropbox/Fortran/GC3/Archivos de entrada | solid flag added
+entradas | CO2_EtOH_H2O | CO2 + EtOH + H2O.txt | no
+entradas | CO2_EtOOH_H2O | CO2 + EtOOH + H2O.txt | yes
+entradas | CO2_H2_hexanodiona | CO2 + H2 + hexanodiona.txt | yes
+entradas | CO2_ketoprofeno | CO2 + ketoprofeno.txt | yes
+entradas | CO2_vainillina | CO2 + vainillina.txt | yes
+entradas | Esterificacion_CO2_EtOOH_GLY_MAG_DAG_TAG_H2O_completo | Esterificacion {CO2, EtOOH, GLY, MAG, DAG, TAG, H2O} (completo).txt | no
+entradas | Esterificacion_CO2_EtOOH_GLY_MAG_DAG_TAG_H2O_solo_alfa | Esterificacion {CO2, EtOOH, GLY, MAG, DAG, TAG, H2O} (solo alfa).txt | no
+entradas | Esterificacion_CO2_EtOOH_MEG_EgAc_EgAc2_H2O_parametros_nuevos | Esterificacion {CO2, EtOOH, MEG, EgAc, EgAc2, H2O} (parámetros nuevos).txt | yes
+entradas | Esterificacion_EtOOH_1_OcOH_nOc.EtOO_H2O | Esterificacion {EtOOH, 1-OcOH, nOc.EtOO, H2O}.txt | yes
+entradas | Esterificacion_EtOOH_1_PrOH_nPr.EtOO_H2O_parametros_nuevos | Esterificacion {EtOOH, 1-PrOH, nPr.EtOO, H2O} (parámetros nuevos).txt | no
+entradas | Esterificacion_propano_EtOOH_MEG_EgAc_EgAc2_H2O_parametros_nuevos | Esterificacion {propano, EtOOH, MEG, EgAc, EgAc2, H2O} (parámetros nuevos).txt | yes
+entradas | H2O_1_DeNaph_decilnaftaleno | H2O + 1-DeNaph decilnaftaleno-txt | yes
+entradas | H2O_MeDoOO | H2O + MeDoOO.txt | yes
+entradas | MA_fractionation | MA fractionation.txt | yes
+entradas | MeOH_HC_eteres | MeOH + HC + éteres.txt | yes
+entradas | MeOH_triolein | MeOH + trioleín.txt | yes
+entradas | R116_C3 | R116 + C3.txt | yes
+entradas | acetol | acetol.txt | yes
+entradas | benceno_tolueno | benceno + tolueno.txt | yes
+entradas | cicloacetales | cicloacetales.txt | no
+entradas | nC6_C6H6_TA_TAG_triacetin | nC6 + C6H6 + TA TAG triacetín.txt | yes
+entradas | timko | timko.txt | yes
+entradas | trioxano_HC_C3H6O2 | trioxano + HC C3H6O2.txt | yes
+entradas | H2O_EtOH_C2H4 | {H2O + EtOH + C2H4}.txt | no
+entradas | H2O_EtOH_C6H6_o_MePh_dc_H2O_2.3 | {H2O + EtOH + C6H6 o MePh} (dc_H2O = 2.3).txt | yes
+entradas | H2O_EtOH_C6H6_o_MePh | {H2O + EtOH + C6H6 o MePh}.txt | yes
+entradas | acido_acetico_aminas | ácido acético + aminas.txt | yes
+entradas | ester_de_MEG_C3 | éster de MEG + C3.txt | yes
+entradas | ester_de_MEG_CO2 | éster de MEG + CO2.txt | yes
+entradas_ciclo | DMC_synthesis | DMC synthesis | yes
+entradas_ciclo | Esterificacion_EtOOH_1_HxOH_nHx.EtOO_H2O_parametros_nuevos | Esterificacion {EtOOH, 1-HxOH, nHx.EtOO, H2O} (parámetros nuevos).txt | yes
+entradas_ciclo | H2_PPP_C3 | H2 + PPP + C3.txt | yes
+entradas_ciclo | H2O_alcoxialcoholes | H2O + alcoxialcoholes.txt | no
+entradas_ciclo | alcohol_eter | alcohol+éter.txt | yes
+entradas_ciclo | bio_oil_Aldana_Pizano | bio-oil (Aldana Pizano).txt | yes

@@ -5,6 +5,9 @@
 # the recipes, so the shell commands (./prog, grep, for loops) are the same as on Linux.
 # ifx options are written as -option instead of /option: Git's sh would take an argument
 # starting with "/" for a path and rewrite it (ifx accepts both prefixes on Windows).
+# Compile-and-link lines must not contain shell metacharacters (; | > && ...): make then runs
+# them through Git's sh, which puts /usr/bin first in PATH, and its "link" (coreutils)
+# hides the linker of Visual Studio.
 #
 # Usage in recipes:
 #   $(FC) $(OPT0) $(CHECK) $(FPE0) $(DIAG) $(call modules,dir) $(call exe,prog.$(X)) sources
@@ -25,6 +28,9 @@ ifeq ($(OS),Windows_NT)
   modules  = -module:$(1)
   exe      = -exe:$(1)
   obj      = -c -object:$(1)
+  # directory for the object files of a compile-and-link command (ifx leaves them in the
+  # current directory on Windows)
+  objdir   = -object:$(1)/
   PYTHON   = python
   # Bit-for-bit references of ref/gca_nueva generated on this platform (the Intel math
   # library differs from Linux in the last bit of a few values, also in the original code)
@@ -43,6 +49,7 @@ else
   modules  = -module $(1)
   exe      = -o $(1)
   obj      = -c -o $(1)
+  objdir   =
   PYTHON   = python3
   REFSUF   =
   LEGACY  ?= $(HOME)/Dropbox/Fortran
