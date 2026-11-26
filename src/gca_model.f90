@@ -533,6 +533,14 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 !	  Vector -dg/dv provisionally stored in dXs_dV:
 	  dXs_dV(:NST) = -sm(:NST)*matmul( gca%Delta(:NST,:NST), sm_Xs(:NST) )/V2
 	  call solve_H (analytic, NST, H(:NST,:NST), Hinv(:NST,:NST), pivot_vector, dXs_dV(:NST))
+!	  Trace sites (s <= 2 eps): they are deactivated in the Hessian (identity row) and keep
+!	  their own X at infinite dilution, X_k = 1/(1 + u_k), u_k = sum_l s_l X_l Delta_lk/V over
+!	  the active sites. The solve does not give their derivatives, which are taken from that
+!	  expression, dX_k = -X_k^2 du_k (the active sites do not see the trace ones).
+	  do k = 1, NST
+	    if (sm(k) <= 2*macheps) dXs_dV(k) = -Xs(k)**2*( sum(gca%Delta(:NST,k)*sm(:NST)*dXs_dV(:NST), &
+	                                         mask = sm(:NST) > 2*macheps) - (1/Xs(k) - 1) )/Vgc
+	  enddo
 	  if (present(work)) call assoc_store (work%assoc, NST, NC, T, Vgc, n, Xs(:NST), dXs_dV(:NST))
 
 	  do i = 1, NST
@@ -831,7 +839,17 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	      call solve_H (analytic, NST, H(:NST,:NST), Hinv(:NST,:NST), pivot_vector, dXs_ds(:NST,i))
 
 	    enddo
-	    
+!	    Trace sites: row k from X_k = 1/(1 + u_k) (see dXs_dV above), with the scale of
+!	    dXs_ds (derivative with respect to s_j divided by nTot)
+	    do k = 1, NST
+	      if (sm(k) <= 2*macheps) then
+	        do j = 1, NST
+	          dXs_ds(k,j) = -Xs(k)**2*( gca%Delta(j,k)*Xs(j)/nTot &
+	                        + sum(gca%Delta(:NST,k)*sm(:NST)*dXs_ds(:NST,j), mask = sm(:NST) > 2*macheps) )/Vgc
+	        enddo
+	      endif
+	    enddo
+
 	    dXs_dn(:NST,:NC) = matmul(dXs_ds(:NST,:NST),dfloat(gca%sigma(:NST,:NC)))
 	    endif
 	    dFasdT = 0

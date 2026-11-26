@@ -74,8 +74,17 @@ contains
 !	gas, heavy, trace (optional): special compounds (see the module header). If trace is not
 !	present, compounds with z_i <= 0 are taken as trace (with z_i = 1/6.02e23).
 !	nIter (optional): Newton iterations.
+!	tol (optional): tolerance on ||F||_2 (default 1e-8, as in TPF).
+!	sens (optional, out): sensitivity of the solution, d xi/d theta, only if info = FLASH_OK.
+!	  Rows 1..NC: ln K_i; row NC+1: ln T (spec = 'P') or ln P (spec = 'T').
+!	  Columns 1..NC: z_j, each one with the others fixed (the solution does not change if z
+!	  is multiplied by a constant, so sum_j z_j*sens(:,j) = 0); column NC+1: ln of the
+!	  specified variable (ln P if spec = 'P', ln T if spec = 'T'); column NC+2: beta.
+!	  It needs sum(z) = 1 (the jacobian uses n*d ln phi/dn as d ln phi/dx, i.e. sum(x) = 1).
+!	  Rows of gas and heavy compounds are zero (K fixed); rows of trace compounds:
+!	  d ln(phi^L/phi^V) at infinite dilution.
 !
-subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, heavy, trace, nIter)
+subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, heavy, trace, nIter, tol, sens)
 
 	type(thermo_model), intent(inout) :: model
 	integer, intent(in)               :: NC
@@ -86,14 +95,18 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, h
 	integer, intent(out)              :: info
 	logical, intent(in), optional     :: gas(NC), heavy(NC), trace(NC)
 	integer, intent(out), optional    :: nIter
+	real(pr), intent(in), optional    :: tol
+	real(pr), intent(out), optional   :: sens(NC+1,NC+2)
 
 	type(thermo_work) :: ws(2)
 	type(phase_eval)  :: ev
 	logical  :: gs(NC), hv(NC), tr(NC), error_thermo
 	integer  :: NDim, i, j, iteration, alpha_iteration, guess, piv(NC+1), inf
 	real(pr) :: feed(NC), xi(NC+1), xi_new(NC+1), delta_xi(NC+1), delta_xi_old(NC+1), F(NC+1)
-	real(pr) :: jac(NC+1,NC+2), alpha, alpha_old, d, error, error_new, Pold
+	real(pr) :: jac(NC+1,NC+2), alpha, alpha_old, d, error, error_new, Pold, tolF
 
+	tolF = tolerance
+	if (present(tol)) tolF = tol
 	gs = .false.; hv = .false.
 	if (present(gas)) gs = gas
 	if (present(heavy)) hv = heavy
@@ -170,7 +183,7 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, h
 !	  Solve Newton-Raphson equations: J·DXi = -f
 	  delta_xi_old = delta_xi
 	  call lu_factor (NDim, jac(:NDim,:NDim), piv(:NDim), inf)
-	  if (error < tolerance) exit
+	  if (error < tolF) exit
 	  if (iteration > maxIt) then
 	    info = FLASH_NO_CONV
 	    exit
@@ -244,10 +257,72 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, h
 	  do i = 1, NDim - 1
 	    if (tr(i) .and. .not. gs(i) .and. .not. hv(i)) K(i) = exp(ev%lnPhi(i,L) - ev%lnPhi(i,V))
 	  enddo
+	  if (present(sens)) call sensitivity ()
 	endif
 	call set_output ()
 
 contains
+
+!-------------------------------------------------------------------------------
+!	Sensitivity of the solution: d xi/d theta = -J^-1 dF/d theta, with the jacobian already
+!	factored at the solution (one back substitution per column). The derivatives of F with
+!	respect to theta come from those of x and y at fixed xi (ln K and ln T or ln P):
+!	  x_k = z_k/(1 - beta + beta K_k),  y_k = K_k x_k   (gas: y_k = z_k/beta; heavy:
+!	  x_k = z_k/(1 - beta); trace: x_k = y_k = z_k)
+!	  dF_i/dtheta = sum_k [n dlnphi_i^V/dn_k dy_k/dtheta - n dlnphi_i^L/dn_k dx_k/dtheta]
+!	  dF_NDim/dtheta = sum_k (dy_k/dtheta - dx_k/dtheta)
+!	For the specified variable, dF/d ln(T or P) is column NDim+1 of the jacobian.
+	subroutine sensitivity ()
+		integer  :: i, j, m
+		real(pr) :: dw_dz(NC,2), dw_db(NC,2), rhs(NC+1), den
+
+!		dy_m/dz_m, dx_m/dz_m (dw/dz_j is zero for m /= j) and dy_m/dbeta, dx_m/dbeta
+		do m = 1, NC
+		  if (tr(m)) then
+!		    x = y = z: a small amount of a trace compound enters both phases equally
+		    dw_dz(m,:) = 1; dw_db(m,:) = 0
+		  elseif (gs(m)) then
+		    dw_dz(m,V) = 1/beta;  dw_dz(m,L) = 0
+		    dw_db(m,V) = -ev%w(m,V)/beta;  dw_db(m,L) = 0
+		  elseif (hv(m)) then
+		    dw_dz(m,V) = 0;  dw_dz(m,L) = 1/(1 - beta)
+		    dw_db(m,V) = 0;  dw_db(m,L) = ev%w(m,L)/(1 - beta)
+		  else
+		    den = 1 - beta + beta*K(m)
+		    dw_dz(m,L) = 1/den;  dw_dz(m,V) = K(m)/den
+		    dw_db(m,L) = -(ev%w(m,V) - ev%w(m,L))/den;  dw_db(m,V) = K(m)*dw_db(m,L)
+		  endif
+		enddo
+		sens = 0
+		do j = 1, NC + 2
+		  rhs = 0
+		  if (j <= NC) then
+!		    feed z_j
+		    do i = 1, NDim - 1
+		      if (.not. gs(i) .and. .not. hv(i)) &
+		        rhs(i) = -(ev%n_dlnPhi_dn(i,j,V)*dw_dz(j,V) - ev%n_dlnPhi_dn(i,j,L)*dw_dz(j,L))
+		    enddo
+		    rhs(NDim) = -(dw_dz(j,V) - dw_dz(j,L))
+		  elseif (j == NC + 1) then
+!		    ln of the specified variable
+		    rhs(:NDim) = -jac(:NDim,NDim+1)
+		  else
+!		    beta
+		    do i = 1, NDim - 1
+		      if (.not. gs(i) .and. .not. hv(i)) &
+		        rhs(i) = -sum(ev%n_dlnPhi_dn(i,:,V)*dw_db(:,V) - ev%n_dlnPhi_dn(i,:,L)*dw_db(:,L))
+		    enddo
+		    rhs(NDim) = -sum(dw_db(:,V) - dw_db(:,L))
+		  endif
+		  call lu_solve (NDim, jac(:NDim,:NDim), piv(:NDim), rhs(:NDim))
+		  sens(:NDim-1,j) = rhs(:NDim-1)
+		  sens(NC+1,j) = rhs(NDim)
+		enddo
+!		Gas and heavy compounds: K fixed
+		do i = 1, NC
+		  if (gs(i) .or. hv(i)) sens(i,:) = 0
+		enddo
+	endsubroutine sensitivity
 
 !	Output compositions and Z
 	subroutine set_output ()
@@ -261,6 +336,9 @@ contains
 		real(pr), intent(out) :: den(NC)
 		integer :: i
 		do i = 1, NC
+!		  Trace compounds: x = y = z in both phases (their amount is fictitious, only to
+!		  evaluate ln phi at infinite dilution; with y = K x it would be amplified by K or 1/K
+!		  at bubble or dew points and could stop being negligible). K^inf is reported.
 		  if (tr(i)) then
 		    den(i) = 1
 		    ev%w(i,L) = feed(i); ev%w(i,V) = feed(i)
@@ -320,8 +398,15 @@ contains
 		error_thermo = .false.
 		do j = 1, NDim - 1
 		  if (.not. gs(j) .and. .not. hv(j)) then
-		    dxdxi(j) = -ev%w(j,V)*beta/den(j)
-		    dydxi(j) = ev%w(j,V) + dxdxi(j)*K(j)
+		    if (tr(j)) then
+!		      Trace compounds: x_j = y_j = z_j do not depend on K_j (TPF used the expressions
+!		      below, wrong by z_j*(1 - beta + beta*K_j) in the mole fraction sum)
+		      dxdxi(j) = 0
+		      dydxi(j) = 0
+		    else
+		      dxdxi(j) = -ev%w(j,V)*beta/den(j)
+		      dydxi(j) = ev%w(j,V) + dxdxi(j)*K(j)
+		    endif
 		    do i = 1, NDim - 1
 		      if (.not. gs(i) .and. .not. hv(i)) then
 !		        Jacobian based on number of moles derivatives (L*x(i) and V*y(i)), eqs. 18-19
