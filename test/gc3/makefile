@@ -4,8 +4,9 @@
 #                  the inputs of entradas/ against referencia/ (checks the reference on this machine)
 #   make LEGACY=<path>   if the old programs are somewhere else (default in config.mk)
 #
-# entradas/: 29 GCA inputs that GC3 completes (copies of GC3/Archivos de entrada, with the
-# solid flag added to the first line where missing; see origen.txt). entradas_ciclo/: 6 inputs
+# entradas/: 31 GCA inputs that GC3 completes (copies of GC3/Archivos de entrada, with the
+# solid flag added to the first line where missing, plus a VLLE case and a case with a pure
+# solid; see origen.txt). entradas_ciclo/: 6 inputs
 # where GC3 enters an infinite loop (stability says unstable, DSUB removes the added phase).
 # referencia/: datter.dat of GC3 1.5.3.1 with GCA 1.13.6.2 (identical with the 8c patch).
 TOP = ../..

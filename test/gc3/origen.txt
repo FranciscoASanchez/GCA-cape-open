@@ -34,3 +34,5 @@ entradas_ciclo | H2_PPP_C3 | H2 + PPP + C3.txt | yes
 entradas_ciclo | H2O_alcoxialcoholes | H2O + alcoxialcoholes.txt | no
 entradas_ciclo | alcohol_eter | alcohol+éter.txt | yes
 entradas_ciclo | bio_oil_Aldana_Pizano | bio-oil (Aldana Pizano).txt | yes
+entradas | CO2_H2O_cannabinoides_solido | G:\...\datos de comp puro\Archivos de entrada\GCTHREE.DAT (CO2 + H2O + cannabinoides + nC28 + ácidos; sólido de CBD) | no
+entradas | CO2_H2O_HC_aromaticos | CO2+H2O+HC aromáticos.txt (LLV a 8.7 atm) | no
