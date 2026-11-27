@@ -36,3 +36,4 @@ entradas_ciclo | alcohol_eter | alcohol+éter.txt | yes
 entradas_ciclo | bio_oil_Aldana_Pizano | bio-oil (Aldana Pizano).txt | yes
 entradas | CO2_H2O_cannabinoides_solido | G:\...\datos de comp puro\Archivos de entrada\GCTHREE.DAT (CO2 + H2O + cannabinoides + nC28 + ácidos; sólido de CBD) | no
 entradas | CO2_H2O_HC_aromaticos | CO2+H2O+HC aromáticos.txt (LLV a 8.7 atm) | no
+entradas | CO2_acidos_grasos_solidos | GC3\IVF Xe 2011\GCTHREE.DAT del 2026-11-26 (CO2 + ácidos grasos C2-C20, 5 sólidos posibles; 308.15 K, 1-521 atm; cambios de etiqueta de fase con P) | no
