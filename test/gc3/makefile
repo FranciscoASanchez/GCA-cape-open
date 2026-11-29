@@ -47,7 +47,21 @@ build/gc3_instr.$(X): build/GC3-instr.f90 $(addprefix $(GC3SRC)/,$(FUENTES_GC3_S
 NUEVOS_SPLIT = $(NUEVOS_RR) $(SRC)/saturation.f90 $(SRC)/gca_tools.f90 $(SRC)/phase_split.f90
 
 split: build/gc3_instr.$(X) build/split_vs_dsub.$(X)
-	X=$(X) ./compara_split.sh
+	X=$(X) ./compara_dump.sh split_vs_dsub
+
+# Stability routines vs PURE, MURML(FSTAB) and ONEDIR (stab_vs_gc3.f90), same procedure
+NUEVOS_STAB = $(NUEVOS_SPLIT) $(SRC)/stability.f90
+
+stab: build/gc3_instr.$(X) build/stab_vs_gc3.$(X)
+	X=$(X) ./compara_dump.sh stab_vs_gc3
+
+# Same, with the d_c of GC3 (to separate the differences caused by finding 18)
+stab_dc: build/gc3_instr.$(X) build/stab_vs_gc3.$(X)
+	X=$(X) ./compara_dump.sh stab_vs_gc3 gc3dc
+
+build/stab_vs_gc3.$(X): stab_vs_gc3.f90 $(NUEVOS_STAB)
+	mkdir -p build/nuevo
+	$(FC) $(OPT0) $(CHECKB) $(DIAG) $(call modules,build/nuevo) $(call objdir,build/nuevo) $(call exe,build/stab_vs_gc3.$(X)) $(NUEVOS_STAB) stab_vs_gc3.f90
 
 build/split_vs_dsub.$(X): split_vs_dsub.f90 $(NUEVOS_SPLIT)
 	mkdir -p build/nuevo

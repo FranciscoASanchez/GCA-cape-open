@@ -13,7 +13,7 @@ module multiphase_types
 
 	private
 	public :: NFLM, NSOLM, NPM, KIND_VAPOUR, KIND_LIQUID, KIND_FLUID, KIND_SOLID
-	public :: solid_data, phase_set, multiflash_options
+	public :: solid_data, phase_set, multiflash_options, trial_state
 	public :: MF_OK, MF_NO_CONV, MF_CYCLE, MF_THERMO, MF_MAX_PHASES
 
 	integer, parameter :: NFLM = 4              ! fluid phases (1 vapour + 3 liquids)
@@ -50,6 +50,17 @@ module multiphase_types
 	  real(pr) :: lnphi(NCM,NPM)                ! ln phi_ij (fluids); ln(f/P) of the pure solid
 	  real(pr) :: lnf(NCM)                      ! common ln(f_i/P) at equilibrium (book eq. 33)
 	end type phase_set
+
+!	Memory of the trial phases of the stability analysis between successive tests of the
+!	same flash point (PURE of GC3 kept it in local arrays: "Trial phases 1 TO N are NOT
+!	restored"). Trial phases 1..NC: pure-component liquids; NC+1 (only with more than one
+!	phase): intermediate composition; last: ideal vapour.
+	type trial_state
+	  real(pr) :: lnW(NCM+2,NCM)                ! ln W_i of each trial phase (successive substitution)
+	  integer  :: status(NCM+2)                 ! 0 abandoned; 1-2 active; >= 3 abandoned
+	  real(pr) :: U_old(NCM+2)                  ! ratio U of the previous substitution step
+	  logical  :: try_pure(NCM)                 ! pure-component trial phase enabled (NOTRY of GC3)
+	end type trial_state
 
 !	Options of the multiphase flash
 	type multiflash_options

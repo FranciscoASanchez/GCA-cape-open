@@ -134,3 +134,29 @@ Variables (Michelsen 1982b; libro §4, ecs. 31–32): θᵢⱼ = nᵢⱼ/zᵢ (`
 - **Reparto de 2º orden** (`PHASN`): mismas variables θ con fase dependiente por componente; minimizador con región de confianza o Murray, a decidir comparando con GC3.
 - **Sólidos puros** (`SRKPUR` + `PITON`): rutina de fugacidad del sólido puro separada del flash, con los datos de fusión en un tipo propio.
 - **Protección contra el ciclo infinito**: contador de vueltas estabilidad–reparto y memoria de las composiciones de prueba que llevaron a la solución trivial.
+
+## 10. Porte (paso 3, 2026-11-29): `src/stability.f90`
+
+Rutinas:
+
+- `pure_trials_init` (parte de `SRKPUR`): estimación inicial de las fases de prueba puras y prueba explícita de fase pura (`JPUR`), con `P_factor` (líquido puro a P mayor; 1 como GC3).
+- `trial_phases` (`PURE`): fiel, incluida la "reflexión". El estado que `PURE` conservaba en sus arreglos locales entre llamadas (`OLDY`, `LIST`, `RTOLD`; "Trial phases 1 TO N are NOT restored") va en `type(trial_state)` (`multiphase_types`), que pasa quien llama. "Estado multifásico" = más de una fase contando los sólidos (el `NF` de `PURE`): decide el reinicio de `LIST`, la fase intermedia y `SRKPUR`.
+- `tpd_minimize`: tm en αᵢ = 2√Wᵢ con región de confianza (`trust_region_step` en `linalg`; cap. 9, ec. 20), en lugar de `MURML(FSTAB)`. Gradiente y hessiano con αᵢ/2 en lugar de √Wᵢ (válidos si un paso deja algún αᵢ < 0). Tolerancia en máx |gᵢ| 1e-9 (ruido de ln φ); si la región colapsa con |g| < 1e-7 se da por convergido.
+- `tpd_eigen_search` (`ONEDIR`): porte fiel; `gc3_start` reproduce el arranque de la iteración de potencias en la última columna (`XMAT` por `XMAX`); por defecto, la columna del mayor elemento diagonal.
+- `stability_test`: secuencia de GC3 con un solo umbral (`tol_tpd`) y el atajo de −0.01; un mínimo igual a una fase existente (máx |w − yⱼ| < 1e-5) es la solución trivial y no cuenta como inestabilidad (cap. 9).
+
+Diferencias con GC3, por diseño: la fase intermedia se arma con la fase **fluida** de mayor Z (GC3 incluye la sólida, con el Z que guarda para ella, el del líquido puro, que no es comparable); minimización en α con región de confianza.
+
+**Validación llamada por llamada** (`make -C test/gc3 stab`; `make -C test/gc3 stab_dc` usa los d_c de GC3, volcados por la copia instrumentada, para separar el hallazgo 18). Con los d_c de GC3, en las 32 entradas:
+
+| rutina | llamadas | resultado |
+|---|---|---|
+| `ONEDIR` | 744 | todas iguales (tm ≤ 2e-11, ln W ≤ 5e-9) |
+| `PURE` | 1317 | 1277 iguales (tpd ≤ 8e-11, w ≤ 3e-8); 37 inconclusas en ambos (\|tpd\| < 1e-9: una fase de prueba converge a una existente y el ruido entre la GCA vieja y la nueva decide cuál se elige); 3 distintas, explicadas abajo |
+| `MURML(FSTAB)` | 792 | 610 con el mismo mínimo (\|Δtm\| < 1e-8); 162 ambos en la solución trivial (GC3 corta a 10 iteraciones con tm ~1e-7); 20 con el mínimo nuevo más bajo (GC3 cortó antes de converger), ninguna con otra conclusión de estabilidad; ninguna más alta; 1 sin converger cerca de la trivial (tm ~ −1e-10) |
+
+Las 3 llamadas de `PURE` distintas: dos de cannabinoides con 2 fluidos + sólido (la fase intermedia; ambos concluyen "inestable"), y una de vainillina (313.2 K, 269.7 atm) en que `ZMAX` devuelve para la vainillina líquida pura un Z = 1.67755 que no es raíz (P = 343.6 bar en lugar de 273.3; la única raíz es Z = 1.68481, η = 0.59): GC3 arma la estimación inicial de esa fase de prueba con un ln φ errado en 0.43 (hallazgo 20 de CLAUDE.md). Ambos concluyen "inestable".
+
+Sin los d_c de GC3 difieren además cannabinoides y ácidos grasos (hallazgo 18).
+
+Durante la validación apareció el **hallazgo 19** (CLAUDE.md): `Arn2` y `ArTn` de `gca_Ar` (y del original `GCAEOS_Ar`) estaban mal si Σn ≠ 1; `tpd_minimize` lo mostró porque trabaja con W sin normalizar (hessiano indefinido en el mínimo y convergencia lineal).

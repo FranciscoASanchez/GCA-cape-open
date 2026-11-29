@@ -10,6 +10,7 @@ Dump records (one tag line followed by data lines; see the blocks below for NTOP
   PITON_OUT  ITER / BETA(1:NF) / XVL(1:N,1:NF) column by column / IS(1:N)
   SRKPUR     N / T P / ISOLC(1:N) / FUGAR(1:N) / FX(i,i) (ln phi of pure liquid i) /
              TMELT HMELT vMelt Ptr ACpMelt BCpMelt (internal units of GC3), each (1:N)
+  SRKPUR_Z   Zcomp_pure(1:N) (Z of the pure liquids)
 """
 import sys
 
@@ -45,6 +46,8 @@ srkpur = block([
     "write (77, '(300ES25.16)') FUGAR(1:N)",
     "write (77, '(300ES25.16)') (FX(I77,I77), I77 = 1, N)",
     "write (77, '(300ES25.16)') TMELT(1:N), HMELT(1:N), vMelt(1:N), Ptr(1:N), ACpMelt(1:N), BCpMelt(1:N)",
+    "write (77, '(A)') 'SRKPUR_Z'",
+    "write (77, '(300ES25.16)') Zcomp_pure(1:N)",
 ])
 
 
@@ -107,11 +110,91 @@ text = text[:a] + region + text[e:]
 # outputs after the final message
 text = insert(text, '\tM=4' + nl + '\tLMAX=4' + nl, dsub_in, before=True)
 text = insert(text, '\tWRITE(IOUT,460)GMIN,GNORM' + nl, dsub_out, before=False)
+pure_in = block([
+    "write (77, '(A)') 'PURE_IN'",
+    "write (77, *) N, NF, ISOLPC",
+    "write (77, '(300ES25.16)') T, P",
+    "write (77, '(300ES25.16)') FR(1:N)",
+    "write (77, '(300ES25.16)') ZZ(1:N)",
+    "write (77, '(300ES25.16)') ZFRAC(1:N,1:NF)",
+    "write (77, '(300ES25.16)') ZVAL(1:NF)",
+    "write (77, '(300ES25.16)') OLDY(1:N,1:N)",
+    "write (77, *) LIST(1:N+2)",
+    "write (77, *) NOTRY(1:N)",
+    "call DUMPDC77 (N)",
+])
+pure_out = block([
+    "write (77, '(A)') 'PURE_OUT'",
+    "write (77, '(300ES25.16)') Y(1:N)",
+    "write (77, '(300ES25.16)') YV1",
+    "write (77, *) JPUR",
+    "write (77, *) LIST(1:N+2)",
+    "write (77, '(300ES25.16)') OLDY(1:N,1:N)",
+])
+murml_in = block([
+    "write (77, '(A)') 'MURML_IN'",
+    "write (77, *) N",
+    "write (77, '(300ES25.16)') T, P",
+    "write (77, '(300ES25.16)') FR(1:N)",
+    "write (77, '(300ES25.16)') yVal(1:N)",
+])
+murml_out = block([
+    "write (77, '(A)') 'MURML_OUT'",
+    "write (77, '(300ES25.16)') FUN",
+    "write (77, '(300ES25.16)') yVal(1:N)",
+    "write (77, *) NACT",
+])
+onedir_in = block([
+    "write (77, '(A)') 'ONEDIR_IN'",
+    "write (77, *) N, NF, ISTAT",
+    "write (77, '(300ES25.16)') T, P",
+    "write (77, '(300ES25.16)') FR(1:N)",
+    "write (77, '(300ES25.16)') ZFRAC(1:N,1:NF)",
+])
+onedir_out = block([
+    "write (77, '(A)') 'ONEDIR_OUT'",
+    "write (77, '(300ES25.16)') RESV",
+    "write (77, '(300ES25.16)') YBEST(1:N)",
+])
+
+
+def insert_after_line(text, prefix, new):
+    k = text.find(prefix)
+    if k < 0 or text.find(prefix, k + 1) >= 0:
+        sys.exit(f'anchor not found or not unique: {prefix!r}')
+    e = text.find(nl, k) + len(nl)
+    return text[:e] + new + text[e:]
+
+
+# PURE (with the state kept in its local arrays OLDY and LIST between calls)
+text = insert_after_line(text, '\tJPUR=0', pure_in)
+text = insert_after_line(text, '\t  YV1=-1', pure_out)
+text = insert_after_line(text, '240\tWRITE(IOUT,250)(Y(I),I=1,N)', pure_out)
+# Each trial phase evaluated by PURE (volume root and ln phi)
+text = insert_after_line(text, '\t      CALL SRK (1,MV,IC,T,P,Z,YTEST,FA,FP,FX)', block([
+    "write (77, '(A)') 'PURE_TRIAL'", "write (77, *) K, MV, IC",
+    "write (77, '(300ES25.16)') Z, YTEST(1:N)/SUM", "write (77, '(300ES25.16)') FA(1:N)"]))
+# Minimization of tm (MURML with FSTAB) in the main program
+call_murml = '\tCALL MURML (NCM*(NFM-1), N, 1, 10, xLAM, 1.D-12, FUN, yVal, GRAD, XMAT, WORK, FSTAB)'
+text = insert(text, call_murml, murml_in, before=True)
+text = insert_after_line(text, call_murml, murml_out)
+# ONEDIR: inputs after RESV = 0; all its RETURNs go to one exit that writes the outputs
+text = insert_after_line(text, '\tRESV=0.', onedir_in)
+a = text.find('SUBROUTINE ONEDIR')
+e = text.find(nl + '\tEND', a)
+region = text[a:e].replace('RETURN', 'GOTO 9978')
+region += nl + '9978\tCONTINUE' + nl + onedir_out + '\tRETURN'
+text = text[:a] + region + text[e:]
 # PITON: inputs at its first executable statement, outputs before its RETURN
 text = insert(text, '      IOUT=0' + nl, piton_in, before=False)
 text = insert(text, '  160 CONTINUE' + nl, piton_out, before=False)
 # SRKPUR: dump right after label 48 (reached by GOTO 48 or by falling through), before the
 # selection of the pure trial phase. I77 is integer by the implicit typing (I-N).
 text = insert(text, '48\t  SMAX=0.D0' + nl, srkpur, before=False)
+# d_c used by the old GCA (after the refit of PARMOL; COMMON /MOL/ of GCA-v1.13.6.2), to
+# check differences caused by finding 18
+text += nl.join(['', '	SUBROUTINE DUMPDC77 (N)', '	IMPLICIT REAL*8 (A-H, O-Z)', '	parameter (NCM = 30)',
+                 '	COMMON/MOL/DC(NCM),D(NCM),DT(NCM),HA(NCM),HB(NCM)',
+                 "	write (77, '(300ES25.16)') DC(1:N)", '	END', ''])
 open(dst, 'w', encoding='latin-1', newline='').write(text)
 print('instrumented copy written:', dst)
