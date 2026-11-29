@@ -43,6 +43,16 @@ build/gc3_instr.$(X): build/GC3-instr.f90 $(addprefix $(GC3SRC)/,$(FUENTES_GC3_S
 	mkdir -p build/instr
 	$(FC) $(OPT2) $(DIAG) $(call modules,build/instr) $(call objdir,build/instr) $(call exe,build/gc3_instr.$(X)) $(addprefix $(GC3SRC)/,$(FUENTES_GC3_SIN_GC3)) build/GC3-instr.f90
 
+# phase_properties vs NTOPI and split_ss_gdem vs DSUB (split_vs_dsub.f90), same procedure
+NUEVOS_SPLIT = $(NUEVOS_RR) $(SRC)/saturation.f90 $(SRC)/gca_tools.f90 $(SRC)/phase_split.f90
+
+split: build/gc3_instr.$(X) build/split_vs_dsub.$(X)
+	X=$(X) ./compara_split.sh
+
+build/split_vs_dsub.$(X): split_vs_dsub.f90 $(NUEVOS_SPLIT)
+	mkdir -p build/nuevo
+	$(FC) $(OPT0) $(CHECKB) $(DIAG) $(call modules,build/nuevo) $(call objdir,build/nuevo) $(call exe,build/split_vs_dsub.$(X)) $(NUEVOS_SPLIT) split_vs_dsub.f90
+
 build/rr_vs_piton.$(X): rr_vs_piton.f90 $(NUEVOS_RR)
 	mkdir -p build/nuevo
 	$(FC) $(OPT0) $(CHECKB) $(DIAG) $(call modules,build/nuevo) $(call objdir,build/nuevo) $(call exe,build/rr_vs_piton.$(X)) $(NUEVOS_RR) rr_vs_piton.f90
