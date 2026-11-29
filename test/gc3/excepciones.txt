@@ -1,6 +1,10 @@
 # Exceptions to the strict comparison of apps/gc3 against referencia/ (compara_gc3.py --strict).
 # One line per exception: input name, point number (or * for the whole input), reason.
 # See docs/diseno_flash_multifasico.md, sec. 10, and CLAUDE.md (finding 18).
+# Verified 2026-11-29 with the d_c of GC3 (a temporary copy of apps/gc3): cannabinoids pass the strict
+# comparison; fatty acids give the same ln phi in the 36 points and differ only in points 22 and 23
+# (two near-critical CO2-rich fluid phases: compositions within 1.5e-7, fraction of the small phase
+# 0.007584 vs 0.007578), within the convergence of both programs.
 CO2_H2O_cannabinoides_solido  *  d_c of GC3 refitted with an absolute tolerance (finding 18)
 CO2_acidos_grasos_solidos  *  d_c of GC3 refitted with an absolute tolerance (finding 18)
 H2O_1_DeNaph_decilnaftaleno  1  GC3 prints two identical phases (one with beta = 1e-16)
