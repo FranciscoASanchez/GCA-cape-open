@@ -13,6 +13,7 @@ test/new_*.txt
 test/dos_*.txt
 test/dos2_*.txt
 ref/gca_nueva/output.txt
+test/gc3/build/
 __pycache__/
 
 # Editor backups
