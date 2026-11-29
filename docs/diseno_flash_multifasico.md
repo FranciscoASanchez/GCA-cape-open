@@ -1,6 +1,34 @@
 # Diseño del flash multifásico (porte de GC3)
 
-Fecha: 2026-11-26. Estado: **propuesta para revisar**. Las decisiones abiertas están en la sección 9.
+Fecha: 2026-11-26; decisiones del autor incorporadas el 2026-11-28 (sección 9). Estado: diseño acordado salvo lo marcado como pendiente.
+
+## 0. Nomenclatura
+
+Regla (decisión del autor): **nombres lo más cercanos posible a los del libro y los artículos; una variable por cantidad física** (GC3 reutiliza variables: `YVAL` es ln W en la estabilidad, φ en el programa principal y nᵢⱼ/zᵢ en el reparto; `FR` es dᵢ de la alimentación y después ln f de la fase de referencia; `RAT` tiene tres significados en `ONEDIR`). Lo que no esté en el libro lleva un nombre claro o, en último caso, un comentario con su significado físico.
+
+| libro / artículo | Fortran | significado |
+|---|---|---|
+| C | `NC` | número de componentes (convención del proyecto) |
+| F | `NF` | número de fases presentes |
+| zᵢ | `z(i)` | composición de la alimentación |
+| βⱼ | `beta(j)` | moles de la fase j por mol de alimentación |
+| yᵢⱼ | `y(i,j)` | fracción molar de i en la fase j (cap. 11, ec. 1) |
+| nᵢⱼ | `n(i,j)` | moles de i en la fase j por mol de alimentación |
+| θᵢⱼ = nᵢⱼ/zᵢ | `theta(i,j)` | variables del reparto de 2º orden (ec. 32) |
+| φᵢⱼ, ln φᵢⱼ | `lnphi(i,j)` | coeficiente de fugacidad |
+| Kᵢⱼ = φᵢF/φᵢⱼ | `lnK(i,j)` | factor de equilibrio respecto de la fase de referencia F (ec. 5) |
+| Eᵢ = Σⱼ βⱼ/φᵢⱼ | `E(i)` | Rachford-Rice multifásico (ec. 11) |
+| Q(β), gⱼ, Hⱼₖ | `Q`, `g(j)`, `H(j,k)` | función, gradiente y hessiano del Rachford-Rice multifásico (ecs. 10, 13, 17) |
+| β_s, φ_ss | `beta_s(i)`, `lnphi_s(i)` | cantidad del sólido puro i y ln(f_S/P) del sólido puro (ecs. 18–23) |
+| ln(fᵢ/P) | `lnf(i)` | ln de la fugacidad común en el equilibrio (ec. 33) |
+| dᵢ | `d(i)` | ln zᵢ + ln φᵢ(z) para la alimentación; ln fᵢ/P de la solución actual en multifásico |
+| G/RT | `G` | energía de Gibbs del reparto respecto de la alimentación |
+| Wᵢ, wᵢ | `W(i)`, `w(i)` | "moles" y fracciones molares de la fase de prueba |
+| αᵢ = 2√Wᵢ | `alpha(i)` | variables de la minimización de tm (cap. 9, ec. 21) |
+| tm, tpd | `tm`, `tpd` | distancia al plano tangente modificada y normalizada |
+| U = 2tm/(s·g) | `U` | cociente del filtrado de fases de prueba (cap. 11, §6) |
+| B, λ_min, u | `B`, `lambda_min`, `u` | hessiano de tm en la solución trivial, su menor autovalor y su autovector (`ONEDIR`) |
+| Δₖ, cₖ | `Delta(:,k)`, `c(k)` | diferencias de iteraciones sucesivas y coeficientes del GDEM |
 
 Antecedentes: `docs/gc3_dsub.md`, `docs/gc3_estabilidad.md`, `docs/gc3_onedir.md` (análisis de GC3); Michelsen y Mollerup (2007), caps. 9 y 11; regresión `test/gc3` (32 entradas, 46 puntos trifásicos, 5 con sólido; 6 entradas con ciclo infinito en `entradas_ciclo/`).
 
@@ -36,8 +64,8 @@ Fuera de alcance por ahora: flash con β especificada en multifásico (el L-V ya
 ```fortran
 module multiphase_types
   use thermo_models, only: pr, NCM
-  integer, parameter :: NFLM = 4            ! fluid phases
-  integer, parameter :: NSOLM = 6           ! pure solid phases
+  integer, parameter :: NFLM = 4            ! fluid phases (1 vapour + 3 liquids)
+  integer, parameter :: NSOLM = NCM         ! pure solids: at most one per component
   integer, parameter :: NPM = NFLM + NSOLM
 
   ! Pure-solid data (not part of the EOS model): one entry per component
@@ -55,7 +83,7 @@ module multiphase_types
     integer  :: kind(NPM)                   ! label: -1, +1, 0 (fluid) or 2 (solid)
     integer  :: solid_of(NPM)               ! component of a solid phase (0 for fluids)
     real(pr) :: beta(NPM)                   ! phase amounts per mol of feed
-    real(pr) :: x(NCM,NPM)                  ! compositions
+    real(pr) :: y(NCM,NPM)                  ! mole fractions y_ij (book ch. 11 notation)
     real(pr) :: Z(NPM)                      ! compressibility factors (fluids)
     real(pr) :: lnphi(NCM,NPM)              ! ln phi (fluids); ln(f/P) of the pure solid
     real(pr) :: lnf(NCM)                    ! common ln(f_i/P) at equilibrium (eq. 33)
@@ -74,7 +102,7 @@ module multiphase_types
 end module
 ```
 
-Los sólidos van como **fases separadas, una por componente** (el libro, cap. 11 §2, y la salida de CAPE-OPEN lo piden así; GC3 los junta en una sola "fase" con fracciones que indican sus cantidades relativas). Ver decisión 9.1.
+Los sólidos van **internamente como fases separadas, una por componente** (libro, cap. 11 §2; CAPE-OPEN). Como cada componente forma a lo sumo un sólido puro, `NSOLM` = `NCM` y no hay límite práctico. **En la salida de `apps/gc3` se agrupan en una sola línea "sólido"**, como GC3 (decisión 9.1).
 
 Códigos de salida (`info`): `MF_OK`, `MF_NO_CONV` (el reparto no convergió), `MF_CYCLE` (se alcanzó `max_cycles`: se devuelve el mejor resultado con menor G), `MF_THERMO` (falla de `lnphi_TP`), `MF_MAX_PHASES`.
 
@@ -94,13 +122,13 @@ Se calcula una vez por (T, P) para todos los componentes que pueden formar sóli
 ### 4.2 `rr_multiphase` (de `PITON`)
 
 ```fortran
-subroutine rr_multi (NC, NFL, z, lnphi, beta, active, info, NS, lnf_s, solid_of, beta_s, x)
+subroutine rr_multi (NC, NFL, z, lnphi, beta, active, info, NS, lnphi_s, solid_of, beta_s, y)
   ! Minimizes Q(beta) = sum_j beta_j - sum_i z_i ln E_i, E_i = sum_j beta_j/phi_ij, beta >= 0
   ! (book ch. 11 eqs. 10-17), for composition-independent fugacity coefficients. Newton with
   ! line search (step halving if Q does not decrease) and cut so that exactly one beta
   ! becomes zero; inactive phases decoupled; reactivation of one phase at a time at the
   ! end (gradient < 0). Pure solids (eqs. 18-26): solid amounts from eq. 23, modified
-  ! objective eq. 24. Output: beta, beta_s, compositions x_ij = z_i/(E_i phi_ij).
+  ! objective eq. 24. Output: beta, beta_s, mole fractions y_ij = z_i/(E_i phi_ij) (eq. 14).
 ```
 
 Sirve también para F = 2 (es el Rachford-Rice bifásico como caso particular) y para el flash reactivo.
@@ -166,7 +194,7 @@ Se agregan, para los dos minimizadores:
 
 ## 5. Rutinas de E/S (fuera del núcleo)
 
-- `apps/gc3`: lector de `GCTHREE.DAT` (con `gca_load_legacy` para los compuestos y el reajuste de d_c, y un lector de los datos de sólidos como el de `INDATA`), escritura de `datter.dat` con el mismo formato que GC3 1.5.3.1. Mientras tanto, un `GCTHREE.SAL` simplificado.
+- `apps/gc3`: lector de `GCTHREE.DAT` (con `gca_load_legacy` para los compuestos y el reajuste de d_c, y un lector de los datos de sólidos como el de `INDATA`), escritura de `datter.dat` con el mismo formato de líneas que GC3 1.5.3.1, salvo el espaciado: **cada punto ocupa un bloque de 6 líneas** (NF líneas de fases + 6 − NF líneas en blanco; con 5 fases, 1 línea en blanco), para que la primera fase de cada cálculo quede siempre a la misma distancia. La línea del sólido agrupado: composición = cantidades relativas de los sólidos, β = suma de sus cantidades, ln φ = ln(f_S,i/P) del sólido puro i para los componentes presentes como sólido (en su fase pura x = 1, así que es φ = f/P y coincide con el ln fᵢ/P del equilibrio) y 0 para los demás (como GC3). `GCTHREE.SAL`: salida nueva, más clara (no es clon).
 - El formato de entrada de GC3 difiere del de TPF en la primera línea (`model NC solid`) y en el bloque de sólidos.
 
 ## 6. Validación
@@ -181,7 +209,7 @@ Por módulo, contra la rutina vieja con los mismos datos (como se hizo con `ZMAX
 | `trial_phases` | `PURE` | misma fase de prueba elegida y mismo `YV1` en los puntos de `test/gc3` |
 | `tpd_eigen_search` | `ONEDIR` | mismo g\* mínimo (con el error de `XMAX` corregido, puede diferir el filtro) |
 | `split_newton` | `PHASN` (función, gradiente, hessiano) | ~1e-12; derivadas contra diferencias finitas |
-| `flash_tp_multi` | `test/gc3` (`datter.dat`) | mismo número y tipo de fases; x ≤ 1e-7, β ≤ 1e-7, ln φ ≤ 1e-8 |
+| `flash_tp_multi` | `test/gc3` (`datter.dat`) | mismo número y tipo de fases; y ≤ 1e-7, β ≤ 1e-7, ln φ ≤ 1e-8 |
 
 Además: las 6 entradas de `test/gc3/entradas_ciclo/` tienen que terminar (estables, con más fases, o con `MF_CYCLE` y el mejor resultado); identidades (balance de masa, igualdad de ln f entre fases, tpd ≥ 0 de la solución final con todas las fases de prueba); comparación de etiquetas de fase con el solver de volumen nuevo (caso de ácidos grasos).
 
@@ -199,12 +227,27 @@ Además: las 6 entradas de `test/gc3/entradas_ciclo/` tienen que terminar (estab
 - `lnphi_TP` ya da todo lo necesario (ln φ, n ∂ln φ/∂n, con área de trabajo por fase).
 - El test de estabilidad del flash reactivo del autor (`FlashMultiFas`: `phases`, `pureTest`, `TangM`, `fTM`) se compara con `trial_phases` + `tpd_minimize` en el paso 3.
 
-## 9. Decisiones abiertas
+## 9. Decisiones (2026-11-28)
 
-1. **Sólidos**: ¿una fase por sólido (propuesto) o una sola fase sólida como en GC3? Afecta la salida (`datter.dat` de GC3 los junta).
-2. **Minimizador del reparto de 2º orden**: ¿Murray, como GC3 (robusto, probado), o región de confianza? Propuesta: portar Murray primero (para reproducir GC3) y probar región de confianza después, comparando iteraciones.
-3. **Minimización de tm**: ¿variables ln W (GC3) o α = 2√W (libro), con región de confianza? Propuesta: α con región de confianza, comparando con `MURML(FSTAB)` en `test/gc3`.
-4. **Líquido puro a 1.2 P** en las fases de prueba (libro §7): mejora la detección de líquidos ricos en CO2 o CH4, pero cambia los resultados respecto de GC3 en algunos casos. Propuesta: opción, desactivada para la regresión y activada por defecto después.
-5. **Número máximo de fases fluidas** (`NFLM` = 4, como GC3) y de sólidos (`NSOLM` = 6).
-6. **Salida de `apps/gc3`**: ¿clon exacto de `datter.dat` y de `GCTHREE.SAL`, o solo `datter.dat` y una salida nueva más clara?
-7. **Umbrales**: GC3 usa −0.01, −1e-5, −1e-7 y −1e-10 según el camino; propuesta: un solo umbral de inestabilidad (`tol_tpd`), salvo el atajo de −0.01 para saltar la minimización.
+0. **Nomenclatura**: la del libro y los artículos; una variable por cantidad física (sección 0).
+1. **Sólidos**: internamente una fase por sólido puro (`NSOLM` = `NCM`, sin límite práctico); en `datter.dat`, una sola línea con los sólidos agrupados (máximo 5 líneas por punto), con ln φ del sólido puro para cada componente presente como sólido y 0 para los demás. El "ln φ promedio" de los sólidos no tiene significado físico (son fases distintas, no una mezcla).
+2. **Reparto de 2º orden**: portar Murray primero (reproduce GC3) y probar región de confianza después, comparando iteraciones. Diferencia entre ambos:
+   - *Murray* (Gill y Murray; Murray 1972): factorización de Cholesky modificada; durante la factorización de H se suma a cada pivote lo necesario para que la matriz quede definida positiva, y se resuelve (H + E) s = −g con E diagonal elegida elemento por elemento; luego búsqueda lineal. Es una técnica específica; el libro la califica de modificación "esencialmente empírica".
+   - *Región de confianza*: familia de métodos que confían en el modelo cuadrático solo dentro de un radio Δ; el paso resuelve (H + ηS) s = −g con η ≥ 0 tal que la matriz sea definida positiva y |s| ≤ Δ; Δ se ajusta según la coincidencia entre la disminución real y la predicha (Levenberg-Marquardt es un caso). Libro, cap. 9, ec. 20.
+3. **Minimización de tm**: variables α = 2√W (libro) con región de confianza; se compara con `MURML(FSTAB)` en `test/gc3`.
+4. **Líquido puro a P mayor** (libro §7): GC3 no lo hace. Opción apagada; a probar al final (1.2 parece mucho; candidato: un caso reactivo VL del autor en que la estabilidad no detectaba el líquido).
+5. **Fases**: `NFLM` = 4 (1 vapor + 3 líquidos).
+6. **Salida**: `datter.dat` con el formato de GC3 y bloques de 6 líneas por punto (sección 5); `GCTHREE.SAL` nuevo.
+7. **Umbrales**: un solo criterio de inestabilidad (`tol_tpd`, ligado al ruido de ln φ) y el atajo de −0.01 para inestabilidades grandes.
+
+### Notas sobre álgebra lineal (pregunta del autor)
+
+- La **Cholesky modificada no es un método general para resolver sistemas lineales**: cambia la matriz y resuelve otro sistema. Sirve para obtener una dirección de descenso en una minimización, no donde hace falta la solución exacta: las derivadas de Xs (H ∂X/∂θ = b) necesitan la solución exacta.
+- En la **asociación** el hessiano de Q es definido en todo el dominio (Q tiene un único punto estacionario), así que **Murray no aporta** en `OptiNewton`: el Newton con control de paso ya es seguro. Lo que sí podría convenir es la **Cholesky común** sobre −H en lugar de LU (la mitad de operaciones, sin pivoteo); con NST ≤ 4 la ganancia es chica y cambia el redondeo, así que queda para una limpieza posterior, avisada.
+- **Módulo numérico común**: LU, Cholesky, Cholesky modificada, paso de región de confianza y Rachford-Rice multifásico en un módulo propio (`numerics`, o ampliando `linalg`); las rutinas privadas de `gca_model` (`LUDcmp`, `LUBksb`) migrarían más adelante (cambia el redondeo: avisar y regresión con tolerancia).
+
+### Niveles del reparto en GC3 (aclaración)
+
+- `PITON`: Rachford-Rice multifásico, minimización de Q(β) **con φ constantes** (paso interno).
+- `DSUB`: **sustitución sucesiva** (lazo externo): φ de las fases actuales (`NTOPI`) → K → `PITON` → nuevas composiciones → …; cada 5 pasos extrapola con las últimas diferencias (GDEM) para acelerar. Converge linealmente.
+- `MURML` + `PHASN`: **minimización de G de 2º orden**: `PHASN` da G, gradiente y hessiano (con la variación de φ con la composición, n ∂ln φ/∂n); `MURML` hace el Newton con la modificación de Murray. Converge cuadráticamente.
