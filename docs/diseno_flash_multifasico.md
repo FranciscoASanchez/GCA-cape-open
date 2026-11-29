@@ -246,6 +246,33 @@ Además: las 6 entradas de `test/gc3/entradas_ciclo/` tienen que terminar (estab
 - En la **asociación** el hessiano de Q es definido en todo el dominio (Q tiene un único punto estacionario), así que **Murray no aporta** en `OptiNewton`: el Newton con control de paso ya es seguro. Lo que sí podría convenir es la **Cholesky común** sobre −H en lugar de LU (la mitad de operaciones, sin pivoteo); con NST ≤ 4 la ganancia es chica y cambia el redondeo, así que queda para una limpieza posterior, avisada.
 - **Módulo numérico común**: LU, Cholesky, Cholesky modificada, paso de región de confianza y Rachford-Rice multifásico en un módulo propio (`numerics`, o ampliando `linalg`); las rutinas privadas de `gca_model` (`LUDcmp`, `LUBksb`) migrarían más adelante (cambia el redondeo: avisar y regresión con tolerancia).
 
+## 10. Paso 4 (hecho, 2026-11-29): `split_newton` y `flash_tp_multi`
+
+**`split_newton`** (`src/phase_split.f90`): porte de `MURML` + `PHASN`. Variables θᵢⱼ = nᵢⱼ/zᵢ con una fase dependiente por componente (la de mayor θ), trazas (fracción molar < `eps_trace`) fuera de las variables y corregidas con los K de la evaluación anterior, fusión de dos fases cuando G no aumenta, sólidos puros como el "grupo de sólidos" de GC3 (última fase). Minimización de Murray: `chol_modified` en `linalg` (porte estructurado de `SPLIT`; `LINE` es `chol_solve`), hasta 5 pasos con la misma factorización, paso limitado a `step_max` y reducido por 3. Diferencias con GC3: solo se fusionan fases fluidas; las cantidades con que se clasifican las trazas son las del estado evaluado; el resultado es el mejor estado (GC3 imprimía el último evaluado).
+
+Validación llamada por llamada (`make -C test/gc3 newton`, `newton_dc` con los d_c de GC3; `newton_vs_murml.f90` con los registros `SPLIT_IN`/`SPLIT_OUT` de la copia instrumentada, que vuelca `VBEST`/`GMIN` de `COMMON /OPTIM1/` con una subrutina auxiliar): **207 llamadas, todas con el mismo resultado**: mismo número de fases, ambos convergidos, G ≤ 4.3e-11 y θ ≤ 4.2e-10.
+
+**`flash_tp_multi`** (`src/multiflash.f90`): el lazo de GC3 (estabilidad → fase nueva → `split_ss_gdem` → `split_newton` si no convergió → d de la última fase fluida), con `multiflash_options` (`glim` = 1e-16 y `newton_iter` = 10 como GC3; `gc3_constants`). Tres cambios respecto de GC3, todos motivados por sus ciclos infinitos:
+
+1. **Prueba explícita de fase pura** (`JPUR`, tpd = −1): GC3 agrega la fase pura sin minimizar tm. Si ln(fᵢ(z)/fᵢ,puro) ≥ 0 por una fase rica en i pero no pura (agua + alcoxialcohol a 255 K: el mínimo está en x_agua = 0.987), el reparto desde el componente puro vuelve a la solución trivial, una y otra vez; y con alimentación pura la razón es exactamente 0 y la fase agregada es la alimentación. Ahora se minimiza tm desde la fase pura (`stability_test`) y la fase nueva es el mínimo; si el mínimo es la solución trivial, estable.
+2. **Reintento del reparto**: si la fase agregada desaparece habiendo tm < 0, se reintenta una vez desde un estado que respeta el balance de materia (β = ½ minᵢ(β_ref y_ref,i/wᵢ) de la fase de prueba, restada de la fase de referencia; G ≈ β·tm < 0) con `split_newton` (3·`newton_iter`). Caso: H2 + PPP + C3 a 623 K y 148 atm (tm = −3.9; con los K de la fase de prueba el primer Rachford-Rice da toda la alimentación a una fase y la sustitución sucesiva vuelve a la trivial).
+3. **Fases idénticas**: dos fases fluidas con la misma composición (máx |Δy| < 1e-8) se fusionan (GC3 imprimía pares con β = 1e-16).
+
+Protección final: memoria de las composiciones de prueba (y sólidos) cuya fase desapareció y límite `max_cycles`; si se repiten, `MF_CYCLE` con el conjunto actual.
+
+**Resultados** (`make -C test/gc3 flash`, `flash_gc3.f90`: lee `GCTHREE.DAT` y escribe `datter.dat` con las columnas de GC3, Z con Peneloux; `compara_gc3.py` contra `referencia/`): en las 32 entradas, los mismos puntos; **3 puntos con distinto número de fases**, explicados: dos de `H2O_1_DeNaph` en que GC3 imprime dos fases idénticas (β = 1e-16 y 4e-9), y uno de esterificación con MEG (330 K, 150 atm) en que el nuevo encuentra un segundo líquido con β = 1.1e-6 porque tm está entre −1e-5 y −1e-6: GC3 lo declara estable por su umbral (−1e-5), el nuevo usa −1e-10 (decisión 7). Las demás diferencias son del orden de la precisión de impresión de GC3 (`E11.4` en β, `E12.5` en ln φ, `F10.8` en x), salvo cannabinoides, ácidos grasos y ketoprofeno (d_c, hallazgo 18). **Las 6 entradas de `entradas_ciclo/` terminan, todas con `info` = 0.** Tiempo: 0.03–0.8 s por entrada.
+
+Pendiente: un criterio de aceptación que tenga en cuenta la precisión de impresión de `datter.dat` (para incluir `flash`, `split`, `stab` y `newton` en `make pruebas`); `apps/gc3` con el formato completo de GC3 (paso 5).
+
+## 11. Memoria y extrapolación por sensibilidad (diseño, 2026-11-29)
+
+Requisito del autor (CLAUDE.md). Diseño para el flash multifásico (y después `flash_beta`):
+
+- `type flash_memory` (dimensiones fijas, `inout`, uno por corriente, unidad o hilo; sin estado de módulo): `valid`; T, P, z de la última solución; el conjunto de fases (`phase_set`); por fase, V y sus derivadas (∂V/∂nᵢ, ∂V/∂T, ∂V/∂P); la sensibilidad de la solución respecto de T, P y z; contadores.
+- Modos (`multiflash_options%memory_mode`): 0 siempre resolver; 1 la extrapolación solo como inicialización (por defecto en CAPE-OPEN); 2 devolver la extrapolación si el cambio es pequeño. Criterio del modo 2: (a) umbral sobre el cambio de T, P y z, o (b) verificación del residuo (una evaluación por fase); (b) por defecto.
+- Sensibilidad: en la solución, el gradiente de G en θ es nulo; derivando respecto de un parámetro p (T, P, zₖ), H·dθ/dp = −∂g/∂p, con el hessiano de `split_newton` ya armado en la solución (factorizarlo una vez) y ∂g/∂p de ∂ln φ/∂T, ∂ln φ/∂P (que `lnphi_TP` ya calcula) y de la dependencia explícita de g en z. Con la cantidad de fases fija (en modo 2 se saltea la estabilidad; con un cambio grande se inicializa con la extrapolación y se hace la estabilidad).
+- Volumen: con los V guardados y sus derivadas, cada fase arranca `Z_TP` con estimación (iGues > 0), entre llamadas y dentro de las iteraciones (también en `tpd_minimize`). Asociación: extrapolar Xs (módulo `association`).
+
 ### Niveles del reparto en GC3 (aclaración)
 
 - `PITON`: Rachford-Rice multifásico, minimización de Q(β) **con φ constantes** (paso interno).

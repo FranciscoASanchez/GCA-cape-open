@@ -527,8 +527,12 @@ contains
 !	unstable (out): .true. if a new phase must be added; kind_new (out): 1 fluid phase (w),
 !	2 pure solid (solid_new). w(NC) (out): composition of the new fluid phase.
 !	tm_found (out): the negative tm found (0 if stable).
+!	tm_minimized (optional, out): tm at the minimum found by tpd_minimize (0 if the
+!	minimization was not run, i.e. after the shortcut); GC3 uses it for the tolerance of the
+!	trace components of the split (EPSV = 1e-3 sqrt|tm| if |tm| < 0.01).
 	subroutine stability_test (model, NC, T, P, z, d, NF, y, Zf, solid_present, ts, tol_tpd, tpd_shortcut, &
-	                           P_factor, eigen_search, unstable, kind_new, w, solid_new, tm_found, can_solid, lnphi_s)
+	                           P_factor, eigen_search, unstable, kind_new, w, solid_new, tm_found, can_solid, lnphi_s, &
+	                           tm_minimized)
 		type(thermo_model), intent(inout) :: model
 		integer, intent(in)               :: NC, NF
 		real(pr), intent(in)              :: T, P, z(NC), d(NC), y(NC,NF), Zf(NF), tol_tpd, tpd_shortcut, P_factor
@@ -539,17 +543,25 @@ contains
 		real(pr), intent(out)             :: w(NC), tm_found
 		logical, intent(in), optional     :: can_solid(NC)
 		real(pr), intent(in), optional    :: lnphi_s(NC)
+		real(pr), intent(out), optional   :: tm_minimized
 
 		integer  :: i, info
 		real(pr) :: tpd_screen, Wmin(NCM), lnW(NCM), tm, dmin
 
 		unstable = .true.; kind_new = 1; solid_new = 0
+		if (present(tm_minimized)) tm_minimized = 0
 !		1. Screening of trial phases
 		call trial_phases (model, NC, T, P, z, d, NF, y, Zf, solid_present, ts, w, tpd_screen, P_factor)
 		tm_found = tpd_screen
-		if (tpd_screen < tpd_shortcut) return
+!		Clear instability: split directly. Not after the explicit pure-phase test (tpd_screen =
+!		-1 is a flag, not a tpd): GC3 then added the pure phase itself, which can be far from the
+!		minimum of tm (e.g. pure water instead of a water-rich liquid) and the split may return to
+!		the trivial solution, again and again (one of the infinite cycles of GC3); here tm is
+!		minimized from the pure phase and the new phase is the minimum.
+		if (tpd_screen < tpd_shortcut .and. tpd_screen /= -1) return
 !		2. Minimization of tm from the most promising trial phase
 		call tpd_minimize (model, NC, T, P, d, w, tm, Wmin, info)
+		if (present(tm_minimized)) tm_minimized = tm
 		if (tm < -tol_tpd .and. .not. trivial(Wmin(:NC)/sum(Wmin(:NC)))) then
 		  tm_found = tm
 		  w(:NC) = Wmin(:NC)/sum(Wmin(:NC))

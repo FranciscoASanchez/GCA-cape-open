@@ -8,6 +8,9 @@
 !  trust_region_step: step of a trust-region Newton method (Michelsen and Mollerup 2007,
 !             ch. 9 eq. 20): (H + eta I) s = -g with eta >= 0 such that H + eta I is
 !             positive definite and |s| <= delta.
+!  chol_modified: modified Cholesky factorization of Gill and Murray (SPLIT of GC3):
+!             L L^T = H + E, E diagonal >= 0, so that a descent direction is obtained when H
+!             is not positive definite. chol_solve then gives (H + E) s = b.
 !===============================================================================
 module linalg
 
@@ -15,7 +18,7 @@ module linalg
 	implicit none
 
 	private
-	public :: lu_factor, lu_solve, chol_factor, chol_solve, trust_region_step
+	public :: lu_factor, lu_solve, chol_factor, chol_solve, trust_region_step, chol_modified
 
 contains
 
@@ -149,6 +152,47 @@ subroutine trust_region_step (n, H, g, delta, s, pred, eta)
 	pred = -(dot_product(g, s) + dot_product(s, matmul(H, s))/2)
 
 endsubroutine trust_region_step
+!-------------------------------------------------------------------------------
+!	Modified Cholesky factorization (Gill and Murray; SPLIT of GC3, same operations):
+!	L L^T = H + E. Each pivot is at least delta, and the elements of L are bounded by
+!	beta_max (column scaled if needed); E(i) = (final pivot)^2 - (original pivot) when the
+!	pivot was modified, 0 otherwise. Only the lower triangle of H is used.
+!	nmod (out): number of modified pivots.
+subroutine chol_modified (n, H, beta_max, delta, L, E, nmod)
+
+	integer, intent(in)   :: n
+	real(pr), intent(in)  :: H(n,n), beta_max, delta
+	real(pr), intent(out) :: L(n,n), E(n)
+	integer, intent(out)  :: nmod
+
+	integer  :: i, j
+	logical  :: modified
+	real(pr) :: sv, svr, s, xm
+
+	L = 0; E = 0; nmod = 0
+	do i = 1, n
+	  modified = .false.
+	  sv = H(i,i) - dot_product(L(i,:i-1), L(i,:i-1))
+	  if (sv < delta*delta) modified = .true.
+	  svr = max(sqrt(abs(sv)), delta)
+	  xm = 0
+	  do j = i + 1, n
+	    s = (H(j,i) - dot_product(L(i,:i-1), L(j,:i-1)))/svr
+	    xm = max(xm, abs(s))
+	    L(j,i) = s
+	  enddo
+	  if (xm >= beta_max) then                ! elements of L bounded by beta_max
+	    modified = .true.
+	    xm = xm/beta_max
+	    L(i+1:n,i) = L(i+1:n,i)/xm
+	    svr = svr*xm
+	  endif
+	  if (modified) E(i) = svr**2 - sv
+	  L(i,i) = svr
+	  if (modified) nmod = nmod + 1
+	enddo
+
+endsubroutine chol_modified
 !-------------------------------------------------------------------------------
 
 endmodule linalg

@@ -64,7 +64,6 @@ module multiphase_types
 
 !	Options of the multiphase flash
 	type multiflash_options
-	  real(pr) :: tol_split = 1E-10_pr          ! norm of the chemical potential differences
 	  real(pr) :: tol_tpd = 1E-10_pr            ! tpd below -tol_tpd means instability
 	  real(pr) :: tpd_shortcut = -0.01_pr       ! tpd below this: split without minimizing tm
 	  integer  :: max_cycles = 10               ! stability <-> split cycles (protection)
@@ -74,6 +73,9 @@ module multiphase_types
 	  logical  :: eigen_search = .true.         ! ONEDIR as last resort of the stability test
 	  integer  :: gdem_cycles = 4               ! GDEM acceleration cycles (DSUB)
 	  integer  :: gdem_steps = 5                ! successive substitution steps per cycle
+	  real(pr) :: glim = 1E-16_pr               ! split converged: sum of squares of the gradient (GLIM of GC3)
+	  integer  :: newton_iter = 10              ! Newton iterations of the second-order split (NMAX of MURML)
+	  logical  :: gc3_constants = .false.       ! gas constants of GC3 in the fusion terms (pure_solids)
 	end type multiflash_options
 
 endmodule multiphase_types

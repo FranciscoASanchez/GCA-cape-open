@@ -191,6 +191,21 @@ text = insert(text, '  160 CONTINUE' + nl, piton_out, before=False)
 # SRKPUR: dump right after label 48 (reached by GOTO 48 or by falling through), before the
 # selection of the pure trial phase. I77 is integer by the implicit typing (I-N).
 text = insert(text, '48\t  SMAX=0.D0' + nl, srkpur, before=False)
+# Second-order split (MURML with PHASN) in the main program: state before and after, with
+# VBEST/GMIN (COMMON /OPTIM1/, where PHASN starts from) dumped by an auxiliary subroutine
+call_split = '        CALL MURML (NCM*(NFM-1), M, 1, 10, XLAM, GLIM, FUN, YVAL, GRAD, XMAT, WORK, PHASN)'
+text = insert(text, call_split, "\t        CALL DUMPSPLIT77 ('SPLIT_IN', N, XLAM, 0D0)" + nl, before=True)
+text = insert_after_line(text, call_split, "\t        CALL DUMPSPLIT77 ('SPLIT_OUT', N, XLAM, FUN)" + nl)
+text += nl.join(['', '\tSUBROUTINE DUMPSPLIT77 (TAG, N, XLAM, FUN)', '\tIMPLICIT REAL*8 (A-H, O-Z)',
+                 '\tinteger, parameter :: NCM = 30, NFM = 4', '\tCHARACTER(*) TAG',
+                 '\tCOMMON /KEEP/ T,P,GNUL,ZZ(NCM),FR(NCM),XVL(NCM,NFM),SFAS(NFM),ZVAL(NFM),indF(NFM),NF,ND',
+                 '\tCOMMON /SOLID/ FUGAR(NCM),ZLOG(NCM),Zcomp_pure(NCM),ISol(NCM),IStat',
+                 '\tCOMMON /OPTIM1/ VBEST(NCM*NFM),GMIN', '\tCOMMON /LIMIT/ EPSV',
+                 "\twrite (77, '(A)') TAG", '\twrite (77, *) N, NF, ISTAT',
+                 "\twrite (77, '(300ES25.16)') T, P, GNUL, EPSV, XLAM, FUN, GMIN",
+                 "\twrite (77, '(300ES25.16)') ZZ(1:N)", "\twrite (77, '(300ES25.16)') SFAS(1:NF)",
+                 "\twrite (77, '(300ES25.16)') VBEST(1:N*NF)", "\twrite (77, '(300ES25.16)') XVL(1:N,1:NF)",
+                 '\twrite (77, *) ISOL(1:N)', "\twrite (77, '(300ES25.16)') FUGAR(1:N)", '\tEND', ''])
 # d_c used by the old GCA (after the refit of PARMOL; COMMON /MOL/ of GCA-v1.13.6.2), to
 # check differences caused by finding 18
 text += nl.join(['', '	SUBROUTINE DUMPDC77 (N)', '	IMPLICIT REAL*8 (A-H, O-Z)', '	parameter (NCM = 30)',

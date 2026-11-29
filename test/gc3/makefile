@@ -63,6 +63,27 @@ build/stab_vs_gc3.$(X): stab_vs_gc3.f90 $(NUEVOS_STAB)
 	mkdir -p build/nuevo
 	$(FC) $(OPT0) $(CHECKB) $(DIAG) $(call modules,build/nuevo) $(call objdir,build/nuevo) $(call exe,build/stab_vs_gc3.$(X)) $(NUEVOS_STAB) stab_vs_gc3.f90
 
+# split_newton vs MURML(PHASN) (newton_vs_murml.f90), same procedure; newton_dc with the d_c of GC3
+newton: build/gc3_instr.$(X) build/newton_vs_murml.$(X)
+	X=$(X) ./compara_dump.sh newton_vs_murml
+
+newton_dc: build/gc3_instr.$(X) build/newton_vs_murml.$(X)
+	X=$(X) ./compara_dump.sh newton_vs_murml gc3dc
+
+build/newton_vs_murml.$(X): newton_vs_murml.f90 $(NUEVOS_STAB)
+	mkdir -p build/nuevo
+	$(FC) $(OPT0) $(CHECKB) $(DIAG) $(call modules,build/nuevo) $(call objdir,build/nuevo) $(call exe,build/newton_vs_murml.$(X)) $(NUEVOS_STAB) newton_vs_murml.f90
+
+# flash_tp_multi on the points of each input (flash_gc3.f90 writes datter.dat), against referencia/
+NUEVOS_FLASH = $(NUEVOS_STAB) $(SRC)/multiflash.f90
+
+flash: build/flash_gc3.$(X)
+	PYTHON=$(PYTHON) ./corre_gc3.sh build/flash_gc3.$(X)
+
+build/flash_gc3.$(X): flash_gc3.f90 $(NUEVOS_FLASH)
+	mkdir -p build/nuevo2
+	$(FC) $(OPT2) $(DIAG) $(call modules,build/nuevo2) $(call objdir,build/nuevo2) $(call exe,build/flash_gc3.$(X)) $(NUEVOS_FLASH) flash_gc3.f90
+
 build/split_vs_dsub.$(X): split_vs_dsub.f90 $(NUEVOS_SPLIT)
 	mkdir -p build/nuevo
 	$(FC) $(OPT0) $(CHECKB) $(DIAG) $(call modules,build/nuevo) $(call objdir,build/nuevo) $(call exe,build/split_vs_dsub.$(X)) $(NUEVOS_SPLIT) split_vs_dsub.f90
