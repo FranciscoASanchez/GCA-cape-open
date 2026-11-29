@@ -14,17 +14,23 @@ SRC   = ../src
 
 todo: regresion fd xs etapas vol
 
+# Arn2 and ArTn: the original divides part of them by sum(n) (finding 19, corrected in
+# gca_model); points 6 and 7 of input_assoc.txt have sum(n) = 1 + 2e-10, and the trace
+# components amplify the difference in Arn2 (finding 8); point 4 of input_noassoc.txt has
+# sum(n) = 1 + 1e-10. All other quantities: bit for bit.
+TOL_N = Arn2:2e-8,ArTn:1e-10
+
 regresion: regr_gca.$(X)
 	./regr_gca.$(X) input_assoc.txt new_assoc.txt
 	./regr_gca.$(X) input_noassoc.txt new_noassoc.txt
 	./regr_gca.$(X) input_assoc.txt dos_assoc.txt input_noassoc.txt dos_noassoc.txt
 	./regr_gca.$(X) input_noassoc.txt dos2_noassoc.txt input_assoc.txt dos2_assoc.txt
-	$(PYTHON) compara.py regresion $(REF)/ref_assoc$(REFSUF).txt   new_assoc.txt 0 ArV3
-	$(PYTHON) compara.py regresion $(REF)/ref_noassoc$(REFSUF).txt new_noassoc.txt 0 ArV3
-	$(PYTHON) compara.py regresion $(REF)/ref_assoc$(REFSUF).txt   dos_assoc.txt 0 ArV3
-	$(PYTHON) compara.py regresion $(REF)/ref_noassoc$(REFSUF).txt dos_noassoc.txt 0 ArV3
-	$(PYTHON) compara.py regresion $(REF)/ref_assoc$(REFSUF).txt   dos2_assoc.txt 0 ArV3
-	$(PYTHON) compara.py regresion $(REF)/ref_noassoc$(REFSUF).txt dos2_noassoc.txt 0 ArV3
+	$(PYTHON) compara.py regresion $(REF)/ref_assoc$(REFSUF).txt   new_assoc.txt 0 ArV3,$(TOL_N)
+	$(PYTHON) compara.py regresion $(REF)/ref_noassoc$(REFSUF).txt new_noassoc.txt 0 ArV3,$(TOL_N)
+	$(PYTHON) compara.py regresion $(REF)/ref_assoc$(REFSUF).txt   dos_assoc.txt 0 ArV3,$(TOL_N)
+	$(PYTHON) compara.py regresion $(REF)/ref_noassoc$(REFSUF).txt dos_noassoc.txt 0 ArV3,$(TOL_N)
+	$(PYTHON) compara.py regresion $(REF)/ref_assoc$(REFSUF).txt   dos2_assoc.txt 0 ArV3,$(TOL_N)
+	$(PYTHON) compara.py regresion $(REF)/ref_noassoc$(REFSUF).txt dos2_noassoc.txt 0 ArV3,$(TOL_N)
 
 fd: fd_gca.$(X)
 	./fd_gca.$(X) input_assoc.txt   | grep -E "^#|REVISAR"

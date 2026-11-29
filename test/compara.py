@@ -6,7 +6,8 @@
                                                    (b) pasada inversa vs. directa
   compara.py regresion ref.txt nuevo.txt [rtol] [ignorar]
                                                 -> compara dos archivos (rtol por defecto 0 = bit a bit);
-                                                   ignorar: cantidades separadas por coma (p. ej. ArV3)
+                                                   ignorar: cantidades separadas por coma (p. ej. ArV3);
+                                                   Cantidad:rtol da una tolerancia propia a esa cantidad
 """
 import sys
 
@@ -60,17 +61,21 @@ def regresion(ref, nuevo, rtol=0.0, ignorar=()):
     ok = a.keys() == b.keys()
     if not ok:
         print('  los bloques no coinciden')
+    # Entries Quantity:rtol give that quantity its own tolerance
+    tol_q = {s.split(':')[0]: float(s.split(':')[1]) for s in ignorar if ':' in s}
+    ignorar = tuple(s for s in ignorar if ':' not in s)
     peor = 0.0
     for k in a.keys() & b.keys():
         for q in a[k].keys() | b[k].keys():
             if q in ignorar:
                 continue
             d = reldif(a[k].get(q, []), b[k].get(q, []))
-            peor = max(peor, d)
-            if d > rtol:
+            peor = max(peor, d if q not in tol_q else 0.0)
+            if d > tol_q.get(q, rtol):
                 ok = False
                 print(f'  {k} {q}: rel = {d:.3e}')
     extra = f', sin {",".join(ignorar)}' if ignorar else ''
+    extra += ''.join(f', {q} con rtol {r:g}' for q, r in tol_q.items())
     print(f'{nuevo} vs {ref}: {"OK" if ok else "FALLA"} (máx. dif. relativa = {peor:.3e}{extra})')
     return ok
 

@@ -828,8 +828,8 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	    if (iDer > 0) then                               ! dXs/ds only for derivatives with respect to n
 	    do i = 1, NST
 	
-	      if (sm(i) >= macheps) dXs_ds(i,:NST) = -sm(i)*Xs(:NST)*gca%Delta(i,:NST)/Vgc/nTot
-	      dXs_ds(i,i) = dXs_ds(i,i) + (1_pr/Xs(i) - 1 - dot_product( sm_Xs(:NST), gca%Delta(i,:NST) )/Vgc)/nTot
+	      if (sm(i) >= macheps) dXs_ds(i,:NST) = -sm(i)*Xs(:NST)*gca%Delta(i,:NST)/Vgc
+	      dXs_ds(i,i) = dXs_ds(i,i) + (1_pr/Xs(i) - 1 - dot_product( sm_Xs(:NST), gca%Delta(i,:NST) )/Vgc)
 
 	    enddo
 !
@@ -839,12 +839,11 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	      call solve_H (analytic, NST, H(:NST,:NST), Hinv(:NST,:NST), pivot_vector, dXs_ds(:NST,i))
 
 	    enddo
-!	    Trace sites: row k from X_k = 1/(1 + u_k) (see dXs_dV above), with the scale of
-!	    dXs_ds (derivative with respect to s_j divided by nTot)
+!	    Trace sites: row k from X_k = 1/(1 + u_k) (see dXs_dV above)
 	    do k = 1, NST
 	      if (sm(k) <= 2*macheps) then
 	        do j = 1, NST
-	          dXs_ds(k,j) = -Xs(k)**2*( gca%Delta(j,k)*Xs(j)/nTot &
+	          dXs_ds(k,j) = -Xs(k)**2*( gca%Delta(j,k)*Xs(j) &
 	                        + sum(gca%Delta(:NST,k)*sm(:NST)*dXs_ds(:NST,j), mask = sm(:NST) > 2*macheps) )/Vgc
 	        enddo
 	      endif
@@ -1134,8 +1133,8 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 50	  enddo
 	  if (iDer == 2) then
 
-	    dFdnn(i,NC1:NC) = dFdnn(i,NC1:NC)*(zz/2)                ! \( n \frac{\partial^2 A^\mathrm{att}/RT}{\partial n_i \partial n_j} \) [-]
-	    Arn2_att(i,NC1:NC) = RT*dFdnn(i,NC1:NC) * RG_ratio/Ntot ! \( \frac{\partial^2 A^\mathrm{att}}{\partial n_i \partial n_j} \) [bar L/mol^2] 
+	    dFdnn(i,NC1:NC) = dFdnn(i,NC1:NC)*(zz/2)                ! \( \frac{\partial^2 A^\mathrm{att}/RT}{\partial n_i \partial n_j} \) [1/mol]
+	    Arn2_att(i,NC1:NC) = RT*dFdnn(i,NC1:NC) * RG_ratio      ! \( \frac{\partial^2 A^\mathrm{att}}{\partial n_i \partial n_j} \) [bar L/mol^2] 
 
 	  endif
 !  	  Association contribution
@@ -1233,8 +1232,10 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	        d2Fdn2_fv = d2Fdn2_fv + (DYDNI + DYDNK)/Y + nTOT*DYIK/Y2
 !
 !	        d2(A^r/RT)/dn(i)dn(k):
-	        DFDNN(I,K)=DFDNN(I,K)+d2Fdn2_fv         ! n_{\mathrm tot} \left(\frac{\partial^2 F}{\partial n_i \partial n_j} \right)_{T,V, \bf{n} \setminus \lbrace{n_i, n_j \rbrace} !!(dFdnn_at + dFdnn_as) + dFdnn_rep
-	        Arn2(i,k) = RT*dFdnn(i,k)*RG_ratio/nTot ! \left(\frac{\partial^2 A^\mathrm{R}}{\partial n_i \partial n_j} \right)_{T,V,\bf{n} \setminus \lbrace{n_i, n_j \rbrace} [bar L/mol^2]
+	        DFDNN(I,K)=DFDNN(I,K)+d2Fdn2_fv         ! \left(\frac{\partial^2 F}{\partial n_i \partial n_j} \right)_{T,V, \bf{n} \setminus \lbrace{n_i, n_j \rbrace} !!(dFdnn_at + dFdnn_as) + dFdnn_rep
+!	        (the original divided by nTot here, as if dFdnn were n_tot times the derivative:
+!	        wrong for sum(n) /= 1; see CLAUDE.md, finding 19)
+	        Arn2(i,k) = RT*dFdnn(i,k)*RG_ratio      ! \left(\frac{\partial^2 A^\mathrm{R}}{\partial n_i \partial n_j} \right)_{T,V,\bf{n} \setminus \lbrace{n_i, n_j \rbrace} [bar L/mol^2]
 	        dFdnn(k,i) = dFdnn(i,k)
 	        Arn2(k,i) = Arn2(i,k)
 
