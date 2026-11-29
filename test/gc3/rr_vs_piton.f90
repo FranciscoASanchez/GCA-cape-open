@@ -71,7 +71,7 @@ program rr_vs_piton
 	  & "  | max diff (same phases, PITON converged): beta ", ES8.1, "  n/z ", ES8.1, "  solid ", ES8.1, "  (call ", I0, ")")') &
 	  nCalls, nSame, nTrivial, nUnconv, nSolidCalls, worst_beta, worst_n, worst_s, worstCall
 	if (nSrk > 0) write (*, '("  SRKPUR calls: ", I3, "  solids considered: ", I3, "  different can-form: ", I3, &
-	  & "  | ln(f_S/P): GC3 constants ", ES8.1, "  R = ", F8.6, ": ", ES8.1)') nSrk, nSrkCan, nCanDiff, d_exact, R_J, d_default
+	  & "  | ln(f_S/P): GC3 constants ", ES8.1, "  R = ", F11.9, ": ", ES8.1)') nSrk, nSrkCan, nCanDiff, d_exact, R_J, d_default
 
 contains
 
@@ -145,14 +145,14 @@ contains
 		  if (.not. sol%can_form(i)) cycle
 !		  can-form flag: GC3 also drops a solid below 1 atm if the pure liquid root does not
 !		  exist (not checked here)
-		  if (solid_possible(T, Patm*atm2bar, sol, i, R1_GC3) .neqv. (ISOLC(i) == 1)) then
+		  if (solid_possible(T, Patm*atm2bar, sol, i, gc3_constants = .true.) .neqv. (ISOLC(i) == 1)) then
 		    nCanDiff = nCanDiff + 1
 		    write (*, '("    SRKPUR call ", I3, ", component ", I2, ": can form new ", L1, ", GC3 ", I1, "  (T = ", F7.2, " K, P = ", G11.4, " atm)")') &
-		      nSrk, i, solid_possible(T, Patm*atm2bar, sol, i, R1_GC3), ISOLC(i), T, Patm
+		      nSrk, i, solid_possible(T, Patm*atm2bar, sol, i, gc3_constants = .true.), ISOLC(i), T, Patm
 		  endif
 		  if (ISOLC(i) /= 1) cycle
 		  nSrkCan = nSrkCan + 1
-		  d1 = abs(solid_lnphi_from_liquid(T, Patm*atm2bar, lnphiL(i), sol, i, R1_GC3) - FUGAR(i))
+		  d1 = abs(solid_lnphi_from_liquid(T, Patm*atm2bar, lnphiL(i), sol, i, gc3_constants = .true.) - FUGAR(i))
 		  d2 = abs(solid_lnphi_from_liquid(T, Patm*atm2bar, lnphiL(i), sol, i) - FUGAR(i))
 		  d_exact = max(d_exact, d1); d_default = max(d_default, d2)
 		enddo
