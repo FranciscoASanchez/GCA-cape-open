@@ -18,6 +18,7 @@ pruebas:
 	$(MAKE) -C test/tpf
 	$(MAKE) -C test/tpf sens
 	$(MAKE) -C test/gc3
+	$(MAKE) -C test/gc3 rr
 
 clean:
 	$(MAKE) -C apps/tpf clean

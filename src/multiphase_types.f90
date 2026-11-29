@@ -1,0 +1,68 @@
+!===============================================================================
+!  multiphase_types: data types and constants of the multiphase flash (port of GC3).
+!
+!  Notation of Michelsen and Mollerup (2007), ch. 11 (see docs/diseno_flash_multifasico.md,
+!  section 0). Units: T [K], P [bar], amounts per mol of feed.
+!
+!  Phase labels: -1 vapour, +1 liquid, 0 fluid (type C isotherm), 2 pure solid.
+!===============================================================================
+module multiphase_types
+
+	use thermo_models, only: pr, NCM
+	implicit none
+
+	private
+	public :: NFLM, NSOLM, NPM, KIND_VAPOUR, KIND_LIQUID, KIND_FLUID, KIND_SOLID
+	public :: solid_data, phase_set, multiflash_options
+	public :: MF_OK, MF_NO_CONV, MF_CYCLE, MF_THERMO, MF_MAX_PHASES
+
+	integer, parameter :: NFLM = 4              ! fluid phases (1 vapour + 3 liquids)
+	integer, parameter :: NSOLM = NCM           ! pure solids: at most one per component
+	integer, parameter :: NPM = NFLM + NSOLM
+
+	integer, parameter :: KIND_VAPOUR = -1, KIND_LIQUID = 1, KIND_FLUID = 0, KIND_SOLID = 2
+
+!	Exit codes
+	integer, parameter :: MF_OK = 0             ! converged
+	integer, parameter :: MF_NO_CONV = 1        ! iteration limit reached
+	integer, parameter :: MF_CYCLE = 2          ! stability <-> split cycle limit reached
+	integer, parameter :: MF_THERMO = 3         ! failure of the thermodynamic model
+	integer, parameter :: MF_MAX_PHASES = 4     ! more phases than NFLM would be needed
+
+!	Pure-solid data (not part of the EOS model): one entry per component
+	type solid_data
+	  logical  :: can_form(NCM)                 ! component i may form a pure solid
+	  real(pr) :: Tfus(NCM)                     ! fusion (triple point) temperature [K]
+	  real(pr) :: Ptr(NCM)                      ! pressure of the triple point [bar]
+	  real(pr) :: dHfus(NCM)                    ! enthalpy of fusion [J/mol]
+	  real(pr) :: dvfus(NCM)                    ! volume change of fusion, v_L - v_S [L/mol]
+	  real(pr) :: ACp(NCM), BCp(NCM)            ! Cp_L - Cp_S = A + B T [J/(mol K)], [J/(mol K2)]
+	end type solid_data
+
+!	State of a multiphase calculation (also the result)
+	type phase_set
+	  integer  :: NF                            ! number of phases present (fluid + solid)
+	  integer  :: kind(NPM)                     ! phase label (see above)
+	  integer  :: solid_of(NPM)                 ! component of a solid phase (0 for fluids)
+	  real(pr) :: beta(NPM)                     ! phase amounts per mol of feed
+	  real(pr) :: y(NCM,NPM)                    ! mole fractions y_ij
+	  real(pr) :: Z(NPM)                        ! compressibility factors (fluids)
+	  real(pr) :: lnphi(NCM,NPM)                ! ln phi_ij (fluids); ln(f/P) of the pure solid
+	  real(pr) :: lnf(NCM)                      ! common ln(f_i/P) at equilibrium (book eq. 33)
+	end type phase_set
+
+!	Options of the multiphase flash
+	type multiflash_options
+	  real(pr) :: tol_split = 1E-10_pr          ! norm of the chemical potential differences
+	  real(pr) :: tol_tpd = 1E-10_pr            ! tpd below -tol_tpd means instability
+	  real(pr) :: tpd_shortcut = -0.01_pr       ! tpd below this: split without minimizing tm
+	  integer  :: max_cycles = 10               ! stability <-> split cycles (protection)
+	  logical  :: pure_trials = .true.          ! pure-component trial phases
+	  real(pr) :: pure_P_factor = 1             ! pure liquids evaluated at pure_P_factor*P
+	                                            ! (book ch. 11 sec. 7; GC3 uses 1)
+	  logical  :: eigen_search = .true.         ! ONEDIR as last resort of the stability test
+	  integer  :: gdem_cycles = 4               ! GDEM acceleration cycles (DSUB)
+	  integer  :: gdem_steps = 5                ! successive substitution steps per cycle
+	end type multiflash_options
+
+endmodule multiphase_types

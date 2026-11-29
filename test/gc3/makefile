@@ -24,5 +24,28 @@ build/gc3_viejo.$(X): $(addprefix $(GC3SRC)/,$(FUENTES_GC3))
 	mkdir -p build
 	$(FC) $(OPT2) $(DIAG) $(call modules,build) $(call objdir,build) $(call exe,build/gc3_viejo.$(X)) $(addprefix $(GC3SRC)/,$(FUENTES_GC3))
 
+# Ported routines against GC3, call by call (rr_vs_piton.f90): rr_multi vs PITON and the
+# pure-solid fugacity vs SRKPUR, with the data dumped by an instrumented copy of GC3
+SRC = ../../src
+FUENTES_GC3_SIN_GC3 = $(filter-out GC3-1.5.3.1.f90,$(FUENTES_GC3))
+NUEVOS_RR = $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 \
+            $(SRC)/fugacity.f90 $(SRC)/linalg.f90 $(SRC)/multiphase_types.f90 $(SRC)/pure_solids.f90 \
+            $(SRC)/rr_multiphase.f90
+
+rr: build/gc3_instr.$(X) build/rr_vs_piton.$(X)
+	X=$(X) ./compara_rr.sh
+
+build/GC3-instr.f90: $(GC3SRC)/GC3-1.5.3.1.f90 instrumenta_gc3.py
+	mkdir -p build/instr
+	$(PYTHON) instrumenta_gc3.py $(GC3SRC)/GC3-1.5.3.1.f90 build/GC3-instr.f90
+
+build/gc3_instr.$(X): build/GC3-instr.f90 $(addprefix $(GC3SRC)/,$(FUENTES_GC3_SIN_GC3))
+	mkdir -p build/instr
+	$(FC) $(OPT2) $(DIAG) $(call modules,build/instr) $(call objdir,build/instr) $(call exe,build/gc3_instr.$(X)) $(addprefix $(GC3SRC)/,$(FUENTES_GC3_SIN_GC3)) build/GC3-instr.f90
+
+build/rr_vs_piton.$(X): rr_vs_piton.f90 $(NUEVOS_RR)
+	mkdir -p build/nuevo
+	$(FC) $(OPT0) $(CHECKB) $(DIAG) $(call modules,build/nuevo) $(call objdir,build/nuevo) $(call exe,build/rr_vs_piton.$(X)) $(NUEVOS_RR) rr_vs_piton.f90
+
 clean:
 	rm -rf build
