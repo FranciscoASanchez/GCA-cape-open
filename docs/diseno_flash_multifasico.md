@@ -274,6 +274,24 @@ Pendiente: un criterio de aceptación que tenga en cuenta la precisión de impre
 
 No reproducido de GC3: `Compres.dat` y la salida por pantalla.
 
+## 10c. Barrido de robustez (hecho, 2026-11-29)
+
+`test/barrido/barrido.f90`: para cada sistema de `test/gc3` (32 entradas y 6 de ciclo), hasta 3 alimentaciones de la entrada, grilla de T (Tmin − 20 a Tmax + 20 K, o ±40 K) y P (logarítmica, Pmin/3 a 3·Pmax); por defecto 12 × 12. Verificaciones independientes de la implementación del flash: `info` = `MF_OK`; balance de materia ≤ 1e-10 y β ≥ 0; igualdad de fugacidades con ln φ recalculado por `lnphi_TP` (tolerancia máx(1e-6, 1e-8/zᵢ): la convergencia del reparto es sobre zᵢ·Δμᵢ); estabilidad sin `stability_test` (tpd ≥ −1e-7 en los componentes puros presentes, la alimentación y 100 composiciones aleatorias con semilla fija; los componentes ausentes conservan su traza; ningún sólido ausente con ln φ_s < ln f − 1e-7); G ≤ 1e-10. Las fallas se escriben en `build/<sistema>_fallas.txt` con la composición de la alimentación, el componente y la fase del mayor error de fugacidad y la composición del tpd mínimo.
+
+Primera pasada: 2075 flashes de prueba, 4 sistemas con fallas; después de cada arreglo, el barrido completo. **Resultado final: 11376 flashes, 0 fallas.** Arreglos (en orden):
+
+1. **Trazas en `split_newton`**: no son variables y el criterio de convergencia (gradiente con factor zᵢ) no las ve; quedaban con la fugacidad errada hasta 1.7e-3 (tripalmitina en la fase rica en H2). Ahora, al final, sustitución sucesiva solo de las trazas con los ln φ actuales hasta que no cambien.
+2. **Límite de fases de GC3** (4 contando el grupo de sólidos): ahora `NFLM` = 4 fases fluidas más los sólidos.
+3. **Fases muertas**: una fase agregada con β = 1e-16 que el reparto no mueve quedaba (la norma ignora cantidades < 1e-15) y se acumulaban hasta `NFLM`; ahora β < 1e-12 es una fase desaparecida.
+4. **Componentes ausentes de la alimentación** (z = 0, reemplazado por 1e-20): su fase pura de prueba encontraba la sobresaturación de esa traza artificial (solubilidad de un compuesto pesado en el vapor ~1e-21) y proponía una fase con β ~ 1e-21, una y otra vez; ahora no se usan como fase de prueba (`NOTRY` de GC3).
+5. **Hallazgo 21** (umbrales absolutos en la GCA): ln φ errado con moles totales minúsculos (las fases de prueba sin normalizar).
+6. **Sólidos ya presentes**: la prueba de sólidos los volvía a proponer porque la diferencia de fugacidad que deja la convergencia del reparto (~1e-8) supera `tol_tpd`; ahora solo se prueban los sólidos ausentes.
+7. **Avance del reparto juzgado por G**, no por el número de fases: en un ELLV binario el reparto con la fase nueva elimina otra (líquido-líquido reemplaza a vapor-líquido) y el código lo tomaba como "la fase agregada desapareció".
+8. **Fase donante del reintento**: la que permite la mayor cantidad inicial de la fase nueva (no la última).
+9. **Estabilidad** (dos mejoras al filtrado de GC3, opciones `reinit_pure_trials` y `multistart` de `trial_state`, activadas en el flash y desactivadas para las comparaciones con `PURE`): (a) las fases de prueba puras se reinician desde el equilibrio actual también en estados multifásicos (GC3 solo con una fase: se perdía un líquido rico en CBD junto a su sólido); (b) si la minimización desde la mejor fase de prueba termina en la solución trivial, se minimiza también desde cada fase pura y desde el vapor ideal (se perdía una fase de CO2 cercana a otra, a 300.66 K y 66 atm, ni filtrada ni casi crítica para `ONEDIR`).
+
+Regresión estricta contra GC3 y entradas de ciclo: sin cambios después de estos arreglos.
+
 ## 11. Memoria y extrapolación por sensibilidad (diseño, 2026-11-29)
 
 Requisito del autor (CLAUDE.md). Diseño para el flash multifásico (y después `flash_beta`):

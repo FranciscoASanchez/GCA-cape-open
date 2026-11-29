@@ -69,12 +69,14 @@ contains
 		integer  :: NF, NF_before, i, j, k, cyc, kind_new, solid_new, IC, lab(2), kr, infs, n_rejected, nphases
 		integer  :: label(NFLM)
 		real(pr) :: z(NCM), lnphi_z(NCM), Zr(2), d(NCM), G0, G, gnorm, eps_trace, step_max
+		real(pr) :: G_prev                       ! G of the previous equilibrium (0: the feed)
+		real(pr), parameter :: dG_progress = 1E-12_pr   ! decrease of G that counts as progress of the split
 		real(pr) :: beta(NFLM), y(NCM,NFLM), lnphi(NCM,NFLM), Zf(NFLM)
 		real(pr) :: lnphi_s(NCM), beta_s(NCM), w(NCM), tm_found, tm_min
 		real(pr) :: w_rejected(NCM,NREJ)        ! trial compositions whose phase vanished
 		real(pr) :: beta_save(NFLM), y_save(NCM,NFLM), beta_s_save(NCM), beta_new
 		logical  :: solid_on_save(NCM)
-		integer  :: NF_save
+		integer  :: NF_save, j_donor
 
 		if (present(opts)) op = opts
 		info = MF_OK
@@ -102,7 +104,15 @@ contains
 !		Memory of the trial phases of the stability analysis for this point
 		ts%status = 0; ts%lnW = 0; ts%U_old = 0
 		ts%try_pure(:NC) = op%pure_trials
+		ts%reinit_pure = op%reinit_pure_trials
+		ts%multistart = op%reinit_pure_trials
+!		A component absent from the feed (zero amount, replaced by 1e-20) cannot form a phase of its
+!		own: its pure trial phase only finds the supersaturation of that artificial trace (e.g. a
+!		heavy compound with a solubility of 1e-21 in a vapour), a phase with beta ~ 1e-21 that is
+!		removed and proposed again, cycle after cycle (NOTRY of GC3)
+		where (z_feed(:NC) <= 0) ts%try_pure(:NC) = .false.
 		n_rejected = 0
+		G_prev = 0
 		eps_trace = 1E-4_pr
 		do cyc = 1, op%max_cycles + 1
 		  if (cyc > op%max_cycles) then
@@ -110,11 +120,15 @@ contains
 		    exit
 		  endif
 		  if (present(nCycles)) nCycles = cyc
-!		  Stability analysis of the current phase set
+!		  Stability analysis of the current phase set (the pure solids already present are part of
+!		  the equilibrium: their test is not repeated; the remaining difference between their
+!		  fugacity and that of the fluid phases is the convergence of the split, ~1e-8, larger than
+!		  tol_tpd, and they were proposed again and again)
 		  if (solids) then
 		    call stability_test (model, NC, T, P, z(:NC), d(:NC), NF, y(:NC,:NF), Zf(:NF), any(solid_on(:NC)), ts, &
 		                         op%tol_tpd, op%tpd_shortcut, op%pure_P_factor, op%eigen_search, unstable, kind_new, &
-		                         w(:NC), solid_new, tm_found, can_solid(:NC), lnphi_s(:NC), tm_minimized = tm_min)
+		                         w(:NC), solid_new, tm_found, can_solid(:NC) .and. .not. solid_on(:NC), lnphi_s(:NC), &
+		                         tm_minimized = tm_min)
 		  else
 		    call stability_test (model, NC, T, P, z(:NC), d(:NC), NF, y(:NC,:NF), Zf(:NF), .false., ts, &
 		                         op%tol_tpd, op%tpd_shortcut, op%pure_P_factor, op%eigen_search, unstable, kind_new, &
@@ -136,9 +150,9 @@ contains
 		      info = MF_CYCLE
 		      exit
 		    endif
-		    nphases = NF
-		    if (any(solid_on(:NC))) nphases = NF + 1      ! GC3 counts the group of solids as a phase
-		    if (NF >= NFLM .or. nphases >= 4) then
+!		    Up to NFLM fluid phases, plus the pure solids (GC3 allowed 4 phases counting the group of
+!		    solids as one)
+		    if (NF >= NFLM) then
 		      info = MF_MAX_PHASES
 		      exit
 		    endif
@@ -190,16 +204,24 @@ contains
 		  endif
 		  call merge_identical ()
 		  eps_trace = 1E-4_pr
-!		  The added fluid phase vanished although tm < 0: the K-factors of the trial phase can put
+!		  The split did not lower G although tm < 0 (the added phase vanished): the K-factors of the
+!		  trial phase can put
 !		  the feed beyond it (the first Rachford-Rice gives all the feed to one phase) and the
 !		  successive substitution returns to the trivial solution (another infinite cycle of GC3).
 !		  Retry once from a state that satisfies the mass balance: a small amount of the trial
-!		  phase taken from the reference phase (G ~ beta tm < 0), with the second-order method.
-		  if (kind_new == 1 .and. NF <= NF_before .and. tm_found < -op%tol_tpd) then
+!		  phase taken from the phase that can give the most (G ~ beta tm < 0), with the
+!		  second-order method.
+		  if (kind_new == 1 .and. G >= G_prev - dG_progress .and. tm_found < -op%tol_tpd) then
 		    NF = NF_save; beta = beta_save; y = y_save; beta_s = beta_s_save; solid_on = solid_on_save
-		    beta_new = 0.5_pr*minval(beta(NF)*y(:NC,NF)/w(:NC))
-		    y(:NC,NF) = (beta(NF)*y(:NC,NF) - beta_new*w(:NC))/(beta(NF) - beta_new)
-		    beta(NF) = beta(NF) - beta_new
+!		    Donor phase: the one that allows the largest amount of the new phase
+		    j_donor = 1; beta_new = 0
+		    do j = 1, NF
+		      if (0.5_pr*minval(beta(j)*y(:NC,j)/w(:NC)) > beta_new) then
+		        beta_new = 0.5_pr*minval(beta(j)*y(:NC,j)/w(:NC)); j_donor = j
+		      endif
+		    enddo
+		    y(:NC,j_donor) = (beta(j_donor)*y(:NC,j_donor) - beta_new*w(:NC))/(beta(j_donor) - beta_new)
+		    beta(j_donor) = beta(j_donor) - beta_new
 		    do j = NF, 1, -1
 		      beta(j+1) = beta(j); y(:NC,j+1) = y(:NC,j)
 		    enddo
@@ -225,8 +247,10 @@ contains
 		    endif
 		    call merge_identical ()
 		  endif
-!		  The added phase vanished: remember it
-		  if (kind_new == 1 .and. NF <= NF_before) then
+!		  The added phase did not lead to a lower G (the split returned to the previous state):
+!		  remember it. Progress is judged by G and not by the number of phases: the split may keep
+!		  the new phase and remove another one (e.g. liquid-liquid replacing vapour-liquid)
+		  if (kind_new == 1 .and. G >= G_prev - dG_progress) then
 		    n_rejected = n_rejected + 1
 		    w_rejected(:NC,1 + mod(n_rejected - 1, NREJ)) = w(:NC)
 		  elseif (kind_new == 2 .and. .not. solid_on(solid_new)) then
@@ -234,15 +258,26 @@ contains
 		  endif
 !		  Fugacities of the equilibrium: those of the last fluid phase (OUT of GC3)
 		  d(:NC) = log(y(:NC,NF)) + lnphi(:NC,NF)
+		  G_prev = min(G_prev, G)
 		enddo
 		call fill_result ()
 
 	contains
 
 !		Two fluid phases with the same composition are one phase (e.g. a phase added with
-!		amount 1e-16 that the split did not move: GC3 printed such pairs as two phases)
+!		amount 1e-16 that the split did not move: GC3 printed such pairs as two phases); and a
+!		fluid phase with beta < 1e-12 has vanished (a phase added with 1e-16 that the split did
+!		not move: the convergence norm ignores amounts below 1e-15, so the split ends
+!		"converged" with it, and such dead phases accumulated cycle after cycle up to NFLM)
 		subroutine merge_identical ()
 			integer :: j1, j2
+			do j1 = NF, 1, -1
+			  if (NF <= 1) exit
+			  if (beta(j1) >= 1E-12_pr) cycle
+			  beta(j1:NF-1) = beta(j1+1:NF); y(:NC,j1:NF-1) = y(:NC,j1+1:NF)
+			  lnphi(:NC,j1:NF-1) = lnphi(:NC,j1+1:NF); Zf(j1:NF-1) = Zf(j1+1:NF); label(j1:NF-1) = label(j1+1:NF)
+			  NF = NF - 1
+			enddo
 			do j1 = NF - 1, 1, -1
 			  do j2 = NF, j1 + 1, -1
 			    if (maxval(abs(y(:NC,j1) - y(:NC,j2))) < 1E-8_pr) then

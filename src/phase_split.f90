@@ -826,13 +826,37 @@ contains
 			merged = .true.
 		endfunction merged
 
-!		Result: the best state, with its properties
+!		Result: the best state, with its properties. The trace components are not variables
+!		and the convergence test does not see them (their gradient has the factor z_i y_ik);
+!		their amounts in the phases where they are traces are refined by successive
+!		substitution with the current fugacity coefficients (equal fugacity with the dependent
+!		phase), so that the equality of fugacities holds also for them.
 		subroutine finish ()
-			integer  :: k
-			real(pr) :: Gtmp
+			integer  :: k, ii, iv, pass
+			real(pr) :: Gtmp, change, th_old, ssum
 			theta(:NC,:nph) = theta_best(:NC,:nph)
 			nact = 0
 			call compute (.false., Gtmp)
+			if (info == MF_OK .and. nph >= 2) then
+			  do pass = 1, 10
+			    change = 0
+			    do ii = 1, NC
+			      iv = maxloc(theta(ii,:nph), 1)              ! dependent phase: largest amount
+			      if (iv == isol) cycle
+			      do k = 1, nph
+			        if (k == iv .or. k == isol) cycle
+			        if (theta(ii,k)*z(ii)/bph(k) >= eps_trace) cycle   ! not a trace in phase k
+			        th_old = theta(ii,k)
+			        theta(ii,k) = theta(ii,iv)*bph(k)/bph(iv)*exp(lnphi_ph(ii,iv) - lnphi_ph(ii,k))
+			        change = max(change, abs(theta(ii,k) - th_old)/max(theta(ii,k), 1E-300_pr))
+			      enddo
+			      ssum = sum(theta(ii,:nph))
+			      theta(ii,:nph) = theta(ii,:nph)/ssum
+			    enddo
+			    call compute (.false., Gtmp)
+			    if (change < 1E-12_pr) exit
+			  enddo
+			endif
 			G = Gtmp
 			g2 = gps
 			do k = 1, NF

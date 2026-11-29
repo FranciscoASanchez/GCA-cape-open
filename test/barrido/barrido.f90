@@ -1,0 +1,240 @@
+!===============================================================================
+!  barrido: robustness sweep of flash_tp_multi with automatic checks of the result.
+!
+!  For a system in the input format of GC3 (GCTHREE.DAT), takes up to 3 distinct feeds of its
+!  points and runs the flash on a grid of T and P around the conditions of the input
+!  (T from Tmin - 20 K to Tmax + 20 K, or +-40 K if all equal; P log-spaced from Pmin/3 to
+!  3 Pmax). Each result is checked independently of the internals of the flash:
+!    info    exit code MF_OK
+!    mass    mass balance, max_i |sum_j beta_j y_ij - z_i| < 1e-10, and beta_j >= 0
+!    fug     equal fugacities: |ln y_ij + ln phi_ij - ln f_i| < max(1e-6, 1e-8/z_i) in every fluid
+!            phase (the convergence of the split: sum of squares of z_i (mu_ij - mu_iM) < 1e-16; ln phi
+!            recalculated with lnphi_TP, root of lowest G) for y_ij > 1e-12, and
+!            |ln phi_ss - ln f_i| < 1e-6 for the pure solids
+!    stab    stability of the result without stability_test: tpd(w) = sum_i w_i (ln w_i +
+!            ln phi_i(w) - ln f_i) >= -1e-7 for the pure components (present in the feed; the
+!            absent ones keep their trace amount in every w), the feed and
+!            nrand random compositions (fixed seed), and no pure solid (not present) with
+!            ln phi_s < ln f - 1e-7
+!    gibbs   G of the result (relative to the feed) <= 1e-10
+!
+!  Usage: barrido GCTHREE.DAT [nT nP nrand]   (defaults 12 12 100)
+!  Output: one summary line on the screen; failures in barrido_fallas.txt.
+!===============================================================================
+program barrido
+
+	use thermo_models,    only: pr, NCM, thermo_model, thermo_work, thermo_work_reset, atm2bar
+	use gca_tools,        only: gca_load_legacy
+	use fugacity,         only: lnphi_TP
+	use multiphase_types, only: NFLM, KIND_SOLID, solid_data, phase_set, multiflash_options, MF_OK
+	use multiflash,       only: flash_tp_multi
+	use pure_solids,      only: pure_solid_lnphi
+	implicit none
+
+	integer, parameter :: NFEEDM = 3, NPTM = 1000
+	type(thermo_model) :: model
+	type(solid_data)   :: sol
+	type(phase_set)    :: ps
+	type(multiflash_options) :: op
+	character(256) :: arg
+	logical  :: has_solid, can(NCM), fail_info, fail_mass, fail_fug, fail_stab, fail_gibbs, new_feed
+	integer  :: fug_i, fug_k                  ! component and phase of the largest fugacity error
+	real(pr) :: fug_y                         ! its mole fraction
+	real(pr) :: w_tpd(NCM)                    ! composition of the most negative tpd
+	integer  :: u, ulog, uf, ios, imodel, NC, info, solid_flag, NSC, ids(NCM), i, j, k, m, it, ip, ncyc
+	integer  :: nT, nP, nrand, nfeed, npts, nflash, nfail(5), nphases(0:8), seed_size
+	integer, allocatable :: seed(:)
+	real(pr) :: aux(NCM), zin(NCM,NPTM), Tin(NPTM), Pin(NPTM), feeds(NCM,NFEEDM), z(NCM)
+	real(pr) :: Tmin, Tmax, Pmin, Pmax, T, Patm, P, err_mass, err_fug, tpd_min, G, t0, t1, worst(5)
+	real(pr) :: lnphi_s(NCM)
+
+	call get_command_argument (1, arg)
+	nT = 12; nP = 12; nrand = 100
+	if (command_argument_count() >= 4) then
+	  call get_command_argument (2, arg); read (arg, *) nT
+	  call get_command_argument (3, arg); read (arg, *) nP
+	  call get_command_argument (4, arg); read (arg, *) nrand
+	  call get_command_argument (1, arg)
+	endif
+	open (newunit = u, file = trim(arg), status = 'old')
+	open (newunit = ulog, status = 'scratch')
+	read (u, *) imodel, NC, solid_flag
+	call gca_load_legacy (model, NC, u, ulog, info)
+	sol%can_form = .false.; sol%Tfus = 1; sol%Ptr = 0; sol%dHfus = 0; sol%dvfus = 0; sol%ACp = 0; sol%BCp = 0
+	has_solid = solid_flag > 0
+	if (has_solid) then
+	  read (u, *) NSC
+	  read (u, *) ids(:NSC)
+	  read (u, *) aux(:NSC); sol%Tfus(ids(:NSC)) = aux(:NSC)
+	  read (u, *) aux(:NSC); sol%Ptr(ids(:NSC)) = aux(:NSC)*atm2bar
+	  read (u, *) aux(:NSC); sol%dHfus(ids(:NSC)) = aux(:NSC)
+	  read (u, *) aux(:NSC); sol%dvfus(ids(:NSC)) = aux(:NSC)/1000
+	  read (u, *) aux(:NSC); sol%ACp(ids(:NSC)) = aux(:NSC)
+	  read (u, *) aux(:NSC); sol%BCp(ids(:NSC)) = aux(:NSC)
+	  sol%can_form(ids(:NSC)) = .true.
+	endif
+!	Points of the input: ranges of T and P, distinct feeds
+	npts = 0
+	do
+	  read (u, *, iostat = ios) aux(:NC), T, Patm
+	  if (ios /= 0) exit
+	  if (sum(aux(:NC)) < 1E-10_pr) exit
+	  if (T <= 0 .or. npts >= NPTM) cycle
+	  npts = npts + 1
+	  zin(:NC,npts) = aux(:NC)/sum(aux(:NC)); Tin(npts) = T; Pin(npts) = Patm
+	enddo
+	close (u)
+	Tmin = minval(Tin(:npts)) - 20; Tmax = maxval(Tin(:npts)) + 20
+	if (Tmax - Tmin < 41) then
+	  Tmin = Tin(1) - 40; Tmax = Tin(1) + 40
+	endif
+	Tmin = max(Tmin, 150.0_pr)
+	Pmin = minval(Pin(:npts))/3; Pmax = maxval(Pin(:npts))*3
+	nfeed = 0
+	do ip = 1, npts
+	  new_feed = .true.
+	  do k = 1, nfeed
+	    if (maxval(abs(zin(:NC,ip) - feeds(:NC,k))) < 1E-6_pr) new_feed = .false.
+	  enddo
+	  if (new_feed .and. nfeed < NFEEDM) then
+	    nfeed = nfeed + 1
+	    feeds(:NC,nfeed) = zin(:NC,ip)
+	  endif
+	enddo
+	call random_seed (size = seed_size)
+	allocate (seed(seed_size)); seed = 12345
+	call random_seed (put = seed)
+	open (newunit = uf, file = 'barrido_fallas.txt', status = 'replace')
+	write (uf, '("# failures: feed, T [K], P [atm], info, phases, mass error, fugacity error, min tpd, G, flags", &
+	  & " (info mass fug stab gibbs); component, phase and mole fraction of the largest fugacity error; betas")')
+	nflash = 0; nfail = 0; nphases = 0; worst = 0
+	call cpu_time (t0)
+	do k = 1, nfeed
+	  do it = 1, nT
+	    T = Tmin + (Tmax - Tmin)*(it - 1)/max(nT - 1, 1)
+	    do ip = 1, nP
+	      Patm = Pmin*(Pmax/Pmin)**(real(ip - 1, pr)/max(nP - 1, 1))
+	      P = Patm*atm2bar
+	      z(:NC) = feeds(:NC,k)
+	      if (has_solid) then
+	        call flash_tp_multi (model, NC, T, P, z(:NC), ps, info, op, sol, nCycles = ncyc)
+	      else
+	        call flash_tp_multi (model, NC, T, P, z(:NC), ps, info, op, nCycles = ncyc)
+	      endif
+	      nflash = nflash + 1
+	      nphases(min(ps%NF, 8)) = nphases(min(ps%NF, 8)) + 1
+	      call check ()
+	      if (fail_info .or. fail_mass .or. fail_fug .or. fail_stab .or. fail_gibbs) then
+	        write (uf, '(I2, F9.2, ES12.4, I3, I3, 4ES11.3, 1X, 5L1, I4, I3, ES11.3, "  beta ", 8ES11.3)') k, T, Patm, info, ps%NF, &
+	          err_mass, err_fug, tpd_min, G, fail_info, fail_mass, fail_fug, fail_stab, fail_gibbs, fug_i, fug_k, fug_y, ps%beta(:ps%NF)
+	        write (uf, '("   feed ", *(ES15.7))') feeds(:NC,k)
+	        if (fail_stab) write (uf, '("   w(tpd min) ", *(ES15.7))') w_tpd(:NC)
+	      endif
+	    enddo
+	  enddo
+	enddo
+	call cpu_time (t1)
+	write (*, '("flashes ", I5, "  phases 1/2/3/4+: ", 4I5, "  | failures: info ", I4, "  mass ", I4, "  fug ", I4, "  stab ", I4, &
+	  & "  gibbs ", I4, "  | worst: mass ", ES8.1, "  fug ", ES8.1, "  tpd ", ES9.2, "  | ", F6.2, " ms/flash")') &
+	  nflash, nphases(1), nphases(2), nphases(3), sum(nphases(4:)), nfail, worst(2), worst(3), -worst(4), 1000*(t1 - t0)/nflash
+
+contains
+
+	subroutine check ()
+		type(thermo_work) :: ws
+		integer  :: kk, ii, nf_fluid, lab(2), IC, ns
+		real(pr) :: zn(NCM), bal(NCM), lnphi(NCM), Zr(2), w(NCM), lnf(NCM), tpd, r(NCM)
+!		Feed as normalized by the flash
+		zn(:NC) = z(:NC) + 1E-20_pr; zn(:NC) = zn(:NC)/sum(zn(:NC))
+		fail_info = info /= MF_OK
+!		Mass balance
+		bal = 0
+		do kk = 1, ps%NF
+		  bal(:NC) = bal(:NC) + ps%beta(kk)*ps%y(:NC,kk)
+		enddo
+		err_mass = maxval(abs(bal(:NC) - zn(:NC)))
+		fail_mass = err_mass > 1E-10_pr .or. any(ps%beta(:ps%NF) < 0)
+!		Equal fugacities, with ln phi recalculated; ln f from the last fluid phase as reference
+		lnf(:NC) = ps%lnf(:NC)
+		err_fug = 0; fug_i = 0; fug_k = 0; fug_y = 0
+		G = -sum(zn(:NC)*(log(zn(:NC))))
+		call feed_lnphi (zn, lnphi)
+		G = G - sum(zn(:NC)*lnphi(:NC))
+		do kk = 1, ps%NF
+		  if (ps%kind(kk) == KIND_SOLID) then
+		    ii = ps%solid_of(kk)
+		    err_fug = max(err_fug, abs(ps%lnphi(ii,kk) - lnf(ii)))
+		    G = G + ps%beta(kk)*ps%lnphi(ii,kk)
+		    cycle
+		  endif
+		  call thermo_work_reset (ws)
+		  Zr = 0
+		  call lnphi_TP (model, NC, T, P, ps%y(:NC,kk), 0, 0, Zr, lab, IC, lnphi(:NC), work = ws)
+		  do ii = 1, NC
+		    if (ps%y(ii,kk) > 1E-12_pr) then
+!		      Tolerance as the convergence of the split (sum of squares of z_i (mu_ij - mu_iM) below
+!		      1e-16): |Delta mu_i| up to 1e-8/z_i
+		      if (abs(log(ps%y(ii,kk)) + lnphi(ii) - lnf(ii))/max(1.0_pr, 1E-2_pr/zn(ii)) > err_fug) then
+		        err_fug = abs(log(ps%y(ii,kk)) + lnphi(ii) - lnf(ii))/max(1.0_pr, 1E-2_pr/zn(ii))
+		        fug_i = ii; fug_k = kk; fug_y = ps%y(ii,kk)
+		      endif
+		      G = G + ps%beta(kk)*ps%y(ii,kk)*(log(ps%y(ii,kk)) + lnphi(ii))
+		    endif
+		  enddo
+		enddo
+		fail_fug = err_fug > 1E-6_pr
+		fail_gibbs = G > 1E-10_pr
+!		Stability of the result: tpd at the pure components, the feed and random compositions
+		tpd_min = huge(1.0_pr)
+		do ii = 1, NC + 1 + nrand
+		  if (ii <= NC) then
+		    w(:NC) = 1E-12_pr; w(ii) = 1
+		  elseif (ii == NC + 1) then
+		    w(:NC) = zn(:NC)
+		  else
+		    call random_number (r(:NC))
+		    w(:NC) = -log(max(r(:NC), 1E-300_pr))**3          ! spread towards the corners
+		  endif
+		  where (z(:NC) <= 0) w(:NC) = 0                      ! absent components stay as traces
+		  if (sum(w(:NC)) <= 0) cycle
+		  w(:NC) = w(:NC)/sum(w(:NC))
+		  where (z(:NC) <= 0) w(:NC) = zn(:NC)
+		  w(:NC) = w(:NC)/sum(w(:NC))
+		  call thermo_work_reset (ws)
+		  Zr = 0
+		  call lnphi_TP (model, NC, T, P, w(:NC), 0, 0, Zr, lab, IC, lnphi(:NC), work = ws)
+		  tpd = sum(w(:NC)*(log(w(:NC)) + lnphi(:NC) - lnf(:NC)))
+		  if (tpd < tpd_min) w_tpd(:NC) = w(:NC)
+		  tpd_min = min(tpd_min, tpd)
+		enddo
+		fail_stab = tpd_min < -1E-7_pr
+		if (has_solid) then
+		  call pure_solid_lnphi (model, NC, T, P, sol, lnphi_s(:NC), can(:NC), gc3_constants = .false.)
+		  do ii = 1, NC
+		    if (any(ps%solid_of(:ps%NF) == ii)) cycle      ! present: checked with the fugacities
+		    if (can(ii) .and. lnphi_s(ii) < lnf(ii) - 1E-7_pr) then
+		      fail_stab = .true.
+		      tpd_min = min(tpd_min, lnphi_s(ii) - lnf(ii))
+		    endif
+		  enddo
+		endif
+		if (fail_info) nfail(1) = nfail(1) + 1
+		if (fail_mass) nfail(2) = nfail(2) + 1
+		if (fail_fug) nfail(3) = nfail(3) + 1
+		if (fail_stab) nfail(4) = nfail(4) + 1
+		if (fail_gibbs) nfail(5) = nfail(5) + 1
+		worst(2) = max(worst(2), err_mass); worst(3) = max(worst(3), err_fug); worst(4) = max(worst(4), -tpd_min)
+	endsubroutine check
+
+	subroutine feed_lnphi (zz, lp)
+		real(pr), intent(in)  :: zz(NCM)
+		real(pr), intent(out) :: lp(NCM)
+		type(thermo_work) :: ws2
+		integer  :: lab(2), IC
+		real(pr) :: Zr(2)
+		call thermo_work_reset (ws2)
+		Zr = 0
+		call lnphi_TP (model, NC, T, P, zz(:NC), 0, 0, Zr, lab, IC, lp(:NC), work = ws2)
+	endsubroutine feed_lnphi
+
+endprogram barrido

@@ -60,6 +60,10 @@ module multiphase_types
 	  integer  :: status(NCM+2)                 ! 0 abandoned; 1-2 active; >= 3 abandoned
 	  real(pr) :: U_old(NCM+2)                  ! ratio U of the previous substitution step
 	  logical  :: try_pure(NCM)                 ! pure-component trial phase enabled (NOTRY of GC3)
+	  logical  :: multistart = .false.          ! minimize tm also from every pure trial phase and the ideal vapour
+	                                            ! if the minimization from the best one is trivial (not in GC3)
+	  logical  :: reinit_pure = .false.         ! reinitialize the pure trial phases also in multiphase states
+	                                            ! (GC3 does it only with one phase)
 	end type trial_state
 
 !	Options of the multiphase flash
@@ -76,6 +80,9 @@ module multiphase_types
 	  real(pr) :: glim = 1E-16_pr               ! split converged: sum of squares of the gradient (GLIM of GC3)
 	  integer  :: newton_iter = 10              ! Newton iterations of the second-order split (NMAX of MURML)
 	  logical  :: gc3_constants = .false.       ! gas constants of GC3 in the fusion terms (pure_solids)
+	  logical  :: reinit_pure_trials = .true.   ! pure trial phases from the current equilibrium in every
+	                                            ! stability test (GC3: only with one phase; they missed
+	                                            ! e.g. a liquid rich in a heavy compound next to its solid)
 	end type multiflash_options
 
 endmodule multiphase_types

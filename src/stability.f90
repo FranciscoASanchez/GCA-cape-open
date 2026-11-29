@@ -128,7 +128,12 @@ contains
 		  ts%status(nt-1) = 1
 		endif
 		ts%status(nt) = 1
-		if (.not. multiphase) call pure_trials_init (model, NC, T, P, d, ts, jpur, P_factor)
+		if (multiphase .and. ts%reinit_pure) then
+		  do k = 1, NC
+		    if (ts%try_pure(k)) ts%status(k) = 1
+		  enddo
+		endif
+		if (.not. multiphase .or. ts%reinit_pure) call pure_trials_init (model, NC, T, P, d, ts, jpur, P_factor)
 !		Ideal vapour trial phase: ln W_i = d_i (phi = 1)
 		do i = 1, NC
 		  if (.not. ts%try_pure(i)) ts%status(i) = 0
@@ -545,8 +550,8 @@ contains
 		real(pr), intent(in), optional    :: lnphi_s(NC)
 		real(pr), intent(out), optional   :: tm_minimized
 
-		integer  :: i, info
-		real(pr) :: tpd_screen, Wmin(NCM), lnW(NCM), tm, dmin
+		integer  :: i, k, info
+		real(pr) :: tpd_screen, Wmin(NCM), lnW(NCM), tm, dmin, wk(NCM)
 
 		unstable = .true.; kind_new = 1; solid_new = 0
 		if (present(tm_minimized)) tm_minimized = 0
@@ -566,6 +571,28 @@ contains
 		  tm_found = tm
 		  w(:NC) = Wmin(:NC)/sum(Wmin(:NC))
 		  return
+		endif
+!		2b. Multiple starts (ts%multistart): the screening abandons the trial phases that approach
+!		an existing phase, so a minimum close to it (not near-critical enough for the eigenvector
+!		search) can be missed; tm is minimized also from the estimates of the pure-component trial
+!		phases and from the ideal vapour (ln W = d)
+		if (ts%multistart) then
+		  do k = 1, NC + 1
+		    if (k <= NC) then
+		      if (.not. ts%try_pure(k)) cycle
+		      wk(:NC) = exp(max(ts%lnW(k,:NC) - maxval(ts%lnW(k,:NC)), -700.0_pr))
+		    else
+		      wk(:NC) = exp(max(d(:NC) - maxval(d(:NC)), -700.0_pr))
+		    endif
+		    wk(:NC) = wk(:NC)/sum(wk(:NC))
+		    call tpd_minimize (model, NC, T, P, d, wk, tm, Wmin, info)
+		    if (tm < -tol_tpd .and. .not. trivial(Wmin(:NC)/sum(Wmin(:NC)))) then
+		      tm_found = tm
+		      if (present(tm_minimized)) tm_minimized = tm
+		      w(:NC) = Wmin(:NC)/sum(Wmin(:NC))
+		      return
+		    endif
+		  enddo
 		endif
 !		3. Pure solids with a fugacity below the current one
 		if (present(can_solid) .and. present(lnphi_s)) then

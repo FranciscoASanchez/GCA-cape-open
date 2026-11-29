@@ -232,6 +232,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 !	Internal variables
 	integer                      :: i, in, j, k, NC1, NG, NST
 	real(pr)                     :: dFV, dFVdV, dFV3, DFDNI, dHEL, dPdni, dPdT, dPdV, F, ntot, rho, RT, RG_ratio, V2, V3, V4, Vgc
+	real(pr)                     :: s_trace   ! site amount below which a site is a trace (relative to the total)
 	real(pr), dimension(NC)      :: dPdn, dFdn, MS, DFDNT
 	real(pr), dimension(NC,NC)   :: dFdnn
 
@@ -445,7 +446,7 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	  HEL12K = HEL12K/HEL4K
 	  HEL13K = HEL13K/HEL4K
  	  HEL14K = HEL14K/HEL4K
-	  IF (NYT(K) >= macheps) then
+	  IF (NYT(K) >= macheps*Ntot) then                 ! relative: the result must not depend on the scale of n
 
 	    dFVatt = dFVatt + NyT(K)*gca%Q(K)*(HEL2K + HEL5K - HEL2K*HEL6K) ! mean + variance
 	    dFV2att = dFV2att - (zz/2)*NYT(K)*gca%Q(K)*((2*HEL2K*HEL6K**2 - HEL2K*(HEL12K + 2*HEL6K) - 2*HEL5K*HEL6K) + HEL11K + 2*HEL5K)/V2
@@ -533,13 +534,14 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 !	  Vector -dg/dv provisionally stored in dXs_dV:
 	  dXs_dV(:NST) = -sm(:NST)*matmul( gca%Delta(:NST,:NST), sm_Xs(:NST) )/V2
 	  call solve_H (analytic, NST, H(:NST,:NST), Hinv(:NST,:NST), pivot_vector, dXs_dV(:NST))
-!	  Trace sites (s <= 2 eps): they are deactivated in the Hessian (identity row) and keep
+!	  Trace sites (s <= 2 eps sum(s)): they are deactivated in the Hessian (identity row) and keep
 !	  their own X at infinite dilution, X_k = 1/(1 + u_k), u_k = sum_l s_l X_l Delta_lk/V over
 !	  the active sites. The solve does not give their derivatives, which are taken from that
 !	  expression, dX_k = -X_k^2 du_k (the active sites do not see the trace ones).
+	  s_trace = 2*macheps*sum(sm(:NST))
 	  do k = 1, NST
-	    if (sm(k) <= 2*macheps) dXs_dV(k) = -Xs(k)**2*( sum(gca%Delta(:NST,k)*sm(:NST)*dXs_dV(:NST), &
-	                                         mask = sm(:NST) > 2*macheps) - (1/Xs(k) - 1) )/Vgc
+	    if (sm(k) <= s_trace) dXs_dV(k) = -Xs(k)**2*( sum(gca%Delta(:NST,k)*sm(:NST)*dXs_dV(:NST), &
+	                                       mask = sm(:NST) > s_trace) - (1/Xs(k) - 1) )/Vgc
 	  enddo
 	  if (present(work)) call assoc_store (work%assoc, NST, NC, T, Vgc, n, Xs(:NST), dXs_dV(:NST))
 
@@ -826,9 +828,10 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 !  	    Calculation of the number of associating site moles derivatives of the non-bonded fraction. This is required for the
 !  	    calculation of d2[ln(phi_k)]/[dni dnj], and for d[ln(phi_k)]/dT and dP
 	    if (iDer > 0) then                               ! dXs/ds only for derivatives with respect to n
+	    s_trace = 2*macheps*sum(sm(:NST))
 	    do i = 1, NST
 	
-	      if (sm(i) >= macheps) dXs_ds(i,:NST) = -sm(i)*Xs(:NST)*gca%Delta(i,:NST)/Vgc
+	      if (sm(i) >= s_trace/2) dXs_ds(i,:NST) = -sm(i)*Xs(:NST)*gca%Delta(i,:NST)/Vgc
 	      dXs_ds(i,i) = dXs_ds(i,i) + (1_pr/Xs(i) - 1 - dot_product( sm_Xs(:NST), gca%Delta(i,:NST) )/Vgc)
 
 	    enddo
@@ -841,10 +844,10 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	    enddo
 !	    Trace sites: row k from X_k = 1/(1 + u_k) (see dXs_dV above)
 	    do k = 1, NST
-	      if (sm(k) <= 2*macheps) then
+	      if (sm(k) <= s_trace) then
 	        do j = 1, NST
 	          dXs_ds(k,j) = -Xs(k)**2*( gca%Delta(j,k)*Xs(j) &
-	                        + sum(gca%Delta(:NST,k)*sm(:NST)*dXs_ds(:NST,j), mask = sm(:NST) > 2*macheps) )/Vgc
+	                        + sum(gca%Delta(:NST,k)*sm(:NST)*dXs_ds(:NST,j), mask = sm(:NST) > s_trace) )/Vgc
 	        enddo
 	      endif
 	    enddo
@@ -2605,6 +2608,8 @@ subroutine Qfunction (NTS, X, sm, rho, Delta, Q, g, H)
 	implicit integer (i-n)
 	real(8), parameter :: macheps = epsilon(1.D0)
 	dimension X(NTS), sm(NTS), Delta(NTS,NTS), g(NTS), H(NTS,NTS)
+!	Trace sites relative to the total amount of sites (the result must not depend on the scale of n)
+	s_trace = 2*macheps*sum(sm(:NTS))
 !
 !	Initialization
 	Q1 = 0
@@ -2614,11 +2619,11 @@ subroutine Qfunction (NTS, X, sm, rho, Delta, Q, g, H)
 !
 !	Calculation of Q1, gradient and Hessian:
 	do k = 1,NTS
-	  if (sm(k) > 2*macheps) then
+	  if (sm(k) > s_trace) then
 
 	    do l = 1,NTS
 
-	      if (Delta(l,k) > 0 .AND. sm(l) > 2*macheps) then
+	      if (Delta(l,k) > 0 .AND. sm(l) > s_trace) then
 	        H(l,k) = -sm(k)*sm(l)*Delta(l,k)*rho
 !	        Note: g(k) is NOT yet the gradient_k. Fran 18/02/2010.
 	        g(k) = g(k) - H(l,k)*X(l)

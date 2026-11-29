@@ -19,3 +19,4 @@ __pycache__/
 # Editor backups
 *.kate-swp
 *~
+test/barrido/build/

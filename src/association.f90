@@ -143,9 +143,9 @@ endsubroutine Xs_analytic
 !	Hessian of Michelsen's Q function with respect to X at the solution (the same one
 !	built by Qfunction, with the same operations, but without calculating Q, the gradient
 !	or logarithms, and without modifying X):
-!	   H(l,k) = -s_k s_l Delta_lk rho                     (Delta_lk > 0, s > 2 eps)
+!	   H(l,k) = -s_k s_l Delta_lk rho                     (Delta_lk > 0, s > 2 eps sum(s))
 !	   H(k,k) = H(k,k) - (s_k + sum_l s_k s_l Delta_lk X_l rho)/X_k
-!	Trace sites (s <= 2 eps): row and column of the identity matrix.
+!	Trace sites (s <= 2 eps sum(s)): row and column of the identity matrix.
 !
 subroutine assoc_hessian (NST, X, sm, rho, Delta, H)
 
@@ -155,14 +155,15 @@ subroutine assoc_hessian (NST, X, sm, rho, Delta, H)
 
 	real(pr), parameter :: macheps = epsilon(1.0_pr)
 	integer  :: k, l
-	real(pr) :: gk
+	real(pr) :: gk, s_trace
 
+	s_trace = 2*macheps*sum(sm(:NST))                ! relative to the total amount of sites
 	H = 0
 	do k = 1, NST
-	  if (sm(k) > 2*macheps) then
+	  if (sm(k) > s_trace) then
 	    gk = 0
 	    do l = 1, NST
-	      if (Delta(l,k) > 0 .and. sm(l) > 2*macheps) then
+	      if (Delta(l,k) > 0 .and. sm(l) > s_trace) then
 	        H(l,k) = -sm(k)*sm(l)*Delta(l,k)*rho
 	        gk = gk - H(l,k)*X(l)
 	      endif
