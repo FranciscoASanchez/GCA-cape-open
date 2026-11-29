@@ -1,0 +1,8 @@
+# Exceptions to the strict comparison of apps/gc3 against referencia/ (compara_gc3.py --strict).
+# One line per exception: input name, point number (or * for the whole input), reason.
+# See docs/diseno_flash_multifasico.md, sec. 10, and CLAUDE.md (finding 18).
+CO2_H2O_cannabinoides_solido  *  d_c of GC3 refitted with an absolute tolerance (finding 18)
+CO2_acidos_grasos_solidos  *  d_c of GC3 refitted with an absolute tolerance (finding 18)
+H2O_1_DeNaph_decilnaftaleno  1  GC3 prints two identical phases (one with beta = 1e-16)
+H2O_1_DeNaph_decilnaftaleno  101  GC3 prints two identical phases (one with beta = 4e-9)
+Esterificacion_CO2_EtOOH_MEG_EgAc_EgAc2_H2O_parametros_nuevos  16  second liquid with beta = 1.1e-6: tm between -1e-5 and -1e-6, stable for GC3 (threshold -1e-5)

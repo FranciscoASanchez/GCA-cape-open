@@ -264,6 +264,16 @@ Protección final: memoria de las composiciones de prueba (y sólidos) cuya fase
 
 Pendiente: un criterio de aceptación que tenga en cuenta la precisión de impresión de `datter.dat` (para incluir `flash`, `split`, `stab` y `newton` en `make pruebas`); `apps/gc3` con el formato completo de GC3 (paso 5).
 
+## 10b. Paso 5 (hecho, 2026-11-29): `apps/gc3` y la regresión
+
+**`apps/gc3`** (`gc3.exe`; `make gc3` desde la raíz): lee `GCTHREE.DAT` como GC3 (modelo 1, GCA; bloque de sólidos; puntos z, T, P) y escribe `datter.dat` con los formatos de línea de GC3 1.5.3.1 (Z con Peneloux, P, T, β, H, x, número de punto, ln φ), en bloques de 6 líneas por punto; los sólidos agrupados en una línea. Etiquetas: −1 vapor, +1 líquido, 0 fluido (isoterma supercrítica), **2 sólido** (GC3: el tipo de la raíz de menor G, y 0 para el sólido). `GCTHREE.SAL`: eco de la entrada (parámetros de la GCA, sólidos) y, por punto, alimentación, resultado (fases, `info`, pruebas de estabilidad) y tabla de fases; resumen final con los códigos de salida. Opción `-gc3`: constantes de GC3 (fusión, Peneloux, conversión de Passut-Danner) para reproducirlo; por defecto, las precisas (H difiere ~20–50 J/mol de GC3 por el factor de BTU/lb: 2.326 exacto contra 2.3238).
+
+**Entalpía** (nuevo): `src/ideal_gas.f90` (Passut-Danner, separado del modelo residual, con los coeficientes `CpCoef` de la entrada) y `src/enthalpy.f90` (`fluid_enthalpy`: H = Σ yᵢ Hᵢᵍⁱ − RT² Σ yᵢ ∂ln φᵢ/∂T; `solid_enthalpy`: H del líquido puro menos ΔH_fus y los términos de ΔCp, como GC3, sin el término de Δv). Sin coeficientes de Cp en la entrada no se calculan entalpías (H = 0; GC3 dejaba en el sólido solo los términos de fusión).
+
+**Regresión** (`make -C test/gc3 nuevo`, en `make pruebas`): `apps/gc3 -gc3` en las 32 entradas contra `referencia/` con `compara_gc3.py --strict`: cada valor impreso igual al de GC3 a una unidad de su último dígito, con pisos por la convergencia de GC3 (x ≤ 1e-6: el reparto converge a `GLIM` = 1e-16 sobre la suma de cuadrados de zᵢ(μᵢⱼ − μᵢ,M), ~1e-8 en general y ~1e-7 en fases chicas o casi críticas; H ≤ máx(1e-3, 1e-6·|H|), coherente; ln φ ≤ 1e-8 absoluto), mismo número de fases, salvo `test/gc3/excepciones.txt` (las dos entradas del hallazgo 18 y los 3 puntos explicados en §10). **Las 32 pasan.** `make -C test/gc3 ciclo` (en `make pruebas`): las 6 entradas de `entradas_ciclo/` terminan con todos los puntos estables. `flash_gc3.f90` (paso 4) se eliminó: lo reemplaza `apps/gc3`.
+
+No reproducido de GC3: `Compres.dat` y la salida por pantalla.
+
 ## 11. Memoria y extrapolación por sensibilidad (diseño, 2026-11-29)
 
 Requisito del autor (CLAUDE.md). Diseño para el flash multifásico (y después `flash_beta`):

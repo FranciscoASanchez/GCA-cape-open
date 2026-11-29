@@ -74,15 +74,17 @@ build/newton_vs_murml.$(X): newton_vs_murml.f90 $(NUEVOS_STAB)
 	mkdir -p build/nuevo
 	$(FC) $(OPT0) $(CHECKB) $(DIAG) $(call modules,build/nuevo) $(call objdir,build/nuevo) $(call exe,build/newton_vs_murml.$(X)) $(NUEVOS_STAB) newton_vs_murml.f90
 
-# flash_tp_multi on the points of each input (flash_gc3.f90 writes datter.dat), against referencia/
-NUEVOS_FLASH = $(NUEVOS_STAB) $(SRC)/multiflash.f90
+# apps/gc3 (new program: flash_tp_multi, ideal gas, enthalpy) on the inputs, against referencia/,
+# with the constants of GC3 (-gc3); strict: printed values within one unit of the last digit,
+# except the points of excepciones.txt
+nuevo:
+	$(MAKE) -C ../../apps/gc3
+	PYTHON=$(PYTHON) EXCEPCIONES=excepciones.txt ./corre_gc3.sh ../../apps/gc3/gc3.$(X) -gc3
 
-flash: build/flash_gc3.$(X)
-	PYTHON=$(PYTHON) ./corre_gc3.sh build/flash_gc3.$(X)
-
-build/flash_gc3.$(X): flash_gc3.f90 $(NUEVOS_FLASH)
-	mkdir -p build/nuevo2
-	$(FC) $(OPT2) $(DIAG) $(call modules,build/nuevo2) $(call objdir,build/nuevo2) $(call exe,build/flash_gc3.$(X)) $(NUEVOS_FLASH) flash_gc3.f90
+# apps/gc3 on the inputs where GC3 enters an infinite loop: every point must end as stable
+ciclo:
+	$(MAKE) -C ../../apps/gc3
+	X=$(X) ./corre_ciclo.sh ../../apps/gc3/gc3.$(X) -gc3
 
 build/split_vs_dsub.$(X): split_vs_dsub.f90 $(NUEVOS_SPLIT)
 	mkdir -p build/nuevo

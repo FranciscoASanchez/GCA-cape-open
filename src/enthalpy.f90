@@ -1,0 +1,85 @@
+!===============================================================================
+!  enthalpy: molar enthalpy of a fluid phase and of a pure solid, model-agnostic.
+!
+!  Fluid phase: H = sum_i y_i Hgi_i(T) + H^R,  H^R = -R T^2 sum_i y_i (dln phi_i/dT)_{P,y}
+!  (Hgi from ideal_gas; dln phi/dT from lnphi_TP).
+!  Pure solid i: H_S = H_L(pure i, T, P) - [dHfus + A_Cp (T - Tfus) + B_Cp/2 (T^2 - Tfus^2)],
+!  as GC3 (without the dv_fus (P - Ptr) term).
+!
+!  Units: T [K], P [bar], H [J/mol].
+!===============================================================================
+module enthalpy
+
+	use thermo_models,    only: pr, NCM, thermo_model, thermo_work, thermo_work_reset
+	use fugacity,         only: lnphi_TP
+	use multiphase_types, only: solid_data
+	implicit none
+
+	private
+	public :: fluid_enthalpy, solid_enthalpy
+
+	real(pr), parameter :: R_J = 8.314462618_pr          ! J/(mol K) (CODATA 2018)
+	real(pr), parameter :: R_J_GC3 = 82.05_pr*0.101325_pr ! R of GC3 (atm cm3/(mol K) -> J/(mol K))
+
+contains
+
+!-------------------------------------------------------------------------------
+!	Molar enthalpy of a fluid phase of composition y(NC) at T, P, with the root of lowest
+!	Gibbs energy (iTyp = 0, as the flash) or the one given by iTyp.
+!	Hgi(NC): ideal-gas molar enthalpies at T. Z (optional, out): compressibility factor.
+	subroutine fluid_enthalpy (model, NC, T, P, y, iTyp, Hgi, H, Z, gc3_constants)
+		type(thermo_model), intent(inout) :: model
+		integer, intent(in)               :: NC, iTyp
+		real(pr), intent(in)              :: T, P, y(NC), Hgi(NC)
+		real(pr), intent(out)             :: H
+		real(pr), intent(out), optional   :: Z
+		logical, intent(in), optional     :: gc3_constants
+
+		type(thermo_work) :: ws
+		integer  :: label(2), IC, k
+		real(pr) :: Zr(2), lnphi(NCM), dlnphi_dT(NCM), R
+
+		R = R_J
+		if (present(gc3_constants)) then
+		  if (gc3_constants) R = R_J_GC3
+		endif
+		call thermo_work_reset (ws)
+		Zr = 0
+		call lnphi_TP (model, NC, T, P, y, iTyp, 0, Zr, label, IC, lnphi(:NC), dlnphi_dT = dlnphi_dT(:NC), work = ws)
+		H = dot_product(y, Hgi) - R*T**2*dot_product(y, dlnphi_dT(:NC))
+		if (present(Z)) then
+		  if (iTyp < 0) then
+		    k = 1
+		  elseif (iTyp > 0) then
+		    k = 2
+		  else
+		    k = max(1, min(2, 1 + (IC + 1)/2))
+		  endif
+		  Z = Zr(k)
+		endif
+	endsubroutine fluid_enthalpy
+
+!-------------------------------------------------------------------------------
+!	Molar enthalpy of pure solid i: that of the pure liquid i minus the enthalpy of fusion
+!	at T (with the DCp terms). Hgi(NC): ideal-gas molar enthalpies at T.
+	subroutine solid_enthalpy (model, NC, T, P, sol, i, Hgi, H, gc3_constants)
+		type(thermo_model), intent(inout) :: model
+		integer, intent(in)               :: NC, i
+		real(pr), intent(in)              :: T, P, Hgi(NC)
+		type(solid_data), intent(in)      :: sol
+		real(pr), intent(out)             :: H
+		logical, intent(in), optional     :: gc3_constants
+
+		real(pr) :: x(NCM), HL, fac
+
+		x(:NC) = 0; x(i) = 1
+		call fluid_enthalpy (model, NC, T, P, x(:NC), +1, Hgi, HL, gc3_constants = gc3_constants)
+!		GC3 converts the fusion terms with R2/R1 = 82.05/8.314 (atm cm3 per J) and prints with 0.101325
+		fac = 1
+		if (present(gc3_constants)) then
+		  if (gc3_constants) fac = 82.05_pr/8.314_pr*0.101325_pr
+		endif
+		H = HL - fac*(sol%dHfus(i) + sol%ACp(i)*(T - sol%Tfus(i)) + sol%BCp(i)/2*(T**2 - sol%Tfus(i)**2))
+	endsubroutine solid_enthalpy
+
+endmodule enthalpy
