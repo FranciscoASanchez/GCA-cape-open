@@ -13,12 +13,28 @@
 !===============================================================================
 module fugacity
 
-	use thermo_models, only: pr, thermo_model, thermo_work, thermo_work_reset, thermo_Ar
+	use thermo_models, only: pr, NCM, thermo_model, thermo_work, thermo_work_reset, thermo_Ar
 	use volume_solver, only: Z_TP, R_gas
 	implicit none
 
 	private
-	public :: lnphi_TP, lnphi_root
+	public :: lnphi_TP, lnphi_root, volume_memory, Z_extrapolate
+
+!	Memory of the volume of a phase, for the estimate of its root at a new (T, P, x): the last
+!	state and the derivatives of the molar volume, which come at no extra cost from the
+!	derivatives of ln phi:
+!	   (dV/dn_i)_T,P = -(dP/dn_i)/(dP/dV),  (dV/dT)_P,n = -(dP/dT)/(dP/dV),  (dV/dP)_T,n = 1/(dP/dV)
+!	One per phase followed by the caller (e.g. one per phase of a flash, kept between calls).
+	type volume_memory
+	  logical  :: ok = .false.              ! a state is stored
+	  logical  :: has_n = .false.           ! partial molar volumes available
+	  logical  :: has_T = .false.           ! dV/dT available
+	  integer  :: root = 0                  ! -1 vapour-like root, +1 liquid-like root
+	  real(pr) :: T = 0, P = 0, V = 0       ! [K], [bar], molar volume [L/mol]
+	  real(pr) :: x(NCM) = 0                ! mole fractions
+	  real(pr) :: Vn(NCM) = 0               ! partial molar volumes (dV/dn_i)_T,P [L/mol]
+	  real(pr) :: VT = 0, VP = 0            ! (dV/dT)_P,x [L/(mol K)], (dV/dP)_T,x [L/(mol bar)]
+	end type volume_memory
 
 contains
 
@@ -36,7 +52,7 @@ contains
 !	used. In both cases, the call with derivatives at the converged V reuses the V stage
 !	of the solver.
 !
-subroutine lnphi_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, lnphi, dlnphi_dT, dlnphi_dP, dlnphi_dn, work)
+subroutine lnphi_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, lnphi, dlnphi_dT, dlnphi_dP, dlnphi_dn, work, vm)
 
 	type(thermo_model), intent(inout) :: model
 	integer, intent(in)               :: NC, iTyp, iGues
@@ -46,21 +62,32 @@ subroutine lnphi_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, lnphi, dlnph
 	real(pr), intent(out)             :: lnphi(NC)
 	real(pr), intent(out), optional   :: dlnphi_dT(NC), dlnphi_dP(NC), dlnphi_dn(NC,NC)
 	type(thermo_work), intent(inout), optional :: work
+	type(volume_memory), intent(inout), optional :: vm   ! estimate (with iGues > 0) and memory
 
 	type(thermo_work) :: wsl
-	real(pr) :: Vr(2)
+	real(pr) :: Vr(2), Zx
+	integer  :: iG
 	real(pr) :: x(NC)                       ! mole fractions: everything returned is intensive
 
 !	The model is evaluated with the normalized composition: callers may pass "mole numbers" of
 !	any scale (e.g. the trial phases of the stability analysis, with W down to 1e-300 when the
 !	minimization of tm goes towards W = 0), and the model with such amounts overflows
 	x = n/sum(n)
+!	Estimate extrapolated from the memory of the phase (replaces the Z given by the caller)
+	iG = iGues
+	if (present(vm) .and. iGues > 0 .and. iTyp /= 0) then
+	  Zx = Z_extrapolate(vm, NC, T, P, x)
+	  if (Zx > 0) then
+	    Z(1 + (iTyp + 1)/2) = Zx
+	    iG = 1
+	  endif
+	endif
 	if (present(work)) then
-	  call Z_TP (model, NC, T, P, x, iTyp, iGues, Z, label, IC, work = work, V = Vr)
+	  call Z_TP (model, NC, T, P, x, iTyp, iG, Z, label, IC, work = work, V = Vr)
 	  call derivadas (work)
 	else
 	  call thermo_work_reset (wsl)
-	  call Z_TP (model, NC, T, P, x, iTyp, iGues, Z, label, IC, work = wsl, V = Vr)
+	  call Z_TP (model, NC, T, P, x, iTyp, iG, Z, label, IC, work = wsl, V = Vr)
 	  call derivadas (wsl)
 	endif
 
@@ -109,10 +136,49 @@ contains
 		    dlnphi_dn(:NC,j) = 1 + ntot*(Arn2(:NC,j)/RT + Pn(:NC)*Pn(j)/(RT*PV))
 		  enddo
 		endif
+!		Memory of the volume: what is available from this evaluation (ArVn needs iDer = 2 or
+!		iTemp = 1, finding 15; ArTV needs iTemp = 1)
+		if (present(vm)) then
+		  PV = -ntot*RT/V**2 - ArV2
+		  vm%ok = .true.
+		  vm%root = -1
+		  if (k == 2) vm%root = 1
+		  vm%T = T; vm%P = P; vm%V = V; vm%x(:NC) = x(:NC)
+		  vm%VP = 1/PV
+		  vm%has_n = iDer == 2 .or. iTemp == 1
+		  if (vm%has_n) vm%Vn(:NC) = -(RT/V - ArVn(:NC))/PV
+		  vm%has_T = iTemp == 1
+		  if (vm%has_T) vm%VT = -(ntot*R_gas/V - ArTV)/PV
+		endif
 
 	endsubroutine derivadas
 
 endsubroutine lnphi_TP
+!-------------------------------------------------------------------------------
+!
+!	Estimate of Z of a phase at (T, P, x) extrapolated from its memory vm (0 if there is none):
+!	   ln V = ln V0 + (T0 VT/V0) ln(T/T0) + (P0 VP/V0) ln(P/P0) + sum_i Vn_i (x_i - x0_i)/V0
+!	in ln T and ln P (exact for the ideal gas: d ln V/d ln P = -1) and linear in x (V is
+!	homogeneous of degree one in n: V(x) = sum_i x_i Vn_i to first order).
+!	x(NC): mole fractions (normalized).
+!
+real(pr) function Z_extrapolate (vm, NC, T, P, x) result (Zx)
+
+	type(volume_memory), intent(in) :: vm
+	integer, intent(in)             :: NC
+	real(pr), intent(in)            :: T, P, x(NC)
+
+	real(pr) :: lnV
+
+	Zx = 0
+	if (.not. vm%ok) return
+	lnV = log(vm%V) + vm%P*vm%VP/vm%V*log(P/vm%P)
+	if (vm%has_T) lnV = lnV + vm%T*vm%VT/vm%V*log(T/vm%T)
+	if (vm%has_n) lnV = lnV + sum(vm%Vn(:NC)*(x(:NC) - vm%x(:NC)))/vm%V
+	if (.not. (abs(lnV - log(vm%V)) < 2)) return   ! too far (or NaN): no estimate
+	Zx = P*exp(lnV)/(R_gas*T)
+
+endfunction Z_extrapolate
 !-------------------------------------------------------------------------------
 !
 !	ln phi of a phase whose root is followed along an iteration (flash, stability).

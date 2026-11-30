@@ -62,10 +62,16 @@ contains
 		lnf_ratio_max = 0
 		do i = 1, NC
 		  if (.not. ts%try_pure(i)) cycle
-		  n(:NC) = 0; n(i) = 1
-		  call thermo_work_reset (ws)
-		  Zr = 0
-		  call lnphi_TP (model, NC, T, P*P_factor, n(:NC), +1, 0, Zr, label, IC, lnphi_pure(:NC), work = ws)
+!		  ln phi of the pure liquids depends only on T and P: calculated once per (T, P)
+		  if (.not. (ts%pure_ok(i) .and. ts%T_pure == T .and. ts%P_pure == P*P_factor)) then
+		    n(:NC) = 0; n(i) = 1
+		    call thermo_work_reset (ws)
+		    Zr = 0
+		    call lnphi_TP (model, NC, T, P*P_factor, n(:NC), +1, 0, Zr, label, IC, ts%lnphi_pure(:NC,i), work = ws)
+		    if (.not. (ts%T_pure == T .and. ts%P_pure == P*P_factor)) ts%pure_ok = .false.
+		    ts%pure_ok(i) = .true.; ts%T_pure = T; ts%P_pure = P*P_factor
+		  endif
+		  lnphi_pure(:NC) = ts%lnphi_pure(:NC,i)
 		  ts%lnW(i,:NC) = d(:NC) - lnphi_pure(:NC)
 		  if (ts%lnW(i,i) >= lnf_ratio_max) then
 		    lnf_ratio_max = ts%lnW(i,i)
@@ -87,17 +93,19 @@ contains
 !	w(NC) (out): composition of the most promising trial phase. tpd_screen (out): tpd of
 !	that phase if negative (instability verified), otherwise 0; -1 for an explicit
 !	pure-phase instability.
-	subroutine trial_phases (model, NC, T, P, z, d, NF, y, Zf, solid_present, ts, w, tpd_screen, P_factor)
+	subroutine trial_phases (model, NC, T, P, z, d, NF, y, Zf, solid_present, ts, w, tpd_screen, P_factor, w_root, w_Z)
 		type(thermo_model), intent(inout) :: model
 		integer, intent(in)               :: NC, NF
 		real(pr), intent(in)              :: T, P, z(NC), d(NC), y(NC,NF), Zf(NF), P_factor
 		logical, intent(in)               :: solid_present
 		type(trial_state), intent(inout)  :: ts
 		real(pr), intent(out)             :: w(NC), tpd_screen
+		integer, intent(out), optional    :: w_root   ! root of w in its last evaluation (0: unknown)
+		real(pr), intent(out), optional   :: w_Z      ! and its Z (see lnphi_root)
 
 		integer, parameter  :: n_steps = 3     ! parallel successive substitution steps (NA)
 		type(thermo_work) :: ws
-		integer  :: i, j, k, kk, nt, jmax, jmin, jclosest, jpur, kmin, iTyp, label(2), IC
+		integer  :: i, j, k, kk, nt, jmax, jmin, jclosest, jpur, kmin, iTyp, label(2), IC, kr, iGues
 		real(pr) :: Wtr(NCM)                    ! "mole numbers" of the trial phase
 		real(pr) :: wt(NCM), lnphi_t(NCM), Zr(2), sumW, ln_sumW, dist, dist_min
 		real(pr) :: dw_closest(NCM)             ! w_trial - composition of the closest phase
@@ -106,6 +114,8 @@ contains
 		logical  :: multiphase
 
 		jpur = 0; jmin = 0; kmin = 1
+		if (present(w_root)) w_root = 0
+		if (present(w_Z)) w_Z = 0
 !		Multiphase state: more than one phase counting the pure solids (NF of PURE)
 		multiphase = NF > 1 .or. solid_present
 		nt = NC + 1
@@ -160,8 +170,14 @@ contains
 		    sumW = sum(Wtr(:NC)); ln_sumW = log(sumW)
 		    wt(:NC) = Wtr(:NC)/sumW
 		    call thermo_work_reset (ws)
-		    Zr = 0
-		    call lnphi_TP (model, NC, T, P, Wtr(:NC), iTyp, 0, Zr, label, IC, lnphi_t(:NC), work = ws)
+!		    Z of the previous step of this trial phase as estimate (same root requested)
+		    kr = 1 + (iTyp + 1)/2
+		    Zr = 0; Zr(kr) = ts%Z(k)
+		    iGues = 0
+		    if (ts%Z(k) > 0) iGues = 1
+		    call lnphi_TP (model, NC, T, P, Wtr(:NC), iTyp, iGues, Zr, label, IC, lnphi_t(:NC), work = ws)
+		    ts%Z(k) = 0
+		    if (IC == 1) ts%Z(k) = Zr(kr)
 !		    Closest current phase
 		    dist_min = NC; jclosest = 1
 		    do j = 1, max(NF, 1)
@@ -197,6 +213,8 @@ contains
 		    kmin = ts%status(k); Umin = U
 		    jmin = jclosest
 		    w(:NC) = wt(:NC)
+		    if (present(w_root)) w_root = iTyp*IC
+		    if (present(w_Z)) w_Z = Zr(kr)
 		  enddo
 		  if (Umin < 0) exit                      ! instability verified
 		enddo
@@ -246,7 +264,7 @@ contains
 !	with a trust-region Newton method. The trial phase uses the root of lowest Gibbs energy.
 !	tm (out): minimum of tm. W(NC) (out): "mole numbers" at the minimum. info: MF_OK or
 !	MF_NO_CONV. nIter (optional, out). tol (optional): on max |g_i| (default 1e-9).
-	subroutine tpd_minimize (model, NC, T, P, d, w_start, tm, W, info, nIter, tol)
+	subroutine tpd_minimize (model, NC, T, P, d, w_start, tm, W, info, nIter, tol, root0, Z0)
 		type(thermo_model), intent(inout) :: model
 		integer, intent(in)               :: NC
 		real(pr), intent(in)              :: T, P, d(NC), w_start(NC)
@@ -254,10 +272,13 @@ contains
 		integer, intent(out)              :: info
 		integer, intent(out), optional    :: nIter
 		real(pr), intent(in), optional    :: tol
+		integer, intent(in), optional     :: root0    ! root of w_start, if known (else 0)
+		real(pr), intent(in), optional    :: Z0       ! and its Z: no full evaluation at the start
 
 		integer, parameter :: maxIt = 100
 		type(thermo_work) :: ws
-		integer  :: it, label(2), IC, pass, nev, root_prev
+		integer  :: it, label(2), IC, pass, root_prev
+		logical  :: verified                    ! last evaluation done with the root of lowest G
 		integer  :: root_t                      ! root followed for the trial phase (see lnphi_root)
 		real(pr) :: Zt                          ! its Z (estimate for the next evaluation)
 		real(pr) :: alpha(NCM), alpha_new(NCM), g(NCM), H(NCM,NCM), step(NCM), tm_new, g_new(NCM), H_new(NCM,NCM)
@@ -267,7 +288,12 @@ contains
 		if (present(tol)) tolg = tol
 		call thermo_work_reset (ws)
 		alpha(:NC) = 2*sqrt(max(w_start(:NC), 0.0_pr))
-		root_t = 0; Zt = 0; nev = 0
+		root_t = 0; Zt = 0
+		if (present(root0) .and. present(Z0)) then
+		  if (root0 /= 0 .and. Z0 > 0) then
+		    root_t = root0; Zt = Z0
+		  endif
+		endif
 		call evaluate (alpha, tm, g, H, S)
 		do pass = 1, 3                          ! repeated if the root of lowest G changed at the end
 		delta = 1
@@ -299,6 +325,7 @@ contains
 		  endif
 		enddo
 !		The followed root must still be the one of lowest Gibbs energy at the minimum
+		if (verified) exit
 		root_prev = root_t
 		root_t = 0
 		call evaluate (alpha, tm, g, H, S)
@@ -315,10 +342,9 @@ contains
 			integer  :: i, j, lab1
 			Wl(:NC) = max(a(:NC)**2/4, 1E-300_pr)
 			sumW = sum(Wl(:NC))
-!			Root of the trial phase followed along the minimization (lnphi_root), verified with a
-!			full evaluation every 5 evaluations and at the end
-			if (mod(nev, 5) == 0) root_t = 0
-			nev = nev + 1
+!			Root of the trial phase followed along the minimization (lnphi_root): full evaluation
+!			at the start and at the minimum (an intermediate metastable root does not matter)
+			verified = root_t == 0
 			call lnphi_root (model, NC, T, P, Wl(:NC), root_t, Zt, lnphi(:NC), lab1, IC, dlnphi_dn = Phi(:NC,:NC), work = ws)
 			S(:NC) = log(Wl(:NC)) + lnphi(:NC) - d(:NC)
 			f = 1 + sum(Wl(:NC)*(S(:NC) - 1))
@@ -563,13 +589,13 @@ contains
 		real(pr), intent(in), optional    :: lnphi_s(NC)
 		real(pr), intent(out), optional   :: tm_minimized
 
-		integer  :: i, k, info
-		real(pr) :: tpd_screen, Wmin(NCM), lnW(NCM), tm, dmin, wk(NCM)
+		integer  :: i, k, info, w_root, kt, root_k
+		real(pr) :: tpd_screen, Wmin(NCM), lnW(NCM), tm, dmin, wk(NCM), w_Z
 
 		unstable = .true.; kind_new = 1; solid_new = 0
 		if (present(tm_minimized)) tm_minimized = 0
 !		1. Screening of trial phases
-		call trial_phases (model, NC, T, P, z, d, NF, y, Zf, solid_present, ts, w, tpd_screen, P_factor)
+		call trial_phases (model, NC, T, P, z, d, NF, y, Zf, solid_present, ts, w, tpd_screen, P_factor, w_root, w_Z)
 		tm_found = tpd_screen
 !		Clear instability: split directly. Not after the explicit pure-phase test (tpd_screen =
 !		-1 is a flag, not a tpd): GC3 then added the pure phase itself, which can be far from the
@@ -578,7 +604,7 @@ contains
 !		minimized from the pure phase and the new phase is the minimum.
 		if (tpd_screen < tpd_shortcut .and. tpd_screen /= -1) return
 !		2. Minimization of tm from the most promising trial phase
-		call tpd_minimize (model, NC, T, P, d, w, tm, Wmin, info)
+		call tpd_minimize (model, NC, T, P, d, w, tm, Wmin, info, root0 = w_root, Z0 = w_Z)
 		if (present(tm_minimized)) tm_minimized = tm
 		if (tm < -tol_tpd .and. .not. trivial(Wmin(:NC)/sum(Wmin(:NC)))) then
 		  tm_found = tm
@@ -598,7 +624,13 @@ contains
 		      wk(:NC) = exp(max(d(:NC) - maxval(d(:NC)), -700.0_pr))
 		    endif
 		    wk(:NC) = wk(:NC)/sum(wk(:NC))
-		    call tpd_minimize (model, NC, T, P, d, wk, tm, Wmin, info)
+!		    Root and Z of the last screening evaluation of that trial phase as start
+		    kt = k
+		    if (k > NC .and. (NF > 1 .or. solid_present)) kt = NC + 2
+		    root_k = 1
+		    if (k > NC) root_k = -1
+		    if (.not. (ts%Z(kt) > 0)) root_k = 0
+		    call tpd_minimize (model, NC, T, P, d, wk, tm, Wmin, info, root0 = root_k, Z0 = ts%Z(kt))
 		    if (tm < -tol_tpd .and. .not. trivial(Wmin(:NC)/sum(Wmin(:NC)))) then
 		      tm_found = tm
 		      if (present(tm_minimized)) tm_minimized = tm

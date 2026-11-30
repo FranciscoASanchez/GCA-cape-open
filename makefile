@@ -28,7 +28,7 @@ pruebas:
 	$(MAKE) -C test/gc3 rr
 	$(MAKE) -C test/gc3 nuevo
 	$(MAKE) -C test/gc3 ciclo
-	$(MAKE) -C test/barrido ARGS="6 6 50"
+	$(MAKE) -C test/barrido reducido
 
 clean:
 	$(MAKE) -C apps/tpf clean

@@ -150,7 +150,9 @@ contains
 		integer, intent(out), optional    :: label(NFLM)
 
 		type(thermo_work) :: ws(NFLM)
-		integer  :: root_j(NFLM)                ! roots followed (lnphi_root), verified at each cycle
+		integer  :: root_j(NFLM)                ! roots followed (lnphi_root)
+		integer  :: root_prev(NFLM)
+		logical  :: verified                    ! last evaluation done with the roots of lowest G
 		logical  :: solids, cycle_done, restart
 		integer  :: i, j, L, KK, iso, icor, nv, inf, piv(3), labj(NFLM), NF_best, steps
 		real(pr) :: lnphi_j(NCM,NFLM), Zj(NFLM), lnK(NCM,NFLM), lnK_s(NCM), bs(NCM), lnphi_rr(NCM,NFLM)
@@ -170,6 +172,7 @@ contains
 		solids = present(can_solid) .and. present(lnphi_s)
 		bs = 0
 		root_j = 0
+		verified = .false.
 		steps = 0
 		info = MF_NO_CONV
 
@@ -205,7 +208,6 @@ contains
 		      iso = iso + 1
 		      cycle_done = .true.
 		      do KK = 1, nsteps
-		        if (KK == 1) root_j = 0               ! full evaluation at the start of each cycle
 		        beta_save(:NF) = beta(:NF)
 		        call substitution_step (v_old)
 		        call evaluate (G, gnorm)
@@ -235,10 +237,23 @@ contains
 		            exit
 		          endif
 		          if (gnorm < glim) then
-		            info = MF_OK
-		            call restore_best ()
-		            call finish ()
-		            return
+!		            Converged with the followed roots: verified with the roots of lowest G (a
+!		            followed root may have become metastable); if one changed, iterate on
+		            root_prev(:NF) = root_j(:NF)
+		            root_j = 0
+		            call evaluate (G, gnorm)
+		            if (info == MF_THERMO) then
+		              call finish ()
+		              return
+		            endif
+		            if (all(root_j(:NF) == root_prev(:NF))) then
+		              info = MF_OK
+		              call finish ()
+		              return
+		            endif
+		            call pack_lnK (v_cur)
+		            Gmin = G
+		            call save_best ()
 		          endif
 		          if (L == ncycles) exit
 		        endif
@@ -293,8 +308,10 @@ contains
 			if (present(nSS)) nSS = steps
 			if (present(beta_s)) beta_s(:NC) = bs(:NC)
 			if (present(lnphi) .or. present(Zf) .or. present(label)) then
-			  root_j = 0                          ! final evaluation: roots of lowest G
-			  call evaluate (Gtmp, gtmp_norm)
+			  if (.not. verified) then
+			    root_j = 0                          ! final evaluation: roots of lowest G
+			    call evaluate (Gtmp, gtmp_norm)
+			  endif
 			  if (present(lnphi)) lnphi(:NC,:NF) = lnphi_j(:NC,:NF)
 			  if (present(Zf)) Zf(:NF) = Zj(:NF)
 			  if (present(label)) label(:NF) = labj(:NF)
@@ -304,6 +321,7 @@ contains
 !		Properties of the current phases
 		subroutine evaluate (Gout, gn)
 			real(pr), intent(out) :: Gout, gn
+			verified = all(root_j(:NF) == 0)
 			if (solids) then
 			  call phase_properties (model, NC, T, P, G0, NF, beta(:NF), y(:,:NF), lnphi_j(:NC,:NF), Zj(:NF), &
 			                         labj(:NF), Gout, gn, lnK(:NC,:max(NF-1,1)), ws(:NF), inf, z, bs(:NC), lnphi_s, lnK_s(:NC), &
@@ -348,6 +366,7 @@ contains
 
 		subroutine restore_best ()
 			NF = NF_best; G = Gmin; gnorm = gnorm_best
+			verified = .false.
 			beta(:NF) = beta_best(:NF); y(:NC,:NF) = y_best(:NC,:NF); bs(:NC) = bs_best(:NC)
 		endsubroutine restore_best
 

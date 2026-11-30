@@ -1,6 +1,9 @@
 # Robustness sweep of the multiphase flash (barrido.f90) on the systems of test/gc3
 #   make            builds barrido and runs it on test/gc3/entradas and entradas_ciclo
 #   make ARGS="nT nP nrand"   grid size and random compositions of the stability check
+#   make reducido   reduced grid (6 6 50), used by make pruebas: a target instead of ARGS="..." from
+#                   the top makefile (quotes make GNU make run the recipe with the sh of Git, whose
+#                   /usr/bin/link then hides the linker of Visual Studio)
 # Failures of each system in build/<system>_fallas.txt
 TOP = ../..
 include $(TOP)/config.mk
@@ -14,6 +17,9 @@ ARGS = 12 12 100
 barrido: build/barrido.$(X)
 	X=$(X) ./corre_barrido.sh build/barrido.$(X) $(ARGS)
 
+reducido: build/barrido.$(X)
+	X=$(X) ./corre_barrido.sh build/barrido.$(X) 6 6 50
+
 build/barrido.$(X): $(FUENTES) barrido.f90
 	mkdir -p build/mod
 	$(FC) $(OPT2) $(DIAG) $(call modules,build/mod) $(call objdir,build/mod) $(call exe,build/barrido.$(X)) $(FUENTES) barrido.f90
@@ -21,4 +27,4 @@ build/barrido.$(X): $(FUENTES) barrido.f90
 clean:
 	rm -rf build
 
-.PHONY: barrido clean
+.PHONY: barrido reducido clean

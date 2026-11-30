@@ -25,7 +25,7 @@
 module flash_lv
 
 	use thermo_models, only: pr, thermo_model, thermo_work, thermo_work_reset, thermo_critical
-	use fugacity,      only: lnphi_TP
+	use fugacity,      only: lnphi_TP, volume_memory
 	use linalg,        only: lu_factor, lu_solve
 	implicit none
 
@@ -99,11 +99,12 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, h
 	real(pr), intent(out), optional   :: sens(NC+1,NC+2)
 
 	type(thermo_work) :: ws(2)
+	type(volume_memory) :: vmem(2)          ! volume of each phase, for the estimate of the next root
 	type(phase_eval)  :: ev
 	logical  :: gs(NC), hv(NC), tr(NC), error_thermo
 	integer  :: NDim, i, j, iteration, alpha_iteration, guess, piv(NC+1), inf
 	real(pr) :: feed(NC), xi(NC+1), xi_new(NC+1), delta_xi(NC+1), delta_xi_old(NC+1), F(NC+1)
-	real(pr) :: jac(NC+1,NC+2), alpha, alpha_old, d, error, error_new, Pold, tolF
+	real(pr) :: jac(NC+1,NC+2), alpha, alpha_old, d, error, error_new, tolF
 
 	tolF = tolerance
 	if (present(tol)) tolF = tol
@@ -218,17 +219,16 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, h
 	      endif
 	    enddo
 	    xi_new(NDim) = xi(NDim) + delta_xi(NDim)*alpha
-	    Pold = P
 	    if (spec == 'T') then
 	      P = exp(xi_new(NDim))
 	    else
 	      T = exp(xi_new(NDim))
 	    endif
-	    if ((iteration > 5 .or. error < 1) .and. .not. error_thermo) then
-!	      Using previous values of Z as initial values for next step, but only after 5
-!	      iterations or the error is already low.
+	    if (.not. error_thermo) then
+!	      Volume of each phase extrapolated from the previous evaluation (to the new T or P
+!	      and composition) as estimate of its root. TPF used the previous Z only after 5
+!	      iterations or with a low error, scaling the liquid Z with P/Pold (constant V).
 	      guess = 2
-	      if (spec == 'T') ev%Zl(2) = ev%Zl(2)*P/Pold
 	    endif
 	    call Func (xi_new, F, error_new)
 	    if (.not. error_thermo .and. error_new < 10*error) then
@@ -365,9 +365,9 @@ contains
 		integer :: lab(2)
 		if (all_derivatives) then
 		  call lnphi_TP (model, NC, T, P, ev%w(:,L), +1, iGues, ev%Zl, lab, ev%IC(L), ev%lnPhi(:,L), &
-		                 ev%dlnPhi_dT(:,L), ev%dlnPhi_dP(:,L), ev%n_dlnPhi_dn(:,:,L), work = ws(L))
+		                 ev%dlnPhi_dT(:,L), ev%dlnPhi_dP(:,L), ev%n_dlnPhi_dn(:,:,L), work = ws(L), vm = vmem(L))
 		  call lnphi_TP (model, NC, T, P, ev%w(:,V), -1, iGues, ev%Zv, lab, ev%IC(V), ev%lnPhi(:,V), &
-		                 ev%dlnPhi_dT(:,V), ev%dlnPhi_dP(:,V), ev%n_dlnPhi_dn(:,:,V), work = ws(V))
+		                 ev%dlnPhi_dT(:,V), ev%dlnPhi_dP(:,V), ev%n_dlnPhi_dn(:,:,V), work = ws(V), vm = vmem(V))
 		else
 		  call lnphi_TP (model, NC, T, P, ev%w(:,L), +1, iGues, ev%Zl, lab, ev%IC(L), ev%lnPhi(:,L), &
 		                 ev%dlnPhi_dT(:,L), work = ws(L))

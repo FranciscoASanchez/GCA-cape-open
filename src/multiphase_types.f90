@@ -60,6 +60,11 @@ module multiphase_types
 	  real(pr) :: lnW(NCM+2,NCM)                ! ln W_i of each trial phase (successive substitution)
 	  integer  :: status(NCM+2)                 ! 0 abandoned; 1-2 active; >= 3 abandoned
 	  real(pr) :: U_old(NCM+2)                  ! ratio U of the previous substitution step
+	  real(pr) :: Z(NCM+2) = 0                  ! Z of the requested root in the last evaluation (0: unknown;
+	                                            ! estimate for the next one)
+	  logical  :: pure_ok(NCM) = .false.        ! ln phi of the pure liquids already calculated at (T_pure, P_pure)
+	  real(pr) :: T_pure = 0, P_pure = 0
+	  real(pr) :: lnphi_pure(NCM,NCM)           ! lnphi_pure(:,i): ln phi of pure liquid i (depends only on T, P)
 	  logical  :: try_pure(NCM)                 ! pure-component trial phase enabled (NOTRY of GC3)
 	  logical  :: multistart = .false.          ! minimize tm also from every pure trial phase and the ideal vapour
 	                                            ! if the minimization from the best one is trivial (not in GC3)
