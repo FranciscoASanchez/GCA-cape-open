@@ -3,6 +3,8 @@
 #   make debug    the same with tpf_dbg (-O0 -g -check bounds)
 #   make sens     sensitivity of flash_beta (d xi/d z, d xi/d ln spec, d xi/d beta) against
 #                 finite differences, on the first points of each input
+#   make memoria  memory of flash_beta (flash_lv_memory): perturbations around each point and
+#                 path through the points, against the flash without memory
 TOP = ../..
 include $(TOP)/config.mk
 SRC = ../../src
@@ -28,5 +30,14 @@ sens_flash.$(X): $(FUENTES) sens_flash.f90
 	mkdir -p mod_sens
 	$(FC) $(OPT2) -traceback $(DIAG) $(call modules,mod_sens) $(call exe,sens_flash.$(X)) $(FUENTES) sens_flash.f90
 
+memoria: memoria.$(X)
+	@d=$$(mktemp -d); cp ../FOR01*.DAT $$d; cd $$d; \
+	  for f in "$(CURDIR)"/entradas/*.txt; do "$(CURDIR)/memoria.$(X)" "$$f" | tr -d '\r'; done; \
+	  cd "$(CURDIR)"; rm -rf $$d
+
+memoria.$(X): $(FUENTES) memoria.f90
+	mkdir -p mod_mem
+	$(FC) $(OPT2) -traceback $(DIAG) $(call modules,mod_mem) $(call exe,memoria.$(X)) $(FUENTES) memoria.f90
+
 clean:
-	rm -rf mod_sens $(CLEANFILES)
+	rm -rf mod_sens mod_mem $(CLEANFILES)

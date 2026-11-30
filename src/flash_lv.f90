@@ -24,13 +24,13 @@
 !===============================================================================
 module flash_lv
 
-	use thermo_models, only: pr, thermo_model, thermo_work, thermo_work_reset, thermo_critical
-	use fugacity,      only: lnphi_TP, volume_memory
+	use thermo_models, only: pr, NCM, thermo_model, thermo_work, thermo_work_reset, thermo_critical
+	use fugacity,      only: lnphi_TP, volume_memory, Z_extrapolate
 	use linalg,        only: lu_factor, lu_solve
 	implicit none
 
 	private
-	public :: flash_beta, FLASH_OK, FLASH_NO_CONV, FLASH_THERMO, FLASH_INIT, FLASH_T_SC
+	public :: flash_beta, flash_lv_memory, FLASH_OK, FLASH_NO_CONV, FLASH_THERMO, FLASH_INIT, FLASH_T_SC
 
 !	Exit codes (info)
 	integer, parameter :: FLASH_OK      = 0   ! converged
@@ -41,6 +41,32 @@ module flash_lv
 	integer, parameter :: FLASH_T_SC    = 4   ! specified T larger than the largest Tc
 
 	integer, parameter  :: V = 1, L = 2
+
+!	Memory of the last solution and its sensitivity, for the estimate of the next flash (one per
+!	stream, unit or thread, kept by the caller; no module state). Modes:
+!	  0: always solve from the standard initialization;
+!	  1: the extrapolation xi0 + sens*dtheta is the initialization (default; CAPE-OPEN);
+!	  2: the extrapolation is returned if the change is small: criterion 1, max|dtheta| <=
+!	     dtheta_max (no evaluation; for jacobians by finite differences); criterion 2 (default),
+!	     ||F|| <= tol_accept at the extrapolated point (one evaluation of both phases). The base
+!	     point of the memory is not moved by an accepted extrapolation, so that successive
+!	     perturbations around it follow the same linear model (smooth finite differences).
+!	dtheta = (z - z0, ln(spec variable/spec variable0), beta - beta0).
+	type flash_lv_memory
+	  integer  :: mode = 1
+	  integer  :: criterion = 2
+	  real(pr) :: dtheta_max = 1E-3_pr
+	  real(pr) :: tol_accept = 1E-7_pr
+	  logical  :: valid = .false.
+	  character :: spec = ' '
+	  integer  :: NC = 0
+	  logical  :: gs(NCM) = .false., hv(NCM) = .false., tr(NCM) = .false.
+	  real(pr) :: z(NCM) = 0, beta = 0, T = 0, P = 0
+	  real(pr) :: xi(NCM+1) = 0                      ! ln K_i, ln of the calculated variable
+	  real(pr) :: sens(NCM+1,NCM+2) = 0              ! d xi/d theta (see flash_beta)
+	  type(volume_memory) :: vm(2)                   ! volume of each phase (V = 1, L = 2)
+	  integer  :: n_solved = 0, n_from_memory = 0, n_extrapolated = 0, n_fallback = 0   ! counters
+	end type flash_lv_memory
 	integer, parameter  :: maxIt = 50, max_alpha_iter = 10
 	real(pr), parameter :: tolerance = 1.E-8_pr, delta_xi_NDim_max = 0.25_pr
 	real(pr), parameter :: Kgas = 1E100_pr, Kheavy = 1E-100_pr
@@ -53,6 +79,150 @@ module flash_lv
 	end type phase_eval
 
 contains
+
+!-------------------------------------------------------------------------------
+!
+!	Flash at specified beta and T or P (see flash_beta_core for the arguments), with optional
+!	memory of the last solution (mem, see flash_lv_memory). Without mem, it is flash_beta_core.
+!	With mem, the start is the extrapolation of the stored solution with its sensitivity (mode
+!	1), or the extrapolation itself is returned (mode 2); if the start from the memory fails,
+!	the flash is repeated from the standard initialization. The memory is updated with every
+!	solved flash (not with a returned extrapolation).
+!
+subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, heavy, trace, nIter, tol, sens, mem)
+
+	type(thermo_model), intent(inout) :: model
+	integer, intent(in)               :: NC
+	character, intent(in)             :: spec
+	real(pr), intent(inout)           :: T, P
+	real(pr), intent(in)              :: z(NC), beta
+	real(pr), intent(out)             :: K(NC), x(NC), y(NC), Zf(2)
+	integer, intent(out)              :: info
+	logical, intent(in), optional     :: gas(NC), heavy(NC), trace(NC)
+	integer, intent(out), optional    :: nIter
+	real(pr), intent(in), optional    :: tol
+	real(pr), intent(out), optional   :: sens(NC+1,NC+2)
+	type(flash_lv_memory), intent(inout), optional :: mem
+
+	type(volume_memory) :: vml(2)
+	logical  :: gs(NC), hv(NC), tr(NC), usable, extrap
+	integer  :: i, it
+	real(pr) :: sl(NC+1,NC+2), dth(NC+2), xi_e(NC+1), feed(NC), T_in, P_in, tol1
+
+	if (.not. present(mem)) then
+	  call flash_beta_core (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, heavy, trace, nIter, tol, sens)
+	  return
+	endif
+!	Special compounds, as in flash_beta_core
+	gs = .false.; hv = .false.
+	if (present(gas)) gs = gas
+	if (present(heavy)) hv = heavy
+	where (gs .and. hv)
+	  gs = .false.; hv = .false.
+	endwhere
+	feed = z
+	if (present(trace)) then
+	  tr = trace
+	else
+	  tr = z <= 0
+	  where (tr) feed = 1/6.02E23_pr
+	endif
+	usable = mem%valid .and. mem%mode > 0 .and. mem%NC == NC .and. mem%spec == spec
+	if (usable) usable = all(mem%gs(:NC) .eqv. gs) .and. all(mem%hv(:NC) .eqv. hv) .and. all(mem%tr(:NC) .eqv. tr)
+	extrap = .false.
+	it = 0
+	T_in = T; P_in = P
+	vml = mem%vm
+	if (usable) then
+!	  Extrapolation of the stored solution: xi = xi0 + sens*dtheta
+	  dth(:NC) = z - mem%z(:NC)
+	  if (spec == 'P') then
+	    dth(NC+1) = log(P/mem%P)
+	  else
+	    dth(NC+1) = log(T/mem%T)
+	  endif
+	  dth(NC+2) = beta - mem%beta
+	  xi_e = mem%xi(:NC+1) + matmul(mem%sens(:NC+1,:NC+2), dth)
+	  do i = 1, NC
+	    K(i) = exp(xi_e(i))
+	    if (gs(i)) K(i) = Kgas
+	    if (hv(i)) K(i) = Kheavy
+	  enddo
+	  if (spec == 'P') then
+	    T = exp(xi_e(NC+1))
+	  else
+	    P = exp(xi_e(NC+1))
+	  endif
+	  if (mem%mode == 2 .and. mem%criterion == 1 .and. maxval(abs(dth)) <= mem%dtheta_max) then
+!	    Small change: the extrapolation is returned without any evaluation
+	    call fractions ()
+	    Zf(V) = Z_extrapolate(mem%vm(V), NC, T, P, y/sum(y))
+	    Zf(L) = Z_extrapolate(mem%vm(L), NC, T, P, x/sum(x))
+	    if (present(sens)) sens = mem%sens(:NC+1,:NC+2)
+	    if (present(nIter)) nIter = 0
+	    info = FLASH_OK
+	    mem%n_extrapolated = mem%n_extrapolated + 1
+	    return
+	  endif
+	  tol1 = 0
+	  if (mem%mode == 2 .and. mem%criterion == 2) tol1 = mem%tol_accept
+	  call flash_beta_core (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, heavy, trace, it, tol, sl, &
+	                        from_start = .true., vm_io = vml, tol_first = tol1)
+	  if (info == FLASH_OK) then
+!	    Mode 2 with criterion 2: zero Newton steps means the extrapolation was accepted
+	    extrap = it == 0 .and. tol1 > 0
+	    if (extrap) then
+	      mem%n_extrapolated = mem%n_extrapolated + 1
+	    else
+	      mem%n_from_memory = mem%n_from_memory + 1
+	    endif
+	  else
+	    mem%n_fallback = mem%n_fallback + 1
+	    usable = .false.
+	    T = T_in; P = P_in
+	  endif
+	endif
+	if (.not. usable) then
+	  vml(V)%ok = .false.; vml(L)%ok = .false.
+	  call flash_beta_core (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, heavy, trace, it, tol, sl, &
+	                        vm_io = vml)
+	endif
+	if (present(nIter)) nIter = it
+	if (info /= FLASH_OK) return
+	if (present(sens)) sens = sl
+	if (extrap) return
+!	Memory update with the solution
+	mem%valid = .true.; mem%spec = spec; mem%NC = NC
+	mem%gs(:NC) = gs; mem%hv(:NC) = hv; mem%tr(:NC) = tr
+	mem%z(:NC) = z; mem%beta = beta; mem%T = T; mem%P = P
+	mem%xi(:NC) = log(K)
+	if (spec == 'P') then
+	  mem%xi(NC+1) = log(T)
+	else
+	  mem%xi(NC+1) = log(P)
+	endif
+	mem%sens(:NC+1,:NC+2) = sl
+	mem%vm = vml
+	mem%n_solved = mem%n_solved + 1
+
+contains
+
+!	x and y from K, beta and the feed (as molar_fractions of flash_beta_core)
+	subroutine fractions ()
+		do i = 1, NC
+		  if (tr(i)) then
+		    x(i) = feed(i); y(i) = feed(i)
+		  elseif (gs(i)) then
+		    y(i) = feed(i)/beta; x(i) = 0
+		  elseif (hv(i)) then
+		    y(i) = 0; x(i) = feed(i)/(1 - beta)
+		  else
+		    x(i) = feed(i)/(1 - beta + beta*K(i)); y(i) = K(i)*x(i)
+		  endif
+		enddo
+	endsubroutine fractions
+
+endsubroutine flash_beta
 
 !-------------------------------------------------------------------------------
 !
@@ -84,7 +254,8 @@ contains
 !	  Rows of gas and heavy compounds are zero (K fixed); rows of trace compounds:
 !	  d ln(phi^L/phi^V) at infinite dilution.
 !
-subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, heavy, trace, nIter, tol, sens)
+subroutine flash_beta_core (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, heavy, trace, nIter, tol, sens, &
+                            from_start, vm_io, tol_first)
 
 	type(thermo_model), intent(inout) :: model
 	integer, intent(in)               :: NC
@@ -97,6 +268,9 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, h
 	integer, intent(out), optional    :: nIter
 	real(pr), intent(in), optional    :: tol
 	real(pr), intent(out), optional   :: sens(NC+1,NC+2)
+	logical, intent(in), optional     :: from_start   ! K (in) and T or P are the start: no initialization
+	type(volume_memory), intent(inout), optional :: vm_io(2)  ! volume memories (start, and result)
+	real(pr), intent(in), optional    :: tol_first    ! the start is accepted if ||F|| < tol_first
 
 	type(thermo_work) :: ws(2)
 	type(volume_memory) :: vmem(2)          ! volume of each phase, for the estimate of the next root
@@ -104,10 +278,16 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, h
 	logical  :: gs(NC), hv(NC), tr(NC), error_thermo
 	integer  :: NDim, i, j, iteration, alpha_iteration, guess, piv(NC+1), inf
 	real(pr) :: feed(NC), xi(NC+1), xi_new(NC+1), delta_xi(NC+1), delta_xi_old(NC+1), F(NC+1)
-	real(pr) :: jac(NC+1,NC+2), alpha, alpha_old, d, error, error_new, tolF
+	real(pr) :: jac(NC+1,NC+2), alpha, alpha_old, d, error, error_new, tolF, tol1
+	logical  :: start_given
 
 	tolF = tolerance
 	if (present(tol)) tolF = tol
+	tol1 = 0
+	if (present(tol_first)) tol1 = tol_first
+	start_given = .false.
+	if (present(from_start)) start_given = from_start
+	if (present(vm_io)) vmem = vm_io
 	gs = .false.; hv = .false.
 	if (present(gas)) gs = gas
 	if (present(heavy)) hv = heavy
@@ -137,11 +317,17 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, h
 !	Initialization of K:
 	guess = 0
 	alpha_old = 1
-	call initialization (inf)
-	if (inf /= 0) then
-	  info = inf
-	  call set_output ()
-	  return
+	if (start_given) then
+!	  Start given by the caller (extrapolation from a previous solution): volumes extrapolated
+!	  from the memory of each phase from the first evaluation
+	  if (vmem(V)%ok .and. vmem(L)%ok) guess = 2
+	else
+	  call initialization (inf)
+	  if (inf /= 0) then
+	    info = inf
+	    call finish ()
+	    return
+	  endif
 	endif
 
 !	Size of the problem
@@ -174,7 +360,7 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, h
 	call Func (xi, F, error)
 	if (error_thermo) then
 	  info = FLASH_THERMO
-	  call set_output ()
+	  call finish ()
 	  return
 	endif
 
@@ -184,7 +370,7 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, h
 !	  Solve Newton-Raphson equations: J·DXi = -f
 	  delta_xi_old = delta_xi
 	  call lu_factor (NDim, jac(:NDim,:NDim), piv(:NDim), inf)
-	  if (error < tolF) exit
+	  if (error < tolF .or. (iteration == 1 .and. error < tol1)) exit
 	  if (iteration > maxIt) then
 	    info = FLASH_NO_CONV
 	    exit
@@ -240,7 +426,7 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, h
 	    elseif (alpha_iteration > max_alpha_iter) then
 !	      It was not possible to find a way to calculate fugacity coefficients
 	      info = FLASH_THERMO
-	      call set_output ()
+	      call finish ()
 	      return
 	    endif
 !	    Cut step in this situation. The decrease factor reduces one order of magnitude
@@ -259,9 +445,15 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, h
 	  enddo
 	  if (present(sens)) call sensitivity ()
 	endif
-	call set_output ()
+	call finish ()
 
 contains
+
+!	Output compositions and Z, and volume memories
+	subroutine finish ()
+		call set_output ()
+		if (present(vm_io)) vm_io = vmem
+	endsubroutine finish
 
 !-------------------------------------------------------------------------------
 !	Sensitivity of the solution: d xi/d theta = -J^-1 dF/d theta, with the jacobian already
@@ -532,7 +724,7 @@ contains
 		enddo
 	endsubroutine initialization
 
-endsubroutine flash_beta
+endsubroutine flash_beta_core
 !-------------------------------------------------------------------------------
 
 endmodule flash_lv
