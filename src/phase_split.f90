@@ -28,7 +28,7 @@
 module phase_split
 
 	use thermo_models,    only: pr, NCM, thermo_model, thermo_work, thermo_work_reset
-	use fugacity,         only: lnphi_TP
+	use fugacity,         only: lnphi_TP, lnphi_root
 	use multiphase_types, only: NFLM, MF_OK, MF_NO_CONV, MF_THERMO
 	use rr_multiphase,    only: rr_multi
 	use linalg,           only: lu_factor, lu_solve, chol_modified, chol_solve
@@ -60,16 +60,18 @@ contains
 !	beta_s(NC), lnphi_s(NC) (optional, together): pure solids (beta_s > 0 present).
 !	lnK_s(NC) (optional, out): ln phi_s,NF - ln phi_ss.
 	subroutine phase_properties (model, NC, T, P, G0, NF, beta, y, lnphi, Zf, label, G, gnorm, lnK, ws, info, &
-	                             z, beta_s, lnphi_s, lnK_s)
+	                             z, beta_s, lnphi_s, lnK_s, root)
 
 		type(thermo_model), intent(inout) :: model
 		integer, intent(in)               :: NC, NF
 		real(pr), intent(in)              :: T, P, G0, beta(NF), y(NC,NF), z(NC)
-		real(pr), intent(out)             :: lnphi(NC,NF), Zf(NF), G, gnorm, lnK(NC,max(NF-1,1))
+		real(pr), intent(out)             :: lnphi(NC,NF), G, gnorm, lnK(NC,max(NF-1,1))
+		real(pr), intent(inout)           :: Zf(NF)        ! (in: estimate of Z when root is followed)
 		integer, intent(out)              :: label(NF), info
 		type(thermo_work), intent(inout)  :: ws(NF)
 		real(pr), intent(in), optional    :: beta_s(NC), lnphi_s(NC)
 		real(pr), intent(out), optional   :: lnK_s(NC)
+		integer, intent(inout), optional  :: root(NF)      ! roots followed (lnphi_root); absent: iTyp = 0
 
 		integer  :: i, j, k, IC, lab(2)
 		real(pr) :: w(NCM), mu(NCM,NFLM), Zr(2)
@@ -80,12 +82,17 @@ contains
 		do j = 1, NF
 		  w(:NC) = max(y(:NC,j), 0.0_pr)
 		  w(:NC) = w(:NC)/sum(w(:NC))
-		  Zr = 0
-		  call lnphi_TP (model, NC, T, P, w(:NC), 0, 0, Zr, lab, IC, lnphi(:,j), work = ws(j))
-		  if (IC /= 1 .and. IC /= -1) info = MF_THERMO
-		  k = 1 + (IC + 1)/2                    ! phase of lowest Gibbs energy
-		  k = max(1, min(2, k))
-		  Zf(j) = Zr(k); label(j) = lab(k)
+		  if (present(root)) then
+		    call lnphi_root (model, NC, T, P, w(:NC), root(j), Zf(j), lnphi(:,j), label(j), IC, work = ws(j))
+		    if (IC /= 1 .and. IC /= -1) info = MF_THERMO
+		  else
+		    Zr = 0
+		    call lnphi_TP (model, NC, T, P, w(:NC), 0, 0, Zr, lab, IC, lnphi(:,j), work = ws(j))
+		    if (IC /= 1 .and. IC /= -1) info = MF_THERMO
+		    k = 1 + (IC + 1)/2                  ! phase of lowest Gibbs energy
+		    k = max(1, min(2, k))
+		    Zf(j) = Zr(k); label(j) = lab(k)
+		  endif
 		  do i = 1, NC
 		    mu(i,j) = 0
 		    if (w(i) > 0) mu(i,j) = log(w(i)) + lnphi(i,j)
@@ -143,6 +150,7 @@ contains
 		integer, intent(out), optional    :: label(NFLM)
 
 		type(thermo_work) :: ws(NFLM)
+		integer  :: root_j(NFLM)                ! roots followed (lnphi_root), verified at each cycle
 		logical  :: solids, cycle_done, restart
 		integer  :: i, j, L, KK, iso, icor, nv, inf, piv(3), labj(NFLM), NF_best, steps
 		real(pr) :: lnphi_j(NCM,NFLM), Zj(NFLM), lnK(NCM,NFLM), lnK_s(NCM), bs(NCM), lnphi_rr(NCM,NFLM)
@@ -161,6 +169,7 @@ contains
 
 		solids = present(can_solid) .and. present(lnphi_s)
 		bs = 0
+		root_j = 0
 		steps = 0
 		info = MF_NO_CONV
 
@@ -176,6 +185,7 @@ contains
 		  do j = 1, NF
 		    call thermo_work_reset (ws(j))
 		  enddo
+		  root_j = 0
 		  nv = NC*(NF - 1)
 		  if (solids) nv = nv + NC
 		  call evaluate (G, gnorm)
@@ -195,6 +205,7 @@ contains
 		      iso = iso + 1
 		      cycle_done = .true.
 		      do KK = 1, nsteps
+		        if (KK == 1) root_j = 0               ! full evaluation at the start of each cycle
 		        beta_save(:NF) = beta(:NF)
 		        call substitution_step (v_old)
 		        call evaluate (G, gnorm)
@@ -282,6 +293,7 @@ contains
 			if (present(nSS)) nSS = steps
 			if (present(beta_s)) beta_s(:NC) = bs(:NC)
 			if (present(lnphi) .or. present(Zf) .or. present(label)) then
+			  root_j = 0                          ! final evaluation: roots of lowest G
 			  call evaluate (Gtmp, gtmp_norm)
 			  if (present(lnphi)) lnphi(:NC,:NF) = lnphi_j(:NC,:NF)
 			  if (present(Zf)) Zf(:NF) = Zj(:NF)
@@ -294,10 +306,11 @@ contains
 			real(pr), intent(out) :: Gout, gn
 			if (solids) then
 			  call phase_properties (model, NC, T, P, G0, NF, beta(:NF), y(:,:NF), lnphi_j(:NC,:NF), Zj(:NF), &
-			                         labj(:NF), Gout, gn, lnK(:NC,:max(NF-1,1)), ws(:NF), inf, z, bs(:NC), lnphi_s, lnK_s(:NC))
+			                         labj(:NF), Gout, gn, lnK(:NC,:max(NF-1,1)), ws(:NF), inf, z, bs(:NC), lnphi_s, lnK_s(:NC), &
+			                         root = root_j(:NF))
 			else
 			  call phase_properties (model, NC, T, P, G0, NF, beta(:NF), y(:,:NF), lnphi_j(:NC,:NF), Zj(:NF), &
-			                         labj(:NF), Gout, gn, lnK(:NC,:max(NF-1,1)), ws(:NF), inf, z)
+			                         labj(:NF), Gout, gn, lnK(:NC,:max(NF-1,1)), ws(:NF), inf, z, root = root_j(:NF))
 			endif
 			if (inf /= MF_OK) info = MF_THERMO
 		endsubroutine evaluate
@@ -427,6 +440,7 @@ contains
 		integer  :: ncon(NCM,NPHM)                     ! 1 independent, 0 dependent, -1 trace (PHASN)
 		integer  :: ival(NCM)                         ! 0 if the component has no variables
 		integer  :: lab_ph(NPHM)
+		integer  :: root_ph(NPHM)                     ! roots followed (lnphi_root)
 		real(pr) :: theta(NCM,NPHM), theta_best(NCM,NPHM)
 		real(pr) :: bph(NPHM)                          ! phase amounts per mol of feed
 		real(pr) :: lnphi_ph(NCM,NPHM), Zph(NPHM)
@@ -460,6 +474,7 @@ contains
 		  enddo
 		endif
 		dep = 1; ncon = 1; ival = 1; xmin = 0; nact = 0
+		root_ph = 0; Zph = 0
 		Gbest = huge(1.0_pr)
 		it = 0
 		converged = .false.
@@ -720,15 +735,16 @@ contains
 			    enddo
 			  else
 			    w(:NC) = Xk(:NC)/bph(k)
-			    Zr = 0
+!			    Root followed (lnphi_root): full evaluation (root of lowest G) with the Hessian,
+!			    once per Newton iteration; the followed root in the step reduction
 			    if (hess) then
-			      call lnphi_TP (model, NC, T, P, w(:NC), 0, 0, Zr, lab, IC, lnphi_ph(:NC,k), dlnphi_dn = Phi(:NC,:NC), work = ws(k))
+			      root_ph(k) = 0
+			      call lnphi_root (model, NC, T, P, w(:NC), root_ph(k), Zph(k), lnphi_ph(:NC,k), lab_ph(k), IC, &
+			                       dlnphi_dn = Phi(:NC,:NC), work = ws(k))
 			    else
-			      call lnphi_TP (model, NC, T, P, w(:NC), 0, 0, Zr, lab, IC, lnphi_ph(:NC,k), work = ws(k))
+			      call lnphi_root (model, NC, T, P, w(:NC), root_ph(k), Zph(k), lnphi_ph(:NC,k), lab_ph(k), IC, work = ws(k))
 			    endif
 			    if (IC /= 1 .and. IC /= -1) info = MF_THERMO
-			    kr = max(1, min(2, 1 + (IC + 1)/2))      ! root of lowest Gibbs energy
-			    Zph(k) = Zr(kr); lab_ph(k) = lab(kr)
 			    mu_red(:NC,k) = lnphi_ph(:NC,k) + log(max(theta(:NC,k), 1E-300_pr)/bph(k))
 			  endif
 			  if (hess) delen(k) = sum(xmin(:NC)*mu_red(:NC,k))
@@ -815,6 +831,7 @@ contains
 			bph(j2) = bph(j2) + bph(jj)
 			theta(:NC,jj) = theta(:NC,NF); bph(jj) = bph(NF)
 			call thermo_work_reset (ws(j2)); call thermo_work_reset (ws(jj))
+			root_ph = 0
 			if (solids) then
 			  theta(:NC,NF) = theta(:NC,isol); bph(NF) = bph(isol)
 			  theta(:NC,isol) = 0
@@ -836,6 +853,7 @@ contains
 			real(pr) :: Gtmp, change, th_old, ssum
 			theta(:NC,:nph) = theta_best(:NC,:nph)
 			nact = 0
+			root_ph = 0                           ! final evaluation: roots of lowest G
 			call compute (.false., Gtmp)
 			if (info == MF_OK .and. nph >= 2) then
 			  do pass = 1, 10

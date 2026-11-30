@@ -18,7 +18,7 @@ module fugacity
 	implicit none
 
 	private
-	public :: lnphi_TP
+	public :: lnphi_TP, lnphi_root
 
 contains
 
@@ -113,6 +113,53 @@ contains
 	endsubroutine derivadas
 
 endsubroutine lnphi_TP
+!-------------------------------------------------------------------------------
+!
+!	ln phi of a phase whose root is followed along an iteration (flash, stability).
+!
+!	The phase must be evaluated with the root of lowest Gibbs energy (iTyp = 0 of lnphi_TP),
+!	but that request ignores any estimate: it must find out whether both roots exist, and
+!	proving that one does not exist needs the classification of the isotherm (~10-20
+!	evaluations of A^r). Along an iteration the composition changes little, so:
+!	  root = 0 (in): full evaluation, iTyp = 0; root (out) = IC, the root of lowest G
+!	                 (-1 vapour-like, +1 liquid-like).
+!	  root = -1 or +1 (in): that root, with Zg as estimate (3-5 evaluations); if it does not
+!	                 exist, lnphi_TP returns the other one (IC = -1) and root (out) changes sign.
+!	The caller must evaluate with root = 0 from time to time and at the end (a followed root
+!	may become metastable when the composition changes).
+!	Zg (inout): estimate of Z (with root /= 0) and Z of the result. label, IC: of the result.
+!	dlnphi_dn, work (optional): as lnphi_TP.
+!
+subroutine lnphi_root (model, NC, T, P, n, root, Zg, lnphi, label, IC, dlnphi_dn, work)
+
+	type(thermo_model), intent(inout) :: model
+	integer, intent(in)               :: NC
+	real(pr), intent(in)              :: T, P, n(NC)
+	integer, intent(inout)            :: root
+	real(pr), intent(inout)           :: Zg
+	real(pr), intent(out)             :: lnphi(NC)
+	integer, intent(out)              :: label, IC
+	real(pr), intent(out), optional   :: dlnphi_dn(NC,NC)
+	type(thermo_work), intent(inout), optional :: work
+
+	integer  :: k, lab(2)
+	real(pr) :: Zr(2)
+
+	Zr = 0
+	if (root == 0 .or. .not. (Zg > 0)) then
+	  call lnphi_TP (model, NC, T, P, n, 0, 0, Zr, lab, IC, lnphi, dlnphi_dn = dlnphi_dn, work = work)
+	  k = max(1, min(2, 1 + (IC + 1)/2))
+	  root = IC
+	else
+	  k = 1 + (root + 1)/2                    ! 1 vapour, 2 liquid
+	  Zr(k) = Zg
+	  call lnphi_TP (model, NC, T, P, n, root, 1, Zr, lab, IC, lnphi, dlnphi_dn = dlnphi_dn, work = work)
+	  if (IC == -1) root = -root              ! the requested root does not exist: the other one
+	endif
+	Zg = Zr(k)
+	label = lab(k)
+
+endsubroutine lnphi_root
 !-------------------------------------------------------------------------------
 
 endmodule fugacity

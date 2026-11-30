@@ -27,7 +27,7 @@
 module stability
 
 	use thermo_models,    only: pr, NCM, thermo_model, thermo_work, thermo_work_reset
-	use fugacity,         only: lnphi_TP
+	use fugacity,         only: lnphi_TP, lnphi_root
 	use multiphase_types, only: trial_state, MF_OK, MF_NO_CONV
 	use linalg,           only: lu_factor, lu_solve, trust_region_step
 	implicit none
@@ -257,7 +257,9 @@ contains
 
 		integer, parameter :: maxIt = 100
 		type(thermo_work) :: ws
-		integer  :: it, label(2), IC
+		integer  :: it, label(2), IC, pass, nev, root_prev
+		integer  :: root_t                      ! root followed for the trial phase (see lnphi_root)
+		real(pr) :: Zt                          ! its Z (estimate for the next evaluation)
 		real(pr) :: alpha(NCM), alpha_new(NCM), g(NCM), H(NCM,NCM), step(NCM), tm_new, g_new(NCM), H_new(NCM,NCM)
 		real(pr) :: delta, pred, eta, actual, rho, tolg, S(NCM), S_new(NCM)
 
@@ -265,7 +267,9 @@ contains
 		if (present(tol)) tolg = tol
 		call thermo_work_reset (ws)
 		alpha(:NC) = 2*sqrt(max(w_start(:NC), 0.0_pr))
+		root_t = 0; Zt = 0; nev = 0
 		call evaluate (alpha, tm, g, H, S)
+		do pass = 1, 3                          ! repeated if the root of lowest G changed at the end
 		delta = 1
 		info = MF_NO_CONV
 		do it = 1, maxIt
@@ -294,6 +298,12 @@ contains
 		    exit
 		  endif
 		enddo
+!		The followed root must still be the one of lowest Gibbs energy at the minimum
+		root_prev = root_t
+		root_t = 0
+		call evaluate (alpha, tm, g, H, S)
+		if (root_t == root_prev) exit
+		enddo
 		W(:NC) = alpha(:NC)**2/4
 
 	contains
@@ -301,12 +311,15 @@ contains
 		subroutine evaluate (a, f, gr, He, S)
 			real(pr), intent(in)  :: a(NCM)
 			real(pr), intent(out) :: f, gr(NCM), He(NCM,NCM), S(NCM)
-			real(pr) :: Wl(NCM), lnphi(NCM), Phi(NCM,NCM), Zr(2), sumW
-			integer  :: i, j
+			real(pr) :: Wl(NCM), lnphi(NCM), Phi(NCM,NCM), sumW
+			integer  :: i, j, lab1
 			Wl(:NC) = max(a(:NC)**2/4, 1E-300_pr)
 			sumW = sum(Wl(:NC))
-			Zr = 0
-			call lnphi_TP (model, NC, T, P, Wl(:NC), 0, 0, Zr, label, IC, lnphi(:NC), dlnphi_dn = Phi(:NC,:NC), work = ws)
+!			Root of the trial phase followed along the minimization (lnphi_root), verified with a
+!			full evaluation every 5 evaluations and at the end
+			if (mod(nev, 5) == 0) root_t = 0
+			nev = nev + 1
+			call lnphi_root (model, NC, T, P, Wl(:NC), root_t, Zt, lnphi(:NC), lab1, IC, dlnphi_dn = Phi(:NC,:NC), work = ws)
 			S(:NC) = log(Wl(:NC)) + lnphi(:NC) - d(:NC)
 			f = 1 + sum(Wl(:NC)*(S(:NC) - 1))
 !			Derivatives with respect to alpha of any sign (a step may leave some alpha_i < 0;
