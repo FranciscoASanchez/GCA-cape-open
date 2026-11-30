@@ -29,7 +29,7 @@ module multiflash
 	use thermo_models,    only: pr, NCM, thermo_model, thermo_work, thermo_work_reset
 	use fugacity,         only: lnphi_TP
 	use multiphase_types, only: NFLM, KIND_SOLID, solid_data, phase_set, multiflash_options, trial_state, &
-	                            MF_OK, MF_CYCLE, MF_THERMO, MF_MAX_PHASES
+	                            MF_OK, MF_CYCLE, MF_THERMO, MF_MAX_PHASES, MF_BAD_INPUT
 	use pure_solids,      only: pure_solid_lnphi
 	use phase_split,      only: split_ss_gdem, split_newton
 	use stability,        only: stability_test
@@ -45,7 +45,7 @@ contains
 !-------------------------------------------------------------------------------
 !	z_feed(NC): feed (normalized here; a zero amount is replaced by 1e-20, as GC3).
 !	ps (out): phase set of the result: fluid phases first, then one phase per pure solid.
-!	info (out): MF_OK, MF_CYCLE (cycle limit, or a vanished phase proposed again: ps is the
+!	info (out): MF_OK, MF_BAD_INPUT (a negative amount, or all zero: ps%NF = 0), MF_CYCLE (cycle limit, or a vanished phase proposed again: ps is the
 !	  current phase set), MF_MAX_PHASES (a new phase would exceed NFLM: ps is the current
 !	  phase set, not stable), MF_THERMO; a split not converged does not stop the calculation
 !	  (as GC3), the stability test of the next cycle decides.
@@ -80,6 +80,11 @@ contains
 
 		if (present(opts)) op = opts
 		info = MF_OK
+		if (any(z_feed(:NC) < 0) .or. sum(z_feed(:NC)) <= 0) then
+		  info = MF_BAD_INPUT
+		  ps%NF = 0
+		  return
+		endif
 		z(:NC) = z_feed(:NC) + 1E-20_pr         ! zero mole fraction not permitted (log terms)
 		z(:NC) = z(:NC)/sum(z(:NC))
 !		Feed: one phase, root of lowest Gibbs energy

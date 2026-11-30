@@ -1,0 +1,10 @@
+Systems of the robustness sweep in addition to those of test/gc3 (inputs in the format of GC3).
+Only the first block of points of each file is read (GC3 stops at the first "+" line).
+
+EtOH_EtOOH_EtOOEt_H2O_GCA1996.txt   Google Drive/Rxn/EtOH + EtOOH + EtOOEt + H2O/GC3.GCA1996.txt
+                                    (liquid-liquid near the plait point, 303.15 K)
+EtOH_EtOOH_EtOOEt_H2O_npar.txt      same directory, GC3.GCA n.par.txt (new parameters)
+HxOH_EtOOH_EtOOHx_H2O_npar.txt      Google Drive/Rxn/1-HxOH + EtOOH + EtOO-Hx + H2O/GC3.GCA n.par.txt
+                                    (liquid-liquid near the plait point, 298.15 K)
+C3_HAc_MEG_H2O_acetatos_MEG_473K.txt  propane + acetic acid + MEG + water + MEG mono- and diacetate,
+                                    473 K, 251-491 atm (example of the author, 2026-11-29)

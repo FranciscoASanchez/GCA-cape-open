@@ -292,6 +292,8 @@ Primera pasada: 2075 flashes de prueba, 4 sistemas con fallas; después de cada 
 
 Regresión estricta contra GC3 y entradas de ciclo: sin cambios después de estos arreglos.
 
+**Ampliación (2026-11-29)**: sistemas del autor en `test/barrido/sistemas/` (origen en `test/barrido/origen_sistemas.txt`): EtOH + ácido acético + acetato de etilo + agua (GCA 1996 y parámetros nuevos) y 1-hexanol + ácido acético + acetato de hexilo + agua, con equilibrio líquido-líquido cerca del punto crítico (plait point); propano + ácido acético + MEG + agua + acetatos de MEG a 473 K. Con GC3 viejo y `apps/gc3 -gc3`, mismo número de fases en todos los puntos de sus entradas (en el de acetatos de MEG difieren 4 puntos en β y x, donde la β de GC3 no es monótona y la nueva sí, y los resultados nuevos pasan las verificaciones: probablemente GC3 sin converger, `MURML` corta a 10 iteraciones). Modo **camino** del barrido (5.º argumento `nsub`: la poligonal de los puntos de la entrada) y grillas finas en el plano ternario de los primeros bloques (ácido + éster + agua, 60 × 60): 9832 flashes sin fallas, distancia mínima entre las dos fases líquidas 0.012 (el paso de la grilla). Dos arreglos más: (10) `lnphi_TP` evalúa con la composición normalizada (hallazgo 21, segunda parte: W ~ 1e-300 en la minimización de tm); (11) `flash_tp_multi` rechaza una alimentación con cantidades negativas (`MF_BAD_INPUT`). **Barrido completo final: 42 sistemas, 12816 flashes, 0 fallas.**
+
 ## 11. Memoria y extrapolación por sensibilidad (diseño, 2026-11-29)
 
 Requisito del autor (CLAUDE.md). Diseño para el flash multifásico (y después `flash_beta`):

@@ -28,7 +28,7 @@ program gc3
 	use thermo_models,    only: pr, NCM, thermo_model, atm2bar
 	use gca_tools,        only: gca_load_legacy
 	use multiphase_types, only: NFLM, NPM, KIND_SOLID, solid_data, phase_set, multiflash_options, &
-	                            MF_OK, MF_NO_CONV, MF_CYCLE, MF_THERMO, MF_MAX_PHASES
+	                            MF_OK, MF_NO_CONV, MF_CYCLE, MF_THERMO, MF_MAX_PHASES, MF_BAD_INPUT
 	use multiflash,       only: flash_tp_multi
 	use pure_solids,      only: pure_solid_lnphi
 	use ideal_gas,        only: ideal_gas_h
@@ -48,7 +48,7 @@ program gc3
 	character(40) :: arg
 	logical  :: has_solid, gc3c, enthalpies, can(NCM)
 	integer  :: u, ulog, ud, us, ios, imodel, NC, info, solid_flag, NSC, ids(NCM), i, k, npoint, ncyc, nlines
-	integer  :: count_info(0:4)
+	integer  :: count_info(0:5)
 	real(pr) :: z(NCM), T, Patm, P, aux(NCM), Hgi(NCM), H, Zout, R_pen, beta_sol, x(NCM), lnphi_out(NCM)
 	real(pr) :: lnphi_s(NCM), Zs(NCM), Hs
 
@@ -215,6 +215,7 @@ contains
 		case (MF_CYCLE);      info_text = 'CYCLE LIMIT (not verified stable)'
 		case (MF_THERMO);     info_text = 'MODEL FAILURE'
 		case (MF_MAX_PHASES); info_text = 'MORE PHASES THAN ALLOWED'
+		case (MF_BAD_INPUT);  info_text = 'INVALID FEED (negative amount)'
 		case default;         info_text = '?'
 		end select
 	endfunction info_text

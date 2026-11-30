@@ -49,13 +49,18 @@ subroutine lnphi_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, lnphi, dlnph
 
 	type(thermo_work) :: wsl
 	real(pr) :: Vr(2)
+	real(pr) :: x(NC)                       ! mole fractions: everything returned is intensive
 
+!	The model is evaluated with the normalized composition: callers may pass "mole numbers" of
+!	any scale (e.g. the trial phases of the stability analysis, with W down to 1e-300 when the
+!	minimization of tm goes towards W = 0), and the model with such amounts overflows
+	x = n/sum(n)
 	if (present(work)) then
-	  call Z_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, work = work, V = Vr)
+	  call Z_TP (model, NC, T, P, x, iTyp, iGues, Z, label, IC, work = work, V = Vr)
 	  call derivadas (work)
 	else
 	  call thermo_work_reset (wsl)
-	  call Z_TP (model, NC, T, P, n, iTyp, iGues, Z, label, IC, work = wsl, V = Vr)
+	  call Z_TP (model, NC, T, P, x, iTyp, iGues, Z, label, IC, work = wsl, V = Vr)
 	  call derivadas (wsl)
 	endif
 
@@ -85,9 +90,9 @@ contains
 		if (present(dlnphi_dT)) iTemp = 1
 !		dlnphi_dP needs ArVn, which gca_Ar does not calculate with iDer = 1 and iTemp = 0
 		if (present(dlnphi_dP) .and. iDer == 1 .and. iTemp == 0) iDer = 2
-		call thermo_Ar (model, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3, ws)
+		call thermo_Ar (model, NC, iDer, iTemp, T, V, x, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3, ws)
 
-		ntot = sum(n(:NC))
+		ntot = sum(x(:NC))
 		RT = R_gas*T
 		lnphi(:NC) = Arn(:NC)/RT - log(Z(k))
 		if (present(dlnphi_dP) .or. present(dlnphi_dT) .or. present(dlnphi_dn)) then

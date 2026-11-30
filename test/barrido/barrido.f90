@@ -18,7 +18,12 @@
 !            ln phi_s < ln f - 1e-7
 !    gibbs   G of the result (relative to the feed) <= 1e-10
 !
-!  Usage: barrido GCTHREE.DAT [nT nP nrand]   (defaults 12 12 100)
+!  Path mode (5th argument nsub > 0): instead of the grid, the polyline of the points of the
+!  input (z, T, P interpolated) with nsub steps per segment; e.g. the feed paths that cross a
+!  liquid-liquid region up to its plait point. Also reported: the smallest distance between two
+!  fluid phases found, max_i |y_i1 - y_i2| (how close to a critical point the path got).
+!
+!  Usage: barrido GCTHREE.DAT [nT nP nrand [nsub]]   (defaults 12 12 100 0)
 !  Output: one summary line on the screen; failures in barrido_fallas.txt.
 !===============================================================================
 program barrido
@@ -31,7 +36,7 @@ program barrido
 	use pure_solids,      only: pure_solid_lnphi
 	implicit none
 
-	integer, parameter :: NFEEDM = 3, NPTM = 1000
+	integer, parameter :: NFEEDM = 3, NPTM = 5000
 	type(thermo_model) :: model
 	type(solid_data)   :: sol
 	type(phase_set)    :: ps
@@ -42,7 +47,8 @@ program barrido
 	real(pr) :: fug_y                         ! its mole fraction
 	real(pr) :: w_tpd(NCM)                    ! composition of the most negative tpd
 	integer  :: u, ulog, uf, ios, imodel, NC, info, solid_flag, NSC, ids(NCM), i, j, k, m, it, ip, ncyc
-	integer  :: nT, nP, nrand, nfeed, npts, nflash, nfail(5), nphases(0:8), seed_size
+	integer  :: nT, nP, nrand, nfeed, npts, nflash, nfail(5), nphases(0:8), seed_size, nsub, isub
+	real(pr) :: dmin_phases, dist, tt
 	integer, allocatable :: seed(:)
 	real(pr) :: aux(NCM), zin(NCM,NPTM), Tin(NPTM), Pin(NPTM), feeds(NCM,NFEEDM), z(NCM)
 	real(pr) :: Tmin, Tmax, Pmin, Pmax, T, Patm, P, err_mass, err_fug, tpd_min, G, t0, t1, worst(5)
@@ -54,6 +60,11 @@ program barrido
 	  call get_command_argument (2, arg); read (arg, *) nT
 	  call get_command_argument (3, arg); read (arg, *) nP
 	  call get_command_argument (4, arg); read (arg, *) nrand
+	  call get_command_argument (1, arg)
+	endif
+	nsub = 0
+	if (command_argument_count() >= 5) then
+	  call get_command_argument (5, arg); read (arg, *) nsub
 	  call get_command_argument (1, arg)
 	endif
 	open (newunit = u, file = trim(arg), status = 'old')
@@ -107,15 +118,44 @@ program barrido
 	open (newunit = uf, file = 'barrido_fallas.txt', status = 'replace')
 	write (uf, '("# failures: feed, T [K], P [atm], info, phases, mass error, fugacity error, min tpd, G, flags", &
 	  & " (info mass fug stab gibbs); component, phase and mole fraction of the largest fugacity error; betas")')
-	nflash = 0; nfail = 0; nphases = 0; worst = 0
+	nflash = 0; nfail = 0; nphases = 0; worst = 0; dmin_phases = huge(1.0_pr)
 	call cpu_time (t0)
+	if (nsub > 0) then                       ! path mode
+	  do ip = 1, npts - 1
+	    do isub = 0, nsub - 1
+	      tt = real(isub, pr)/nsub
+	      z(:NC) = (1 - tt)*zin(:NC,ip) + tt*zin(:NC,ip+1)
+	      T = (1 - tt)*Tin(ip) + tt*Tin(ip+1)
+	      Patm = (1 - tt)*Pin(ip) + tt*Pin(ip+1)
+	      call one_point (ip)
+	    enddo
+	  enddo
+	  z(:NC) = zin(:NC,npts); T = Tin(npts); Patm = Pin(npts)
+	  call one_point (npts)
+	else
 	do k = 1, nfeed
 	  do it = 1, nT
 	    T = Tmin + (Tmax - Tmin)*(it - 1)/max(nT - 1, 1)
 	    do ip = 1, nP
 	      Patm = Pmin*(Pmax/Pmin)**(real(ip - 1, pr)/max(nP - 1, 1))
-	      P = Patm*atm2bar
 	      z(:NC) = feeds(:NC,k)
+	      call one_point (k)
+	    enddo
+	  enddo
+	enddo
+	endif
+	call cpu_time (t1)
+	write (*, '("flashes ", I5, "  phases 1/2/3/4+: ", 4I5, "  | failures: info ", I4, "  mass ", I4, "  fug ", I4, "  stab ", I4, &
+	  & "  gibbs ", I4, "  | worst: mass ", ES8.1, "  fug ", ES8.1, "  tpd ", ES9.2, "  | ", F6.2, " ms/flash")') &
+	  nflash, nphases(1), nphases(2), nphases(3), sum(nphases(4:)), nfail, worst(2), worst(3), -worst(4), 1000*(t1 - t0)/nflash
+	if (dmin_phases < huge(1.0_pr)) write (*, '("    smallest distance between two fluid phases: ", ES10.3)') dmin_phases
+
+contains
+
+	subroutine one_point (k)
+		integer, intent(in) :: k
+		integer :: j1, j2
+	      P = Patm*atm2bar
 	      if (has_solid) then
 	        call flash_tp_multi (model, NC, T, P, z(:NC), ps, info, op, sol, nCycles = ncyc)
 	      else
@@ -127,18 +167,19 @@ program barrido
 	      if (fail_info .or. fail_mass .or. fail_fug .or. fail_stab .or. fail_gibbs) then
 	        write (uf, '(I2, F9.2, ES12.4, I3, I3, 4ES11.3, 1X, 5L1, I4, I3, ES11.3, "  beta ", 8ES11.3)') k, T, Patm, info, ps%NF, &
 	          err_mass, err_fug, tpd_min, G, fail_info, fail_mass, fail_fug, fail_stab, fail_gibbs, fug_i, fug_k, fug_y, ps%beta(:ps%NF)
-	        write (uf, '("   feed ", *(ES15.7))') feeds(:NC,k)
+	        write (uf, '("   feed ", *(ES15.7))') z(:NC)
 	        if (fail_stab) write (uf, '("   w(tpd min) ", *(ES15.7))') w_tpd(:NC)
 	      endif
-	    enddo
-	  enddo
-	enddo
-	call cpu_time (t1)
-	write (*, '("flashes ", I5, "  phases 1/2/3/4+: ", 4I5, "  | failures: info ", I4, "  mass ", I4, "  fug ", I4, "  stab ", I4, &
-	  & "  gibbs ", I4, "  | worst: mass ", ES8.1, "  fug ", ES8.1, "  tpd ", ES9.2, "  | ", F6.2, " ms/flash")') &
-	  nflash, nphases(1), nphases(2), nphases(3), sum(nphases(4:)), nfail, worst(2), worst(3), -worst(4), 1000*(t1 - t0)/nflash
-
-contains
+!		Smallest distance between two fluid phases (closeness to a critical point)
+		do j1 = 1, ps%NF - 1
+		  if (ps%kind(j1) == KIND_SOLID) cycle
+		  do j2 = j1 + 1, ps%NF
+		    if (ps%kind(j2) == KIND_SOLID) cycle
+		    dist = maxval(abs(ps%y(:NC,j1) - ps%y(:NC,j2)))
+		    dmin_phases = min(dmin_phases, dist)
+		  enddo
+		enddo
+	endsubroutine one_point
 
 	subroutine check ()
 		type(thermo_work) :: ws
@@ -204,10 +245,15 @@ contains
 		  Zr = 0
 		  call lnphi_TP (model, NC, T, P, w(:NC), 0, 0, Zr, lab, IC, lnphi(:NC), work = ws)
 		  tpd = sum(w(:NC)*(log(w(:NC)) + lnphi(:NC) - lnf(:NC)))
+		  if (tpd /= tpd) then                                ! NaN: a failure of the model evaluation
+		    if (tpd_min == tpd_min) w_tpd(:NC) = w(:NC)
+		    tpd_min = tpd
+		    exit
+		  endif
 		  if (tpd < tpd_min) w_tpd(:NC) = w(:NC)
 		  tpd_min = min(tpd_min, tpd)
 		enddo
-		fail_stab = tpd_min < -1E-7_pr
+		fail_stab = tpd_min < -1E-7_pr .or. tpd_min /= tpd_min
 		if (has_solid) then
 		  call pure_solid_lnphi (model, NC, T, P, sol, lnphi_s(:NC), can(:NC), gc3_constants = .false.)
 		  do ii = 1, NC
