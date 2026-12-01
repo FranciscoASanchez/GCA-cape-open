@@ -24,11 +24,13 @@ pruebas:
 	$(MAKE) -C test/verif_gca_vieja verif fug zmax dc
 	$(MAKE) -C test/tpf
 	$(MAKE) -C test/tpf sens
+	$(MAKE) -C test/tpf memoria
 	$(MAKE) -C test/gc3
 	$(MAKE) -C test/gc3 rr
 	$(MAKE) -C test/gc3 nuevo
 	$(MAKE) -C test/gc3 ciclo
 	$(MAKE) -C test/barrido reducido
+	$(MAKE) -C test/barrido memoria
 
 clean:
 	$(MAKE) -C apps/tpf clean

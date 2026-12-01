@@ -28,8 +28,8 @@ module multiflash
 
 	use thermo_models,    only: pr, NCM, thermo_model, thermo_work, thermo_work_reset
 	use fugacity,         only: lnphi_TP
-	use multiphase_types, only: NFLM, KIND_SOLID, solid_data, phase_set, multiflash_options, trial_state, &
-	                            MF_OK, MF_CYCLE, MF_THERMO, MF_MAX_PHASES, MF_BAD_INPUT
+	use multiphase_types, only: NFLM, KIND_SOLID, solid_data, phase_set, multiflash_options, trial_state, multiflash_memory, &
+	                            MF_OK, MF_NO_CONV, MF_CYCLE, MF_THERMO, MF_MAX_PHASES, MF_BAD_INPUT
 	use pure_solids,      only: pure_solid_lnphi
 	use phase_split,      only: split_ss_gdem, split_newton
 	use stability,        only: stability_test
@@ -43,15 +43,11 @@ module multiflash
 contains
 
 !-------------------------------------------------------------------------------
-!	z_feed(NC): feed (normalized here; a zero amount is replaced by 1e-20, as GC3).
-!	ps (out): phase set of the result: fluid phases first, then one phase per pure solid.
-!	info (out): MF_OK, MF_BAD_INPUT (a negative amount, or all zero: ps%NF = 0), MF_CYCLE (cycle limit, or a vanished phase proposed again: ps is the
-!	  current phase set), MF_MAX_PHASES (a new phase would exceed NFLM: ps is the current
-!	  phase set, not stable), MF_THERMO; a split not converged does not stop the calculation
-!	  (as GC3), the stability test of the next cycle decides.
-!	opts (optional): options (defaults of multiflash_options). sol (optional): pure-solid data.
-!	nCycles (optional, out): stability tests performed.
-	subroutine flash_tp_multi (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles)
+!	Multiphase flash at (T, P, z) (arguments: see flash_tp_multi_core), with optional memory of
+!	the last solution (mem, see multiflash_memory). Without mem, it is flash_tp_multi_core. With
+!	mem in mode 1, the calculation starts from the stored phase set; if that start does not end
+!	with MF_OK, the flash is repeated from the feed. The memory is updated with every solution.
+	subroutine flash_tp_multi (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles, mem)
 
 		type(thermo_model), intent(inout)              :: model
 		integer, intent(in)                            :: NC
@@ -61,8 +57,75 @@ contains
 		type(multiflash_options), intent(in), optional :: opts
 		type(solid_data), intent(in), optional         :: sol
 		integer, intent(out), optional                 :: nCycles
+		type(multiflash_memory), intent(inout), optional :: mem
+
+		logical :: usable
+		integer :: k, nflu
+
+		if (.not. present(mem)) then
+		  call flash_tp_multi_core (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles)
+		  return
+		endif
+		usable = mem%valid .and. mem%mode >= 1 .and. mem%NC == NC
+		if (usable) then
+		  call flash_tp_multi_core (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles, mem, from_memory = .true.)
+		  if (info == MF_OK) then
+		    mem%n_from_memory = mem%n_from_memory + 1
+		  else
+		    mem%n_fallback = mem%n_fallback + 1
+		    usable = .false.
+		  endif
+		endif
+		if (.not. usable) call flash_tp_multi_core (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles, mem, &
+		                                            from_memory = .false.)
+		if (info /= MF_OK) return
+!		Memory update: fluid phases first in ps, then one phase per pure solid
+		mem%valid = .true.; mem%NC = NC; mem%T = T; mem%P = P
+		mem%z(:NC) = z_feed(:NC)/sum(z_feed(:NC))
+		nflu = 0
+		mem%solid_on = .false.; mem%beta_s = 0
+		do k = 1, ps%NF
+		  if (ps%kind(k) == KIND_SOLID) then
+		    mem%solid_on(ps%solid_of(k)) = .true.
+		    mem%beta_s(ps%solid_of(k)) = ps%beta(k)
+		  else
+		    nflu = nflu + 1
+		    mem%beta(nflu) = ps%beta(k); mem%y(:NC,nflu) = ps%y(:NC,k)
+		  endif
+		enddo
+		mem%NF = nflu
+		mem%n_solved = mem%n_solved + 1
+
+	endsubroutine flash_tp_multi
+
+!-------------------------------------------------------------------------------
+!	z_feed(NC): feed (normalized here; a zero amount is replaced by 1e-20, as GC3).
+!	ps (out): phase set of the result: fluid phases first, then one phase per pure solid.
+!	info (out): MF_OK, MF_BAD_INPUT (a negative amount, or all zero: ps%NF = 0), MF_CYCLE (cycle limit, or a vanished phase proposed again: ps is the
+!	  current phase set), MF_MAX_PHASES (a new phase would exceed NFLM: ps is the current
+!	  phase set, not stable), MF_THERMO, MF_NO_CONV (the stability test found stable a phase set
+!	  whose split did not converge, even after two more second-order splits); a split not
+!	  converged does not stop the calculation (as GC3), the stability test of the next cycle decides.
+!	opts (optional): options (defaults of multiflash_options). sol (optional): pure-solid data.
+!	nCycles (optional, out): stability tests performed.
+	subroutine flash_tp_multi_core (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles, mem, from_memory)
+
+		type(thermo_model), intent(inout)              :: model
+		integer, intent(in)                            :: NC
+		real(pr), intent(in)                           :: T, P, z_feed(NC)
+		type(phase_set), intent(out)                   :: ps
+		integer, intent(out)                           :: info
+		type(multiflash_options), intent(in), optional :: opts
+		type(solid_data), intent(in), optional         :: sol
+		integer, intent(out), optional                 :: nCycles
+		type(multiflash_memory), intent(inout), optional :: mem   ! start (from_memory) and trial phases (out)
+		logical, intent(in), optional                  :: from_memory
 
 		type(multiflash_options) :: op
+		logical  :: start_mem
+		integer  :: lab_feed                     ! label of the feed as a single phase
+		real(pr) :: cZ_feed                     ! and its Z
+		real(pr) :: glim_split                   ! tolerance of the split (op%glim; tighter from the memory)
 		type(trial_state) :: ts
 		type(thermo_work) :: wsf
 		logical  :: solids, can_solid(NCM), solid_on(NCM), solid_rejected(NCM), unstable, repeated
@@ -77,8 +140,12 @@ contains
 		real(pr) :: beta_save(NFLM), y_save(NCM,NFLM), beta_s_save(NCM), beta_new
 		logical  :: solid_on_save(NCM)
 		integer  :: NF_save, j_donor
+		integer  :: n_more                       ! extra second-order splits of a stable, unconverged state
 
 		if (present(opts)) op = opts
+		glim_split = op%glim
+		start_mem = .false.
+		if (present(mem) .and. present(from_memory)) start_mem = from_memory
 		info = MF_OK
 		if (any(z_feed(:NC) < 0) .or. sum(z_feed(:NC)) <= 0) then
 		  info = MF_BAD_INPUT
@@ -93,9 +160,11 @@ contains
 		call lnphi_TP (model, NC, T, P, z(:NC), 0, 0, Zr, lab, IC, lnphi_z(:NC), work = wsf)
 		kr = max(1, min(2, 1 + (IC + 1)/2))
 		NF = 1
+		cZ_feed = Zr(kr); lab_feed = lab(kr)
 		beta(1) = 1; y(:NC,1) = z(:NC); lnphi(:NC,1) = lnphi_z(:NC); Zf(1) = Zr(kr); label(1) = lab(kr)
 		d(:NC) = log(z(:NC)) + lnphi_z(:NC)     ! d(i) as in p. 232 of the book
 		G0 = sum(z(:NC)*d(:NC))
+		gnorm = 0; n_more = 0
 		solid_on = .false.; solid_rejected = .false.; beta_s = 0; lnphi_s = 0; can_solid = .false.
 		if (IC /= 1 .and. IC /= -1) then
 		  info = MF_THERMO
@@ -107,7 +176,11 @@ contains
 		if (solids) call pure_solid_lnphi (model, NC, T, P, sol, lnphi_s(:NC), can_solid(:NC), gc3_constants = op%gc3_constants)
 		solids = solids .and. any(can_solid(:NC))
 !		Memory of the trial phases of the stability analysis for this point
-		ts%status = 0; ts%lnW = 0; ts%U_old = 0
+		if (start_mem) then
+		  ts = mem%ts                           ! trial phases of the previous solution (estimates of Z)
+		else
+		  ts%status = 0; ts%lnW = 0; ts%U_old = 0
+		endif
 		ts%try_pure(:NC) = op%pure_trials
 		ts%reinit_pure = op%reinit_pure_trials
 		ts%multistart = op%reinit_pure_trials
@@ -119,6 +192,37 @@ contains
 		n_rejected = 0
 		G_prev = 0
 		eps_trace = 1E-4_pr
+!		Start from the phase set of a previous solution (multiflash_memory, mode 1): split at the new
+!		(T, P, z) from the stored phases; then the usual cycle, whose stability test confirms the
+!		result. If the split fails, does not converge, or does not lower G below that of the feed
+!		alone (e.g. the phases merged), the start is the feed, as without memory.
+		if (start_mem) then
+		  NF = mem%NF
+		  beta(:NF) = mem%beta(:NF); y(:NC,:NF) = mem%y(:NC,:NF)
+		  solid_on(:NC) = mem%solid_on(:NC) .and. can_solid(:NC)
+		  beta_s(:NC) = merge(mem%beta_s(:NC), 0.0_pr, solid_on(:NC))
+		  if (NF > 1 .or. any(solid_on(:NC))) then
+!		    Tighter tolerance: from a close start the successive substitution converges and stops just
+!		    below glim, whereas from the feed the split usually ends with Newton steps (quadratic,
+!		    far below glim); with glim*1e-4 the results have the accuracy of those without memory
+		    glim_split = 1E-4_pr*op%glim
+		    call split_phases ()
+		    glim_split = op%glim
+		    if (infs /= MF_THERMO) call merge_identical ()
+		    if (infs == MF_THERMO .or. G > -dG_progress) then
+		      call feed_state ()
+		    elseif (dmu_norm() >= 1E4_pr*op%glim) then
+!		      (a split not converged from the memory start is not trusted: the stability test of an
+!		      unconverged state may find it stable, and the flash would end with it)
+		      call feed_state ()
+		    else
+		      d(:NC) = log(y(:NC,NF)) + lnphi(:NC,NF)
+		      G_prev = G
+		    endif
+		  else
+		    call feed_state ()
+		  endif
+		endif
 		do cyc = 1, op%max_cycles + 1
 		  if (cyc > op%max_cycles) then
 		    info = MF_CYCLE
@@ -139,7 +243,29 @@ contains
 		                         op%tol_tpd, op%tpd_shortcut, op%pure_P_factor, op%eigen_search, unstable, kind_new, &
 		                         w(:NC), solid_new, tm_found, tm_minimized = tm_min)
 		  endif
-		  if (.not. unstable) exit
+		  if (.not. unstable) then
+!		    Stable, but the last split did not converge (GC3 ended here: the stability test of an
+!		    unconverged state can find it stable, and the result had chemical potential differences
+!		    up to ~1e-3 in a small phase): the split goes on with the second-order method and the
+!		    stability test is repeated; MF_NO_CONV after two attempts. Measured on the result itself
+!		    (dmu_norm: the gnorm returned by split_newton is that of the start of its last iteration,
+!		    in its own variables), with threshold 1e4*glim (z_i dmu_i ~ 1e-6; the case found had ~5e-8)
+		    if (dmu_norm() < 1E4_pr*op%glim .or. (NF <= 1 .and. .not. any(solid_on(:NC)))) exit
+		    if (n_more >= 2) then
+		      info = MF_NO_CONV
+		      exit
+		    endif
+		    n_more = n_more + 1
+		    call newton_more ()
+		    if (infs == MF_THERMO) then
+		      info = MF_THERMO
+		      exit
+		    endif
+		    call merge_identical ()
+		    d(:NC) = log(y(:NC,NF)) + lnphi(:NC,NF)
+		    G_prev = min(G_prev, G)
+		    cycle
+		  endif
 !		  Tolerance of the trace components of the split (EPSV of GC3), from the minimization of tm
 		  eps_trace = 1E-4_pr
 		  if (tm_min /= 0 .and. abs(tm_min) < 0.01_pr) eps_trace = 1E-3_pr*sqrt(abs(tm_min))
@@ -175,37 +301,10 @@ contains
 		    solid_on(solid_new) = .true.
 		  endif
 !		  Phase split: successive substitution with GDEM, then second order if not converged
-		  if (solids) then
-		    call split_ss_gdem (model, NC, T, P, z(:NC), G0, NF, beta, y(:NC,:), infs, op%glim, op%gdem_cycles, &
-		                        op%gdem_steps, G, gnorm, can_solid(:NC), lnphi_s(:NC), beta_s(:NC), &
-		                        lnphi = lnphi(:NC,:), Zf = Zf, label = label)
-		    solid_on(:NC) = beta_s(:NC) > 0
-		  else
-		    call split_ss_gdem (model, NC, T, P, z(:NC), G0, NF, beta, y(:NC,:), infs, op%glim, op%gdem_cycles, &
-		                        op%gdem_steps, G, gnorm, lnphi = lnphi(:NC,:), Zf = Zf, label = label)
-		  endif
+		  call split_phases ()
 		  if (infs == MF_THERMO) then
 		    info = MF_THERMO
 		    exit
-		  endif
-		  if (gnorm >= op%glim) then
-		    nphases = NF + count(solid_on(:NC))
-		    if (any(solid_on(:NC))) nphases = NF + 1
-		    step_max = 0.2_pr
-		    if (nphases == 2) step_max = 0.5_pr
-		    if (any(solid_on(:NC))) then
-		      call split_newton (model, NC, T, P, z(:NC), G0, NF, beta, y(:NC,:), infs, op%glim, op%newton_iter, &
-		                         step_max, eps_trace, G, gnorm, solid_on(:NC), lnphi_s(:NC), beta_s(:NC), &
-		                         lnphi = lnphi(:NC,:), Zf = Zf, label = label)
-		      solid_on(:NC) = beta_s(:NC) > 0
-		    else
-		      call split_newton (model, NC, T, P, z(:NC), G0, NF, beta, y(:NC,:), infs, op%glim, op%newton_iter, &
-		                         step_max, eps_trace, G, gnorm, lnphi = lnphi(:NC,:), Zf = Zf, label = label)
-		    endif
-		    if (infs == MF_THERMO) then
-		      info = MF_THERMO
-		      exit
-		    endif
 		  endif
 		  call merge_identical ()
 		  eps_trace = 1E-4_pr
@@ -266,8 +365,83 @@ contains
 		  G_prev = min(G_prev, G)
 		enddo
 		call fill_result ()
+		if (present(mem)) mem%ts = ts
 
 	contains
+
+!		Phase split of the current phase set: successive substitution with GDEM, then second
+!		order if not converged. infs (out of the host): MF_THERMO if the model failed.
+		subroutine split_phases ()
+			if (solids) then
+			  call split_ss_gdem (model, NC, T, P, z(:NC), G0, NF, beta, y(:NC,:), infs, glim_split, op%gdem_cycles, &
+			                      op%gdem_steps, G, gnorm, can_solid(:NC), lnphi_s(:NC), beta_s(:NC), &
+			                      lnphi = lnphi(:NC,:), Zf = Zf, label = label)
+			  solid_on(:NC) = beta_s(:NC) > 0
+			else
+			  call split_ss_gdem (model, NC, T, P, z(:NC), G0, NF, beta, y(:NC,:), infs, glim_split, op%gdem_cycles, &
+			                      op%gdem_steps, G, gnorm, lnphi = lnphi(:NC,:), Zf = Zf, label = label)
+			endif
+			if (infs == MF_THERMO) return
+			if (gnorm >= glim_split) then
+			  nphases = NF + count(solid_on(:NC))
+			  if (any(solid_on(:NC))) nphases = NF + 1
+			  step_max = 0.2_pr
+			  if (nphases == 2) step_max = 0.5_pr
+			  if (any(solid_on(:NC))) then
+			    call split_newton (model, NC, T, P, z(:NC), G0, NF, beta, y(:NC,:), infs, glim_split, op%newton_iter, &
+			                       step_max, eps_trace, G, gnorm, solid_on(:NC), lnphi_s(:NC), beta_s(:NC), &
+			                       lnphi = lnphi(:NC,:), Zf = Zf, label = label)
+			    solid_on(:NC) = beta_s(:NC) > 0
+			  else
+			    call split_newton (model, NC, T, P, z(:NC), G0, NF, beta, y(:NC,:), infs, glim_split, op%newton_iter, &
+			                       step_max, eps_trace, G, gnorm, lnphi = lnphi(:NC,:), Zf = Zf, label = label)
+			  endif
+			endif
+		endsubroutine split_phases
+
+!		More iterations of the second-order split from the current phase set (a split that did not
+!		converge). infs (out of the host).
+		subroutine newton_more ()
+			nphases = NF
+			if (any(solid_on(:NC))) nphases = NF + 1
+			step_max = 0.2_pr
+			if (nphases == 2) step_max = 0.5_pr
+			if (any(solid_on(:NC))) then
+			  call split_newton (model, NC, T, P, z(:NC), G0, NF, beta, y(:NC,:), infs, op%glim, 3*op%newton_iter, &
+			                     step_max, eps_trace, G, gnorm, solid_on(:NC), lnphi_s(:NC), beta_s(:NC), &
+			                     lnphi = lnphi(:NC,:), Zf = Zf, label = label)
+			  solid_on(:NC) = beta_s(:NC) > 0
+			else
+			  call split_newton (model, NC, T, P, z(:NC), G0, NF, beta, y(:NC,:), infs, op%glim, 3*op%newton_iter, &
+			                     step_max, eps_trace, G, gnorm, lnphi = lnphi(:NC,:), Zf = Zf, label = label)
+			endif
+		endsubroutine newton_more
+
+!		Convergence of the current phase set measured on the result: sum of (z_i dmu_ij)^2 of every
+!		fluid phase and pure solid against the last fluid phase (amounts of a component in a phase
+!		below 1e-15 excluded, as n_trace in phase_properties)
+		real(pr) function dmu_norm ()
+			integer  :: i1, j1
+			real(pr) :: mu_ref
+			dmu_norm = 0
+			do i1 = 1, NC
+			  if (.not. (y(i1,NF) > 0)) cycle
+			  mu_ref = log(y(i1,NF)) + lnphi(i1,NF)
+			  do j1 = 1, NF - 1
+			    if (beta(j1)*y(i1,j1) >= 1E-15_pr) dmu_norm = dmu_norm + (z(i1)*(log(y(i1,j1)) + lnphi(i1,j1) - mu_ref))**2
+			  enddo
+			  if (solid_on(i1)) dmu_norm = dmu_norm + (z(i1)*(lnphi_s(i1) - mu_ref))**2
+			enddo
+		endfunction dmu_norm
+
+!		The feed as the only phase (start without memory)
+		subroutine feed_state ()
+			NF = 1
+			beta(1) = 1; y(:NC,1) = z(:NC); lnphi(:NC,1) = lnphi_z(:NC); Zf(1) = cZ_feed; label(1) = lab_feed
+			d(:NC) = log(z(:NC)) + lnphi_z(:NC)
+			solid_on = .false.; beta_s = 0
+			G = 0; G_prev = 0; gnorm = 0
+		endsubroutine feed_state
 
 !		Two fluid phases with the same composition are one phase (e.g. a phase added with
 !		amount 1e-16 that the split did not move: GC3 printed such pairs as two phases); and a
@@ -318,6 +492,6 @@ contains
 			ps%lnf(:NC) = d(:NC)
 		endsubroutine fill_result
 
-	endsubroutine flash_tp_multi
+	endsubroutine flash_tp_multi_core
 
 endmodule multiflash

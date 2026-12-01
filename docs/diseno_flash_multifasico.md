@@ -303,6 +303,11 @@ Requisito del autor (CLAUDE.md). Diseño para el flash multifásico (y después 
 - Sensibilidad: en la solución, el gradiente de G en θ es nulo; derivando respecto de un parámetro p (T, P, zₖ), H·dθ/dp = −∂g/∂p, con el hessiano de `split_newton` ya armado en la solución (factorizarlo una vez) y ∂g/∂p de ∂ln φ/∂T, ∂ln φ/∂P (que `lnphi_TP` ya calcula) y de la dependencia explícita de g en z. Con la cantidad de fases fija (en modo 2 se saltea la estabilidad; con un cambio grande se inicializa con la extrapolación y se hace la estabilidad).
 - Volumen: con los V guardados y sus derivadas, cada fase arranca `Z_TP` con estimación (iGues > 0), entre llamadas y dentro de las iteraciones (también en `tpd_minimize`). Asociación: extrapolar Xs (módulo `association`).
 
+### Implementación, modo 1 (2026-12-01)
+
+- `multiflash_memory` en `multiphase_types` (no guarda todavía V ni la sensibilidad); `flash_tp_multi` envoltorio de `flash_tp_multi_core`. Detalle y resultados en CLAUDE.md ("Memoria del flash multifásico, modo 1").
+- Resultado del barrido: el arranque desde la memoria siempre converge al mismo conjunto de fases, pero la ganancia es de 21 %: la prueba de estabilidad de confirmación domina el costo (en un punto estable todas las minimizaciones de tm terminan en la solución trivial y corren los arranques múltiples y `ONEDIR`). Opciones: (1) abaratar esa prueba usando la memoria (p. ej. arranques múltiples y `ONEDIR` solo si el conjunto de fases cambió o si la prueba desde las fases de prueba guardadas no es concluyente); (2) modo 2 con la sensibilidad del reparto, sin prueba de estabilidad para cambios chicos (criterio (b): residuo y, para no perder la aparición de una fase, tpd de las fases de prueba guardadas en sus mínimos anteriores).
+- Hallazgo 22 (CLAUDE.md): `MF_OK` con reparto no convergido; corregido con `dmu_norm` y `MF_NO_CONV`.
 ### Niveles del reparto en GC3 (aclaración)
 
 - `PITON`: Rachford-Rice multifásico, minimización de Q(β) **con φ constantes** (paso interno).

@@ -32,8 +32,9 @@ sens_flash.$(X): $(FUENTES) sens_flash.f90
 
 memoria: memoria.$(X)
 	@d=$$(mktemp -d); cp ../FOR01*.DAT $$d; cd $$d; \
-	  for f in "$(CURDIR)"/entradas/*.txt; do "$(CURDIR)/memoria.$(X)" "$$f" | tr -d '\r'; done; \
-	  cd "$(CURDIR)"; rm -rf $$d
+	  for f in "$(CURDIR)"/entradas/*.txt; do "$(CURDIR)/memoria.$(X)" "$$f" | tr -d '\r'; done > salida.txt; \
+	  cat salida.txt; r=0; if grep -q CHECK salida.txt; then r=1; echo "memoria: CHECK"; fi; \
+	  cd "$(CURDIR)"; rm -rf $$d; exit $$r
 
 memoria.$(X): $(FUENTES) memoria.f90
 	mkdir -p mod_mem

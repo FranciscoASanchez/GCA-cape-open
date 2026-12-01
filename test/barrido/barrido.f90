@@ -23,7 +23,12 @@
 !  liquid-liquid region up to its plait point. Also reported: the smallest distance between two
 !  fluid phases found, max_i |y_i1 - y_i2| (how close to a critical point the path got).
 !
-!  Usage: barrido GCTHREE.DAT [nT nP nrand [nsub]]   (defaults 12 12 100 0)
+!  Memory mode (6th argument 1): each flash with a multiflash_memory (one per feed, in the order of
+!  the grid: P increasing at each T; one for the whole path), checked as above, and compared with
+!  the flash without memory: number of phases and max |ln f_i| difference (equal equilibria have
+!  equal fugacities, whatever the order of the phases); times of both.
+!
+!  Usage: barrido GCTHREE.DAT [nT nP nrand [nsub [memory]]]   (defaults 12 12 100 0 0)
 !  Output: one summary line on the screen; failures in barrido_fallas.txt.
 !===============================================================================
 program barrido
@@ -31,7 +36,7 @@ program barrido
 	use thermo_models,    only: pr, NCM, thermo_model, thermo_work, thermo_work_reset, atm2bar
 	use gca_tools,        only: gca_load_legacy
 	use fugacity,         only: lnphi_TP
-	use multiphase_types, only: NFLM, KIND_SOLID, solid_data, phase_set, multiflash_options, MF_OK
+	use multiphase_types, only: NFLM, KIND_SOLID, solid_data, phase_set, multiflash_options, MF_OK, multiflash_memory
 	use multiflash,       only: flash_tp_multi
 	use pure_solids,      only: pure_solid_lnphi
 	implicit none
@@ -53,6 +58,12 @@ program barrido
 	real(pr) :: aux(NCM), zin(NCM,NPTM), Tin(NPTM), Pin(NPTM), feeds(NCM,NFEEDM), z(NCM)
 	real(pr) :: Tmin, Tmax, Pmin, Pmax, T, Patm, P, err_mass, err_fug, tpd_min, G, t0, t1, worst(5)
 	real(pr) :: lnphi_s(NCM)
+	logical  :: use_mem
+	type(multiflash_memory) :: mem
+	type(phase_set) :: ps0
+	integer  :: info0, n_dnf, imem
+	integer(8) :: c0, c1, crate, t_mem, t_nomem
+	real(pr) :: dlnf
 
 	call get_command_argument (1, arg)
 	nT = 12; nP = 12; nrand = 100
@@ -67,6 +78,14 @@ program barrido
 	  call get_command_argument (5, arg); read (arg, *) nsub
 	  call get_command_argument (1, arg)
 	endif
+	use_mem = .false.
+	if (command_argument_count() >= 6) then
+	  call get_command_argument (6, arg); read (arg, *) imem
+	  use_mem = imem > 0
+	  call get_command_argument (1, arg)
+	endif
+	n_dnf = 0; dlnf = 0; t_mem = 0; t_nomem = 0
+	call system_clock (count_rate = crate)
 	open (newunit = u, file = trim(arg), status = 'old')
 	open (newunit = ulog, status = 'scratch')
 	read (u, *) imodel, NC, solid_flag
@@ -134,6 +153,7 @@ program barrido
 	  call one_point (npts)
 	else
 	do k = 1, nfeed
+	  mem%valid = .false.                   ! a new memory for each feed (counters accumulated)
 	  do it = 1, nT
 	    T = Tmin + (Tmax - Tmin)*(it - 1)/max(nT - 1, 1)
 	    do ip = 1, nP
@@ -148,6 +168,9 @@ program barrido
 	write (*, '("flashes ", I5, "  phases 1/2/3/4+: ", 4I5, "  | failures: info ", I4, "  mass ", I4, "  fug ", I4, "  stab ", I4, &
 	  & "  gibbs ", I4, "  | worst: mass ", ES8.1, "  fug ", ES8.1, "  tpd ", ES9.2, "  | ", F6.2, " ms/flash")') &
 	  nflash, nphases(1), nphases(2), nphases(3), sum(nphases(4:)), nfail, worst(2), worst(3), -worst(4), 1000*(t1 - t0)/nflash
+	if (use_mem) write (*, '("    memory: from memory ", I5, "  fallback ", I4, "  | vs. without memory: different number of phases ", I4, &
+	  & "  max |d ln f| ", ES8.1, "  | time with/without ", 2F8.3, " s")') mem%n_from_memory, mem%n_fallback, n_dnf, dlnf, &
+	  real(t_mem, pr)/crate, real(t_nomem, pr)/crate
 	if (dmin_phases < huge(1.0_pr)) write (*, '("    smallest distance between two fluid phases: ", ES10.3)') dmin_phases
 
 contains
@@ -156,7 +179,31 @@ contains
 		integer, intent(in) :: k
 		integer :: j1, j2
 	      P = Patm*atm2bar
-	      if (has_solid) then
+	      if (use_mem) then
+	        call system_clock (c0)
+	        if (has_solid) then
+	          call flash_tp_multi (model, NC, T, P, z(:NC), ps, info, op, sol, nCycles = ncyc, mem = mem)
+	        else
+	          call flash_tp_multi (model, NC, T, P, z(:NC), ps, info, op, nCycles = ncyc, mem = mem)
+	        endif
+	        call system_clock (c1); t_mem = t_mem + (c1 - c0)
+	        call system_clock (c0)
+	        if (has_solid) then
+	          call flash_tp_multi (model, NC, T, P, z(:NC), ps0, info0, op, sol)
+	        else
+	          call flash_tp_multi (model, NC, T, P, z(:NC), ps0, info0, op)
+	        endif
+	        call system_clock (c1); t_nomem = t_nomem + (c1 - c0)
+	        if (info == MF_OK .and. info0 == MF_OK) then
+	          if (ps%NF /= ps0%NF) then
+	            n_dnf = n_dnf + 1
+	            write (uf, '("   memory: different number of phases ", I2, " (without memory ", I2, ") at ", F9.2, ES12.4)') &
+	              ps%NF, ps0%NF, T, Patm
+	          else
+	            dlnf = max(dlnf, maxval(abs(ps%lnf(:NC) - ps0%lnf(:NC))))
+	          endif
+	        endif
+	      elseif (has_solid) then
 	        call flash_tp_multi (model, NC, T, P, z(:NC), ps, info, op, sol, nCycles = ncyc)
 	      else
 	        call flash_tp_multi (model, NC, T, P, z(:NC), ps, info, op, nCycles = ncyc)

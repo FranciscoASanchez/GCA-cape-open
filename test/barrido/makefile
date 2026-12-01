@@ -20,6 +20,11 @@ barrido: build/barrido.$(X)
 reducido: build/barrido.$(X)
 	X=$(X) ./corre_barrido.sh build/barrido.$(X) 6 6 50
 
+# Memory mode (multiflash_memory): every flash with the memory, checked and compared with the flash
+# without memory; reduced grid in make pruebas
+memoria: build/barrido.$(X)
+	X=$(X) ./corre_barrido.sh build/barrido.$(X) 6 6 50 0 1
+
 build/barrido.$(X): $(FUENTES) barrido.f90
 	mkdir -p build/mod
 	$(FC) $(OPT2) $(DIAG) $(call modules,build/mod) $(call objdir,build/mod) $(call exe,build/barrido.$(X)) $(FUENTES) barrido.f90
@@ -27,4 +32,4 @@ build/barrido.$(X): $(FUENTES) barrido.f90
 clean:
 	rm -rf build
 
-.PHONY: barrido reducido clean
+.PHONY: barrido reducido memoria clean

@@ -13,7 +13,7 @@ module multiphase_types
 
 	private
 	public :: NFLM, NSOLM, NPM, KIND_VAPOUR, KIND_LIQUID, KIND_FLUID, KIND_SOLID
-	public :: solid_data, phase_set, multiflash_options, trial_state
+	public :: solid_data, phase_set, multiflash_options, trial_state, multiflash_memory
 	public :: MF_OK, MF_NO_CONV, MF_CYCLE, MF_THERMO, MF_MAX_PHASES, MF_BAD_INPUT
 
 	integer, parameter :: NFLM = 4              ! fluid phases (1 vapour + 3 liquids)
@@ -71,6 +71,24 @@ module multiphase_types
 	  logical  :: reinit_pure = .false.         ! reinitialize the pure trial phases also in multiphase states
 	                                            ! (GC3 does it only with one phase)
 	end type trial_state
+
+!	Memory of the last solution of the multiphase flash, for the start of the next one (one per
+!	stream, unit or thread, kept by the caller; no module state). Modes:
+!	  0: always solve from the feed;
+!	  1: (default) split at the new (T, P, z) from the stored phase set, then the usual cycle of
+!	     stability test and split (the final stability test confirms the result).
+	type multiflash_memory
+	  integer  :: mode = 1
+	  logical  :: valid = .false.
+	  integer  :: NC = 0
+	  real(pr) :: T = 0, P = 0, z(NCM) = 0
+	  integer  :: NF = 0                        ! fluid phases
+	  real(pr) :: beta(NFLM) = 0, y(NCM,NFLM) = 0
+	  logical  :: solid_on(NCM) = .false.       ! pure solids present
+	  real(pr) :: beta_s(NCM) = 0
+	  type(trial_state) :: ts                   ! trial phases of the last stability test
+	  integer  :: n_solved = 0, n_from_memory = 0, n_fallback = 0   ! counters
+	end type multiflash_memory
 
 !	Options of the multiphase flash
 	type multiflash_options

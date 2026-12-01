@@ -149,6 +149,12 @@ program memoria
 	  real(it_m2a, pr)/max(n_pert, 1), err_m1, err_m2b, n_m2b_acc, err_m2a, n_m2a_acc, n_path, &
 	  real(it_path0, pr)/max(n_path, 1), real(it_path1, pr)/max(n_path, 1), real(t_path0, pr)/rate, &
 	  real(t_path1, pr)/rate, err_path, mem%n_fallback, n_fail
+!	Acceptance: no failures nor fallbacks; mode 1 and path at the convergence tolerance of the
+!	exact solution; mode 2 with criterion 2 within the order of tol_accept (criterion 1 has no
+!	bound: it may accept a poor extrapolation, see the header)
+	if (n_fail > 0 .or. mem%n_fallback > 0 .or. err_m1 > 1E-7_pr .or. err_path > 1E-7_pr .or. err_m2b > 1E-6_pr) then
+	  write (*, '("  CHECK")')
+	endif
 
 contains
 
