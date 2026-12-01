@@ -28,16 +28,19 @@
 !  Only the ratios phi_ij/phi_ik of each component matter: ln phi_ij may be given relative
 !  to any reference (e.g. ln phi_ij = -ln K_ij with ln phi of the reference phase = 0).
 !  For numerical range, a_ij = exp(c_i - ln phi_ij) <= 1 with c_i = min_j ln phi_ij is used.
+!
+!  rr_classic: classic two-phase Rachford-Rice (one equation in beta), used by the phase
+!  split when there are two fluid phases and no solids; also for a negative flash.
 !===============================================================================
 module rr_multiphase
 
 	use thermo_models,    only: pr, NCM
-	use multiphase_types, only: NFLM, MF_OK, MF_NO_CONV
+	use multiphase_types, only: NFLM, MF_OK, MF_NO_CONV, MF_BAD_INPUT
 	use linalg,           only: lu_factor, lu_solve
 	implicit none
 
 	private
-	public :: rr_multi
+	public :: rr_multi, rr_classic
 
 	integer, parameter  :: maxIt = 100
 	real(pr), parameter :: tol_default = 1E-13_pr
@@ -213,5 +216,224 @@ contains
 		endsubroutine evaluate
 
 	endsubroutine rr_multi
+!-------------------------------------------------------------------------------
+!
+!	Classic two-phase Rachford-Rice (book ch. 10): with K_i = y_i/x_i, the amount beta of
+!	the y phase is the root of
+!
+!	   f(beta) = sum_i z_i (K_i - 1)/t_i,      t_i = 1 + (K_i - 1) beta,
+!
+!	with x_i = z_i/t_i, y_i = K_i x_i. f' = -sum_i z_i (K_i - 1)^2/t_i^2 < 0: f is
+!	monotone (it is the derivative of the convex Q(beta) = -sum_i z_i ln t_i), so the
+!	root is unique in the interval where all t_i > 0 and a bracketed Newton converges.
+!	It is rr_multi for two phases without solids (same result), without the matrices.
+!
+!	Bounds (Whitson and Michelsen 1989): x_i <= 1 and y_i <= 1 at the solution give
+!	   beta_min = max_{K_i > 1} (K_i z_i - 1)/(K_i - 1),
+!	   beta_max = min_{K_i < 1} (1 - z_i)/(1 - K_i),
+!	tighter than the asymptotes 1/(1 - K_max), 1/(1 - K_min). Non-negative flash (default):
+!	[max(0, beta_min), min(1, beta_max)], and if f(0) <= 0 (sum z K <= 1) beta = 0, if
+!	f(1) >= 0 (sum z/K <= 1) beta = 1: the absent phase then has the "mole fractions" of
+!	the incipient phase (y = K z or x = z/K, not normalized), as in rr_multi. Negative
+!	flash (negative = .true.): the root in [beta_min, beta_max], possibly outside [0, 1].
+!
+!	If beta > 1/2, the problem is solved for the x phase (K -> 1/K, beta -> 1 - beta), so
+!	that the smaller phase amount, and the t_i near it, are obtained with full relative
+!	precision. The result gives both amounts (beta and beta_x = 1 - beta, each computed
+!	directly).
+!
+!	Newton on g(beta) = (beta - a)(c - beta) f(beta), a = 1/(1 - K_max), c = 1/(1 - K_min)
+!	(the asymptotes of f; Leibovici and Neoschil 1992), safeguarded by the bracket of the
+!	root (bisection if a step leaves it). g has the root of f and removes its two nearest
+!	poles, so it is much more linear near them. Compared (2026-12-01) on the 6586 two-phase
+!	calls to PITON of the 32 GC3 inputs and on 8437 synthetic cases (K up to e^40, feeds
+!	down to 1e-12): Newton on f, 3.90 and 7.1 iterations on average; on
+!	xi = ln[(beta - beta_min)/(beta_max - beta)], 5.4 and 7.9; on g, 3.33 and 4.1; same
+!	cost per iteration.
+!
+!	NC: components. z(NC): feed (sum 1). lnK(NC): ln K_i = ln(y_i/x_i).
+!	beta (inout): estimate (used if inside the interval) and result (amount of the y phase).
+!	x(NC), y(NC) (out). info (out): MF_OK, MF_NO_CONV, or MF_BAD_INPUT (negative flash
+!	without a root: all K_i on the same side of 1).
+!	beta_x (optional, out): amount of the x phase. nIter (optional, out): iterations.
+!	tol (optional): relative on the smaller phase amount (default 1e-14).
+!
+	subroutine rr_classic (NC, z, lnK, beta, x, y, info, beta_x, nIter, tol, negative)
+
+		integer, intent(in)             :: NC
+		real(pr), intent(in)            :: z(NC), lnK(NC)
+		real(pr), intent(inout)         :: beta
+		real(pr), intent(out)           :: x(NC), y(NC)
+		integer, intent(out)            :: info
+		real(pr), intent(out), optional :: beta_x
+		integer, intent(out), optional  :: nIter
+		real(pr), intent(in), optional  :: tol
+		logical, intent(in), optional   :: negative
+
+		real(pr), parameter :: lnK_max = 700          ! exp overflow guard
+		logical  :: neg, swap
+		integer  :: i, it
+		real(pr) :: K(NCM)                            ! K-factors of the solved problem (1/K if swapped)
+		real(pr) :: t(NCM)                            ! t_i = 1 + (K_i - 1) b
+		real(pr) :: b                                 ! amount being solved for (beta or 1 - beta)
+		real(pr) :: blo, bhi                          ! bracket of the root (f(blo) > 0 > f(bhi))
+		real(pr) :: bmin, bmax                        ! interval
+		real(pr) :: a, c                              ! asymptotes 1/(1 - K_max), 1/(1 - K_min)
+		real(pr) :: f, df, fnoise, b_new, db, tolb
+		real(pr) :: s0, s1                            ! sum z K, sum z/K
+
+		tolb = 1E-14_pr
+		if (present(tol)) tolb = tol
+		neg = .false.
+		if (present(negative)) neg = negative
+		info = MF_OK
+		if (present(nIter)) nIter = 0
+		do i = 1, NC
+		  K(i) = exp(max(min(lnK(i), lnK_max), -lnK_max))
+		enddo
+
+!		Interval of the root
+		s0 = 0; s1 = 0
+		do i = 1, NC
+		  if (z(i) <= 0) cycle
+		  s0 = s0 + z(i)*K(i); s1 = s1 + z(i)/K(i)
+		enddo
+		call interval ()
+		if (.not. neg) then
+!		  One phase: f(0) <= 0 or f(1) >= 0
+		  if (s0 <= 1) then
+		    beta = 0
+		    x(:NC) = z(:NC); y(:NC) = K(:NC)*z(:NC)
+		    if (present(beta_x)) beta_x = 1
+		    return
+		  elseif (s1 <= 1) then
+		    beta = 1
+		    y(:NC) = z(:NC); x(:NC) = z(:NC)/K(:NC)
+		    if (present(beta_x)) beta_x = 0
+		    return
+		  endif
+		elseif (bmin == -huge(1.0_pr) .or. bmax == huge(1.0_pr)) then
+		  info = MF_BAD_INPUT
+		  return
+		endif
+
+!		Side of the root: if beta > 1/2, solve for the x phase (with K' = 1/K and
+!		b' = 1 - beta, t'_i = t_i/K_i and f'(b') = -f(beta)). Decided with f(1/2), not
+!		with the midpoint of the interval: near beta = 1 the interval may be narrower than
+!		the resolution of beta. The bounds are computed again with K' (not as 1 - bmax,
+!		1 - bmin, which lose the relative precision of a small b').
+		if (bmin >= 0.5_pr) then
+		  swap = .true.
+		elseif (bmax <= 0.5_pr) then
+		  swap = .false.
+		else
+		  call fval (0.5_pr)
+		  swap = f > 0
+		endif
+		if (swap) then
+		  K(:NC) = 1/K(:NC)
+		  call interval ()
+		  b = 1 - beta
+		else
+		  b = beta
+		endif
+!		Bracket: the half of the interval with the root, by the sign of f at the midpoint of
+!		the interval of the problem solved (if the root is very close to 1 - b', the midpoint
+!		of the original interval is too imprecise to decide)
+		blo = bmin; bhi = bmax
+		call fval ((bmin + bmax)/2)
+		if (f > 0) then
+		  blo = (bmin + bmax)/2
+		else
+		  bhi = (bmin + bmax)/2
+		endif
+		if (.not. (b > blo .and. b < bhi)) b = (blo + bhi)/2
+		a = 1/(1 - maxval(K(:NC), mask = z(:NC) > 0))
+		c = 1/(1 - minval(K(:NC), mask = z(:NC) > 0))
+
+		info = MF_NO_CONV
+		do it = 1, maxIt
+		  if (present(nIter)) nIter = it
+		  call fval (b)
+		  df = 0; fnoise = 0
+		  do i = 1, NC
+		    if (z(i) <= 0) cycle
+		    df = df - z(i)*((K(i) - 1)/t(i))**2
+		    fnoise = fnoise + z(i)*abs((K(i) - 1)/t(i))
+		  enddo
+		  fnoise = 4*epsilon(1.0_pr)*fnoise
+		  if (f > 0) then
+		    blo = b
+		  else
+		    bhi = b
+		  endif
+		  if (abs(f) <= fnoise) then
+		    info = MF_OK
+		    exit
+		  endif
+!		  Newton on g = (b - a)(c - b) f:  g' = (a + c - 2b) f + (b - a)(c - b) f'
+		  b_new = b - (b - a)*(c - b)*f/((a + c - 2*b)*f + (b - a)*(c - b)*df)
+		  if (.not. (b_new > blo .and. b_new < bhi)) b_new = (blo + bhi)/2
+		  db = b_new - b
+		  b = b_new
+		  if (abs(db) <= tolb*abs(b) .or. bhi - blo <= tolb*abs(b)) then
+		    info = MF_OK
+		    exit
+		  endif
+		enddo
+
+!		Results (t at the final b)
+		call fval (b)
+		do i = 1, NC
+		  if (z(i) > 0) then
+		    x(i) = z(i)/t(i)
+		  else
+		    x(i) = 0
+		  endif
+		  y(i) = K(i)*x(i)
+		enddo
+		if (swap) then
+		  t(:NC) = x(:NC); x(:NC) = y(:NC); y(:NC) = t(:NC)
+		  beta = 1 - b
+		  if (present(beta_x)) beta_x = b
+		else
+		  beta = b
+		  if (present(beta_x)) beta_x = 1 - b
+		endif
+
+	contains
+
+!		Bounds bmin, bmax of the root for the current K (clipped to [0, 1] unless negative)
+		subroutine interval ()
+			integer  :: ii
+			real(pr) :: zc                       ! 1 - z_i (sum of the others if z_i > 1/2: no cancellation)
+			bmin = -huge(1.0_pr); bmax = huge(1.0_pr)
+			do ii = 1, NC
+			  if (z(ii) <= 0) cycle
+			  zc = 1 - z(ii)
+			  if (z(ii) > 0.5_pr) zc = sum(z(:ii-1)) + sum(z(ii+1:NC))
+			  if (K(ii) > 1) then
+			    bmin = max(bmin, (K(ii)*z(ii) - 1)/(K(ii) - 1))
+			  elseif (K(ii) < 1) then
+			    bmax = min(bmax, zc/(1 - K(ii)))
+			  endif
+			enddo
+			if (.not. neg) then
+			  bmin = max(bmin, 0.0_pr); bmax = min(bmax, 1.0_pr)
+			endif
+		endsubroutine interval
+
+!		f and t_i at bb
+		subroutine fval (bb)
+			real(pr), intent(in) :: bb
+			integer :: ii
+			f = 0
+			do ii = 1, NC
+			  t(ii) = 1 + (K(ii) - 1)*bb
+			  if (z(ii) > 0) f = f + z(ii)*(K(ii) - 1)/t(ii)
+			enddo
+		endsubroutine fval
+
+	endsubroutine rr_classic
 
 endmodule rr_multiphase

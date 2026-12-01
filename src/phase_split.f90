@@ -30,7 +30,7 @@ module phase_split
 	use thermo_models,    only: pr, NCM, thermo_model, thermo_work, thermo_work_reset
 	use fugacity,         only: lnphi_TP, lnphi_root
 	use multiphase_types, only: NFLM, MF_OK, MF_NO_CONV, MF_THERMO
-	use rr_multiphase,    only: rr_multi
+	use rr_multiphase,    only: rr_multi, rr_classic
 	use linalg,           only: lu_factor, lu_solve, chol_modified, chol_solve
 	implicit none
 
@@ -336,7 +336,8 @@ contains
 !		One substitution step: Rachford-Rice with the K-factors v (ln phi relative to phase NF)
 		subroutine substitution_step (v)
 			real(pr), intent(in) :: v(NVM)
-			integer :: jj
+			integer  :: jj
+			real(pr) :: b1
 			do jj = 1, NF - 1
 			  lnphi_rr(:NC,jj) = -v((jj-1)*NC+1:jj*NC)
 			enddo
@@ -344,6 +345,11 @@ contains
 			if (solids) then
 			  call rr_multi (NC, NF, z, lnphi_rr(:NC,:NF), beta(:NF), y(:,:NF), inf, can_solid, &
 			                 -v((NF-1)*NC+1:NF*NC), bs(:NC))
+			elseif (NF == 2) then
+!			  Two fluid phases without solids: classic Rachford-Rice (same result, cheaper)
+			  b1 = beta(1)/max(beta(1) + beta(2), tiny(1.0_pr))
+			  call rr_classic (NC, z, v(:NC), b1, y(:NC,2), y(:NC,1), inf, beta_x = beta(2))
+			  beta(1) = b1
 			else
 			  call rr_multi (NC, NF, z, lnphi_rr(:NC,:NF), beta(:NF), y(:,:NF), inf)
 			endif
