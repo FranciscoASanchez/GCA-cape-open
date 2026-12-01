@@ -16,7 +16,7 @@ module enthalpy
 	implicit none
 
 	private
-	public :: fluid_enthalpy, solid_enthalpy
+	public :: fluid_enthalpy, solid_enthalpy, fluid_partial_enthalpy
 
 	real(pr), parameter :: R_J = 8.314462618_pr          ! J/(mol K) (CODATA 2018)
 	real(pr), parameter :: R_J_GC3 = 82.05_pr*0.101325_pr ! R of GC3 (atm cm3/(mol K) -> J/(mol K))
@@ -58,6 +58,33 @@ contains
 		  Z = Zr(k)
 		endif
 	endsubroutine fluid_enthalpy
+
+!-------------------------------------------------------------------------------
+!	Partial molar enthalpies of a fluid phase of composition y(NC) at T, P:
+!	hbar_i = Hgi_i - R T^2 (dln phi_i/dT)_{P,n}; the molar enthalpy is sum_i y_i hbar_i.
+!	iTyp: root requested (0: lowest Gibbs energy); IC (out): root used (-1 vapour-like,
+!	+1 liquid-like; see lnphi_TP).
+	subroutine fluid_partial_enthalpy (model, NC, T, P, y, iTyp, Hgi, hbar, IC, gc3_constants)
+		type(thermo_model), intent(inout) :: model
+		integer, intent(in)               :: NC, iTyp
+		real(pr), intent(in)              :: T, P, y(NC), Hgi(NC)
+		real(pr), intent(out)             :: hbar(NC)
+		integer, intent(out)              :: IC
+		logical, intent(in), optional     :: gc3_constants
+
+		type(thermo_work) :: ws
+		integer  :: label(2)
+		real(pr) :: Zr(2), lnphi(NCM), dlnphi_dT(NCM), R
+
+		R = R_J
+		if (present(gc3_constants)) then
+		  if (gc3_constants) R = R_J_GC3
+		endif
+		call thermo_work_reset (ws)
+		Zr = 0
+		call lnphi_TP (model, NC, T, P, y, iTyp, 0, Zr, label, IC, lnphi(:NC), dlnphi_dT = dlnphi_dT(:NC), work = ws)
+		hbar(:NC) = Hgi(:NC) - R*T**2*dlnphi_dT(:NC)
+	endsubroutine fluid_partial_enthalpy
 
 !-------------------------------------------------------------------------------
 !	Molar enthalpy of pure solid i: that of the pure liquid i minus the enthalpy of fusion

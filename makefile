@@ -6,7 +6,8 @@
 #                   (regression against TPF and sensitivity of the flash) and test/gc3
 #                   (legacy GC3 against its reference outputs, and apps/gc3 against them and on
 #                   the inputs where GC3 loops), and test/barrido (robustness sweep of the
-#                   multiphase flash with automatic checks; reduced grid, full: make -C test/barrido)
+#                   multiphase flash with automatic checks; reduced grid, full: make -C test/barrido),
+#                   and test/ph (PH flash on the inputs of test/gc3)
 #   make clean      removes build products in all directories
 #
 # Each directory can also be used on its own (make -C test, make -C test/tpf, ...).
@@ -32,6 +33,7 @@ pruebas:
 	$(MAKE) -C test/barrido reducido
 	$(MAKE) -C test/barrido memoria
 	$(MAKE) -C test/barrido sensibilidad
+	$(MAKE) -C test/ph
 
 clean:
 	$(MAKE) -C apps/tpf clean
@@ -40,5 +42,6 @@ clean:
 	$(MAKE) -C test/verif_gca_vieja clean
 	$(MAKE) -C test/gc3 clean
 	$(MAKE) -C test/barrido clean
+	$(MAKE) -C test/ph clean
 
 .PHONY: all tpf gc3 pruebas clean

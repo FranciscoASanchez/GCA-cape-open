@@ -15,7 +15,7 @@ module multiphase_types
 	private
 	public :: NFLM, NSOLM, NPM, KIND_VAPOUR, KIND_LIQUID, KIND_FLUID, KIND_SOLID
 	public :: solid_data, phase_set, multiflash_options, trial_state, multiflash_memory
-	public :: MF_OK, MF_NO_CONV, MF_CYCLE, MF_THERMO, MF_MAX_PHASES, MF_BAD_INPUT
+	public :: MF_OK, MF_NO_CONV, MF_CYCLE, MF_THERMO, MF_MAX_PHASES, MF_BAD_INPUT, MF_NARROW
 
 	integer, parameter :: NFLM = 4              ! fluid phases (1 vapour + 3 liquids)
 	integer, parameter :: NSOLM = NCM           ! pure solids: at most one per component
@@ -30,6 +30,10 @@ module multiphase_types
 	integer, parameter :: MF_THERMO = 3         ! failure of the thermodynamic model
 	integer, parameter :: MF_MAX_PHASES = 4     ! more phases than NFLM would be needed
 	integer, parameter :: MF_BAD_INPUT = 5      ! invalid feed (negative amount, or all zero)
+	integer, parameter :: MF_NARROW = 6         ! state-function flash: the specified H (or S) falls in a
+	                                            ! jump at a single T (narrow-boiling: pure compound,
+	                                            ! azeotrope, three phases of a binary); the TP flash does
+	                                            ! not determine the phase amounts there
 
 !	Pure-solid data (not part of the EOS model): one entry per component
 	type solid_data

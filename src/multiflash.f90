@@ -33,6 +33,7 @@ module multiflash
 	                            MF_OK, MF_NO_CONV, MF_CYCLE, MF_THERMO, MF_MAX_PHASES, MF_BAD_INPUT
 	use pure_solids,      only: pure_solid_lnphi
 	use phase_split,      only: split_ss_gdem, split_newton
+	use rr_multiphase,    only: rr_multi
 	use stability,        only: stability_test
 	implicit none
 
@@ -511,6 +512,20 @@ contains
 		  beta(:NF) = mem%beta(:NF); y(:NC,:NF) = mem%y(:NC,:NF)
 		  solid_on(:NC) = mem%solid_on(:NC) .and. can_solid(:NC)
 		  beta_s(:NC) = merge(mem%beta_s(:NC), 0.0_pr, solid_on(:NC))
+!		  Mass balance of the new feed: Rachford-Rice with the K-factors of the stored phases
+!		  (ln phi_ij = -ln y_ij relative to a common fugacity, and ln phi_s = 0 for the stored
+!		  solids). Without it, the split started from the stored state, which is the equilibrium
+!		  of another feed: its G, evaluated against the new feed, is spuriously low, every
+!		  substitution step that restores the balance "increased G" and was undone, and the
+!		  stored state was returned as the result (2026-12-01, found with the PH flash)
+		  if (NF > 1 .or. any(solid_on(:NC))) then
+		    do j = 1, NF
+		      lnphi(:NC,j) = -log(max(y(:NC,j), tiny(1.0_pr)))
+		    enddo
+		    w(:NC) = 0
+		    call rr_multi (NC, NF, z(:NC), lnphi(:NC,:NF), beta(:NF), y(:NC,:NF), infs, solid_on(:NC), w(:NC), beta_s(:NC))
+		    solid_on(:NC) = beta_s(:NC) > 0
+		  endif
 		  if (NF > 1 .or. any(solid_on(:NC))) then
 !		    Tighter tolerance: from a close start the successive substitution converges and stops just
 !		    below glim, whereas from the feed the split usually ends with Newton steps (quadratic,
