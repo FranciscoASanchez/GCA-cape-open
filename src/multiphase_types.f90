@@ -9,6 +9,7 @@
 module multiphase_types
 
 	use thermo_models, only: pr, NCM
+	use fugacity,      only: volume_memory
 	implicit none
 
 	private
@@ -76,7 +77,14 @@ module multiphase_types
 !	stream, unit or thread, kept by the caller; no module state). Modes:
 !	  0: always solve from the feed;
 !	  1: (default) split at the new (T, P, z) from the stored phase set, then the usual cycle of
-!	     stability test and split (the final stability test confirms the result).
+!	     stability test and split (the final stability test confirms the result);
+!	  2: as 1, but first the solution extrapolated with the sensitivity of the split (same phase set,
+!	     no stability test) is returned if the change is small: criterion 1, max|dtheta| <=
+!	     dtheta_max (no evaluation); criterion 2 (default), sum_ij (z_i dmu_ij)^2 <= tol_accept at the
+!	     extrapolated state and no negative tpd (< -tol_tpd of the options) of the stored trial phases
+!	     (one evaluation per fluid phase and per trial phase). An accepted extrapolation does not move
+!	     the base point of the memory. dtheta = (z0 ln(z/z0), ln(T/T0), ln(P/P0)) (the changes of the
+!	     feed in ln z: exact for the dominant ln z_i of minor components).
 	type multiflash_memory
 	  integer  :: mode = 1
 	  logical  :: valid = .false.
@@ -97,7 +105,18 @@ module multiphase_types
 !	       complete test without the caller knowing (e.g. CAPE-OPEN).
 	  integer  :: stability = 0
 	  real(pr) :: dtheta_full = 1E-6_pr
-	  integer  :: n_solved = 0, n_from_memory = 0, n_fallback = 0, n_quick = 0   ! counters
+	  integer  :: criterion = 2
+	  real(pr) :: dtheta_max = 1E-3_pr, tol_accept = 1E-14_pr
+!	  Properties of the stored solution and its sensitivity (mode 2): theta = (z_1..z_NC, ln T, ln P)
+	  logical  :: has_sens = .false.
+	  real(pr) :: lnf(NCM) = 0                  ! ln(f_i/P) of the equilibrium
+	  integer  :: root(NFLM) = 0                ! root of each fluid phase (-1 vapour-like, +1 liquid-like)
+	  integer  :: label(NFLM) = 0               ! label of each fluid phase (ps%kind)
+	  type(volume_memory) :: vm(NFLM)           ! volume memory of each fluid phase
+	  real(pr) :: dlnn(NCM,NFLM,NCM+2) = 0      ! d ln n_ij/d theta_c (n_ij = beta_j y_ij)
+	  real(pr) :: dns(NCM,NCM+2) = 0            ! d n_s,i/d theta_c (amount of pure solid i)
+	  real(pr) :: dlnf(NCM,NCM+2) = 0           ! d ln(f_i/P)/d theta_c
+	  integer  :: n_solved = 0, n_from_memory = 0, n_fallback = 0, n_quick = 0, n_extrapolated = 0   ! counters
 	end type multiflash_memory
 
 !	Options of the multiphase flash

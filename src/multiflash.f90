@@ -27,7 +27,8 @@
 module multiflash
 
 	use thermo_models,    only: pr, NCM, thermo_model, thermo_work, thermo_work_reset
-	use fugacity,         only: lnphi_TP
+	use fugacity,         only: lnphi_TP, volume_memory, Z_extrapolate
+	use linalg,           only: lu_factor, lu_solve
 	use multiphase_types, only: NFLM, KIND_SOLID, solid_data, phase_set, multiflash_options, trial_state, multiflash_memory, &
 	                            MF_OK, MF_NO_CONV, MF_CYCLE, MF_THERMO, MF_MAX_PHASES, MF_BAD_INPUT
 	use pure_solids,      only: pure_solid_lnphi
@@ -45,8 +46,10 @@ contains
 !-------------------------------------------------------------------------------
 !	Multiphase flash at (T, P, z) (arguments: see flash_tp_multi_core), with optional memory of
 !	the last solution (mem, see multiflash_memory). Without mem, it is flash_tp_multi_core. With
-!	mem in mode 1, the calculation starts from the stored phase set; if that start does not end
-!	with MF_OK, the flash is repeated from the feed. The memory is updated with every solution.
+!	mem in mode 2, first the extrapolation of the stored solution (see try_extrapolation); in
+!	modes 1 and 2, the calculation starts from the stored phase set; if that start does not end
+!	with MF_OK, the flash is repeated from the feed. The memory is updated with every solution
+!	(and its sensitivity calculated in mode 2), not with a returned extrapolation.
 	subroutine flash_tp_multi (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles, mem)
 
 		type(thermo_model), intent(inout)              :: model
@@ -59,18 +62,36 @@ contains
 		integer, intent(out), optional                 :: nCycles
 		type(multiflash_memory), intent(inout), optional :: mem
 
-		logical  :: usable, quick
+		type(multiflash_options) :: op
+		logical  :: usable, quick, accepted
 		integer  :: k, nflu
-		real(pr) :: change
+		real(pr) :: change, zc(NC)
 
 		if (.not. present(mem)) then
 		  call flash_tp_multi_core (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles)
 		  return
 		endif
+		if (present(opts)) op = opts
+		if (any(z_feed(:NC) < 0) .or. sum(z_feed(:NC)) <= 0) then
+		  call flash_tp_multi_core (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles)
+		  return
+		endif
+!		Feed as in flash_tp_multi_core (zero amounts replaced by 1e-20)
+		zc = z_feed(:NC) + 1E-20_pr
+		zc = zc/sum(zc)
 		usable = mem%valid .and. mem%mode >= 1 .and. mem%NC == NC
+		if (usable .and. mem%mode == 2 .and. mem%has_sens) then
+		  call try_extrapolation (model, NC, T, P, zc, mem, op, ps, accepted, sol)
+		  if (accepted) then
+		    info = MF_OK
+		    if (present(nCycles)) nCycles = 0
+		    mem%n_extrapolated = mem%n_extrapolated + 1
+		    return
+		  endif
+		endif
 		if (usable) then
 !		  Quick stability test (see multiflash_memory%stability)
-		  change = max(abs(log(T/mem%T)), abs(log(P/mem%P)), maxval(abs(z_feed(:NC)/sum(z_feed(:NC)) - mem%z(:NC))))
+		  change = max(abs(log(T/mem%T)), abs(log(P/mem%P)), maxval(abs(zc - mem%z(:NC))))
 		  quick = mem%stability == 1 .or. (mem%stability == 2 .and. change > mem%dtheta_full)
 		  if (quick) mem%n_quick = mem%n_quick + 1
 		  call flash_tp_multi_core (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles, mem, from_memory = .true., &
@@ -87,7 +108,7 @@ contains
 		if (info /= MF_OK) return
 !		Memory update: fluid phases first in ps, then one phase per pure solid
 		mem%valid = .true.; mem%NC = NC; mem%T = T; mem%P = P
-		mem%z(:NC) = z_feed(:NC)/sum(z_feed(:NC))
+		mem%z(:NC) = zc
 		nflu = 0
 		mem%solid_on = .false.; mem%beta_s = 0
 		do k = 1, ps%NF
@@ -97,13 +118,290 @@ contains
 		  else
 		    nflu = nflu + 1
 		    mem%beta(nflu) = ps%beta(k); mem%y(:NC,nflu) = ps%y(:NC,k)
+		    mem%label(nflu) = ps%kind(k)
 		  endif
 		enddo
 		mem%NF = nflu
+		mem%lnf(:NC) = ps%lnf(:NC)
 		mem%n_solved = mem%n_solved + 1
+		mem%has_sens = .false.
+		if (mem%mode == 2) call split_sensitivity (model, NC, T, P, mem, op, sol)
 
 	endsubroutine flash_tp_multi
 
+!-------------------------------------------------------------------------------
+!	Sensitivity of the phase split at the stored solution (mem): d ln n_ij/d theta, d n_s/d theta
+!	and d ln f_i/d theta, theta = (z_1..z_NC, ln T, ln P), with the number of phases fixed.
+!	Unknowns: d ln n_kj of every component in every fluid phase (n_kj = beta_j y_kj, total feed 1)
+!	and d n_s of every pure solid present. Equations (differentiated):
+!	  mu_ij = mu_iM,  j = 1..M-1 (M: last fluid phase),  mu_ij = ln y_ij + ln phi_ij(T, P, y_j)
+!	  ln phi_s,i(T, P) = mu_iM  for every pure solid i present
+!	  sum_j n_ij + n_s,i = z_i  (scaled by 1/z_i)
+!	with d mu_ij/d ln n_kj = delta_ik - y_kj + y_kj Phi_ik^j (Phi^j = n d ln phi/dn of phase j) and
+!	d mu_ij/d ln T = T d ln phi_ij/dT, d/d ln P = P d ln phi_ij/dP (from lnphi_TP); the derivatives
+!	of ln phi_s by central differences of pure_solid_lnphi. Each fluid phase is evaluated with its
+!	root of lowest Gibbs energy (also its volume memory is stored). mem%has_sens on success.
+	subroutine split_sensitivity (model, NC, T, P, mem, op, sol)
+
+		type(thermo_model), intent(inout)      :: model
+		integer, intent(in)                    :: NC
+		real(pr), intent(in)                   :: T, P
+		type(multiflash_memory), intent(inout) :: mem
+		type(multiflash_options), intent(in)   :: op
+		type(solid_data), intent(in), optional :: sol
+
+		real(pr), parameter :: hs = 1E-5_pr      ! step of the differences of ln phi_s (in ln T, ln P)
+		integer  :: NF, ns, nv, i, j, k, c, r, IC, lab(2), is(NC), piv(NC*mem%NF + NC), inf
+		real(pr) :: A(NC*mem%NF + NC, NC*mem%NF + NC), B(NC*mem%NF + NC, NC+2)
+		real(pr) :: Phi(NC,NC,NFLM), dT(NC,NFLM), dP(NC,NFLM), lnphi(NC), Zr(2), n(NC,NFLM), Am(NC,NC,NFLM)
+		real(pr) :: lsTp(NC), lsTm(NC), lsPp(NC), lsPm(NC), dls_dlnT(NC), dls_dlnP(NC)
+		logical  :: can(NC)
+
+		NF = mem%NF
+		mem%has_sens = .false.
+		if (NF < 1) return
+!		Fluid phases at the solution: derivatives of ln phi, root, volume memory
+		do j = 1, NF
+		  Zr = 0
+		  call lnphi_TP (model, NC, T, P, mem%y(:NC,j), 0, 0, Zr, lab, IC, lnphi, dlnphi_dT = dT(:,j), &
+		                 dlnphi_dP = dP(:,j), dlnphi_dn = Phi(:,:,j), vm = mem%vm(j))
+		  if (IC /= 1 .and. IC /= -1) return
+		  mem%root(j) = IC
+		  n(:,j) = mem%beta(j)*mem%y(:NC,j)
+		  do k = 1, NC
+		    do i = 1, NC
+		      Am(i,k,j) = mem%y(k,j)*(Phi(i,k,j) - 1)
+		    enddo
+		    Am(k,k,j) = Am(k,k,j) + 1
+		  enddo
+		enddo
+!		Pure solids present
+		ns = 0
+		do i = 1, NC
+		  if (mem%solid_on(i)) then
+		    ns = ns + 1; is(ns) = i
+		  endif
+		enddo
+		dls_dlnT = 0; dls_dlnP = 0
+		if (ns > 0) then
+		  if (.not. present(sol)) return
+		  call pure_solid_lnphi (model, NC, T*exp(hs), P, sol, lsTp, can, gc3_constants = op%gc3_constants)
+		  call pure_solid_lnphi (model, NC, T*exp(-hs), P, sol, lsTm, can, gc3_constants = op%gc3_constants)
+		  call pure_solid_lnphi (model, NC, T, P*exp(hs), sol, lsPp, can, gc3_constants = op%gc3_constants)
+		  call pure_solid_lnphi (model, NC, T, P*exp(-hs), sol, lsPm, can, gc3_constants = op%gc3_constants)
+		  dls_dlnT = (lsTp - lsTm)/(2*hs); dls_dlnP = (lsPp - lsPm)/(2*hs)
+		endif
+		nv = NC*NF + ns
+		A = 0; B = 0
+		r = 0
+!		Equal chemical potentials of the fluid phases
+		do j = 1, NF - 1
+		  do i = 1, NC
+		    r = r + 1
+		    A(r,(j-1)*NC+1:j*NC) = Am(i,:,j)
+		    A(r,(NF-1)*NC+1:NF*NC) = -Am(i,:,NF)
+		    B(r,NC+1) = -T*(dT(i,j) - dT(i,NF))
+		    B(r,NC+2) = -P*(dP(i,j) - dP(i,NF))
+		  enddo
+		enddo
+!		Pure solids: ln phi_s = mu of the last fluid phase
+		do k = 1, ns
+		  r = r + 1
+		  i = is(k)
+		  A(r,(NF-1)*NC+1:NF*NC) = -Am(i,:,NF)
+		  B(r,NC+1) = -(dls_dlnT(i) - T*dT(i,NF))
+		  B(r,NC+2) = -(dls_dlnP(i) - P*dP(i,NF))
+		enddo
+!		Mass balances, scaled by 1/z_i
+		do i = 1, NC
+		  r = r + 1
+		  do j = 1, NF
+		    A(r,(j-1)*NC+i) = n(i,j)/mem%z(i)
+		  enddo
+		  do k = 1, ns
+		    if (is(k) == i) A(r,NC*NF+k) = 1/mem%z(i)
+		  enddo
+		  B(r,i) = 1/mem%z(i)
+		enddo
+		call lu_factor (nv, A(:nv,:nv), piv(:nv), inf)
+		if (inf /= 0) return
+		do c = 1, NC + 2
+		  call lu_solve (nv, A(:nv,:nv), piv(:nv), B(:nv,c))
+		enddo
+		mem%dlnn = 0; mem%dns = 0; mem%dlnf = 0
+		do c = 1, NC + 2
+		  do j = 1, NF
+		    mem%dlnn(:NC,j,c) = B((j-1)*NC+1:j*NC,c)
+		  enddo
+		  do k = 1, ns
+		    mem%dns(is(k),c) = B(NC*NF+k,c)
+		  enddo
+!		  d ln f_i = d mu_iM: explicit dependence on T, P plus the change of the composition of phase M
+		  do i = 1, NC
+		    mem%dlnf(i,c) = sum(Am(i,:,NF)*B((NF-1)*NC+1:NF*NC,c))
+		    if (c == NC + 1) mem%dlnf(i,c) = mem%dlnf(i,c) + T*dT(i,NF)
+		    if (c == NC + 2) mem%dlnf(i,c) = mem%dlnf(i,c) + P*dP(i,NF)
+		  enddo
+		enddo
+		mem%has_sens = .true.
+
+	endsubroutine split_sensitivity
+
+!-------------------------------------------------------------------------------
+!	Extrapolation of the stored solution to (T, P, z) with its sensitivity (mode 2 of the memory).
+!	The state is accepted (accepted = .true., ps the extrapolated state) if: criterion 1,
+!	max|dtheta| <= dtheta_max (ps with the extrapolated ln f; ln phi = ln f - ln y, Z extrapolated
+!	from the volume memories); criterion 2, sum_ij (z_i dmu_ij)^2 <= tol_accept, with mu evaluated at
+!	the extrapolated state (each fluid phase with its stored root; ps with these properties), and
+!	tpd >= -tol_tpd for the stored trial phases (those not within 1e-4 of a phase of the result),
+!	with d = ln f of the last fluid phase. A pure solid whose amount becomes negative, or a change of
+!	ln n beyond 0.5 for a non-trace amount, rejects the extrapolation.
+	subroutine try_extrapolation (model, NC, T, P, z, mem, op, ps, accepted, sol)
+
+		type(thermo_model), intent(inout)      :: model
+		integer, intent(in)                    :: NC
+		real(pr), intent(in)                   :: T, P, z(NC)
+		type(multiflash_memory), intent(inout) :: mem
+		type(multiflash_options), intent(in)   :: op
+		type(phase_set), intent(out)           :: ps
+		logical, intent(out)                   :: accepted
+		type(solid_data), intent(in), optional :: sol
+
+		integer  :: NF, i, j, k, kt, IC, lab(2), iTyp, nt, jd
+		real(pr) :: dth(NC+2), dln(NC), nij(NC,NFLM), ns(NC), beta(NFLM), y(NC,NFLM), lnf(NC), lnphi(NC,NFLM)
+		real(pr) :: Zr(2), cZ(NFLM), mu(NC,NFLM), res, lnphi_s(NC), w(NC), lnphi_w(NC), tpd, dmin
+		type(volume_memory) :: vmj
+		logical  :: can(NC)
+
+		accepted = .false.
+		NF = mem%NF
+!		Change of the feed in ln z_k (z_k d/dz_k times d ln z_k): ln f_i and ln n_ij go as ln z_i, and
+!		linear in z the extrapolation of a minor component is poor (a change of 10 % in z_i of 1e-5
+!		gave 4.7e-3 in ln f_i, invisible to the residual of criterion 2: common to all the phases)
+		dth(:NC) = mem%z(:NC)*log(z/mem%z(:NC))
+		dth(NC+1) = log(T/mem%T)
+		dth(NC+2) = log(P/mem%P)
+!		Extrapolated amounts
+		do j = 1, NF
+		  dln = matmul(mem%dlnn(:NC,j,:NC+2), dth)
+		  do i = 1, NC
+		    if (abs(dln(i)) > 0.5_pr .and. mem%beta(j)*mem%y(i,j) > 1E-12_pr) return
+		  enddo
+		  nij(:,j) = mem%beta(j)*mem%y(:NC,j)*exp(max(min(dln, 50.0_pr), -50.0_pr))
+		enddo
+		ns = 0
+		do i = 1, NC
+		  if (mem%solid_on(i)) then
+		    ns(i) = mem%beta_s(i) + sum(mem%dns(i,:NC+2)*dth)
+		    if (ns(i) <= 0) return
+		  endif
+		enddo
+!		Exact mass balance: the amount of each component in its dependent phase (the one with most of
+!		it, as in PHASN) from the balance. The extrapolation satisfies the balance only to first
+!		order; near a critical point an equilibrium of a slightly different feed has a quite
+!		different ln f (4.7e-3 for a change of 1e-4 next to a plait point), and only the residual
+!		of the chemical potentials is checked
+		do i = 1, NC
+		  jd = maxloc(mem%beta(:NF)*mem%y(i,:NF), 1)
+		  nij(i,jd) = z(i) - ns(i) - (sum(nij(i,:NF)) - nij(i,jd))
+		  if (nij(i,jd) <= 0) return
+		enddo
+		do j = 1, NF
+		  beta(j) = sum(nij(:,j))
+		  y(:,j) = nij(:,j)/beta(j)
+		enddo
+		lnf = mem%lnf(:NC) + matmul(mem%dlnf(:NC,:NC+2), dth)
+		if (mem%criterion == 1) then
+		  if (maxval(abs(dth)) > mem%dtheta_max) return
+		  do j = 1, NF
+		    lnphi(:,j) = lnf - log(y(:,j))
+		    cZ(j) = Z_extrapolate(mem%vm(j), NC, T, P, y(:,j))
+		  enddo
+		  call fill ()
+		  accepted = .true.
+		  return
+		endif
+!		Criterion 2: residual of the equilibrium at the extrapolated state
+		do j = 1, NF
+		  vmj = mem%vm(j)
+		  Zr = 0
+		  iTyp = mem%root(j)
+		  call lnphi_TP (model, NC, T, P, y(:,j), iTyp, 1, Zr, lab, IC, lnphi(:,j), vm = vmj)
+		  if (IC /= 1) return                    ! the root of the phase does not exist any more
+		  cZ(j) = Zr(1 + (iTyp + 1)/2)
+		  mu(:,j) = log(y(:,j)) + lnphi(:,j)
+		enddo
+		res = 0
+		do i = 1, NC
+		  do j = 1, NF - 1
+		    if (nij(i,j) >= 1E-15_pr) res = res + (z(i)*(mu(i,j) - mu(i,NF)))**2
+		  enddo
+		enddo
+		if (any(mem%solid_on(:NC))) then
+		  if (.not. present(sol)) return
+		  call pure_solid_lnphi (model, NC, T, P, sol, lnphi_s, can, gc3_constants = op%gc3_constants)
+		  do i = 1, NC
+		    if (mem%solid_on(i)) then
+		      if (.not. can(i)) return
+		      res = res + (z(i)*(lnphi_s(i) - mu(i,NF)))**2
+		    endif
+		  enddo
+		endif
+		if (.not. (res <= mem%tol_accept)) return
+		lnf = mu(:,NF)
+!		Appearance of a new phase: tpd of the stored trial phases with the new ln f
+		nt = NC + 1
+		if (NF > 1 .or. any(mem%solid_on(:NC))) nt = NC + 2
+		do kt = 1, nt
+		  if (kt <= NC) then
+		    if (.not. mem%ts%try_pure(kt)) cycle
+		  endif
+		  if (all(mem%ts%lnW(kt,:NC) == 0)) cycle
+		  w = exp(max(mem%ts%lnW(kt,:NC) - maxval(mem%ts%lnW(kt,:NC)), -80.0_pr))
+		  w = w/sum(w)
+		  dmin = huge(1.0_pr)
+		  do j = 1, NF
+		    dmin = min(dmin, maxval(abs(w - y(:,j))))
+		  enddo
+		  if (dmin < 1E-4_pr) cycle
+		  iTyp = +1
+		  if (kt == nt) iTyp = -1
+		  Zr = 0
+		  k = 1 + (iTyp + 1)/2
+		  Zr(k) = mem%ts%Z(kt)
+		  call lnphi_TP (model, NC, T, P, w, iTyp, merge(1, 0, mem%ts%Z(kt) > 0), Zr, lab, IC, lnphi_w)
+		  tpd = sum(w*(log(w) + lnphi_w - lnf))
+		  if (tpd < -op%tol_tpd) return
+		enddo
+		call fill ()
+		accepted = .true.
+
+	contains
+
+		subroutine fill ()
+			integer :: kk
+			ps%NF = NF
+			ps%kind = 0; ps%solid_of = 0; ps%beta = 0; ps%y = 0; ps%Z = 0; ps%lnphi = 0
+			do kk = 1, NF
+			  ps%kind(kk) = mem%label(kk)
+			  ps%beta(kk) = beta(kk)
+			  ps%y(:NC,kk) = y(:,kk)
+			  ps%Z(kk) = cZ(kk)
+			  ps%lnphi(:NC,kk) = lnphi(:,kk)
+			enddo
+			do kk = 1, NC
+			  if (.not. mem%solid_on(kk)) cycle
+			  ps%NF = ps%NF + 1
+			  ps%kind(ps%NF) = KIND_SOLID
+			  ps%solid_of(ps%NF) = kk
+			  ps%beta(ps%NF) = ns(kk)
+			  ps%y(kk,ps%NF) = 1
+			  ps%lnphi(kk,ps%NF) = lnf(kk)
+			enddo
+			ps%lnf(:NC) = lnf
+		endsubroutine fill
+
+	endsubroutine try_extrapolation
 !-------------------------------------------------------------------------------
 !	z_feed(NC): feed (normalized here; a zero amount is replaced by 1e-20, as GC3).
 !	ps (out): phase set of the result: fluid phases first, then one phase per pure solid.

@@ -28,6 +28,11 @@ memoria: build/barrido.$(X)
 	X=$(X) ./corre_barrido.sh build/barrido.$(X) 6 6 50 0 1
 	X=$(X) ./corre_barrido.sh build/barrido.$(X) 6 6 50 0 3
 
+# Sensitivity of the split (memory mode 2): perturbations of 1e-5 around the points of a reduced grid,
+# extrapolation against the exact flash
+sensibilidad: build/barrido.$(X)
+	X=$(X) ./corre_barrido.sh build/barrido.$(X) 4 4 10 0 4
+
 build/barrido.$(X): $(FUENTES) barrido.f90
 	mkdir -p build/mod
 	$(FC) $(OPT2) $(DIAG) $(call modules,build/mod) $(call objdir,build/mod) $(call exe,build/barrido.$(X)) $(FUENTES) barrido.f90
@@ -35,4 +40,4 @@ build/barrido.$(X): $(FUENTES) barrido.f90
 clean:
 	rm -rf build
 
-.PHONY: barrido reducido memoria clean
+.PHONY: barrido reducido memoria sensibilidad clean

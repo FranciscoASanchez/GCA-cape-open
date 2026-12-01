@@ -31,6 +31,7 @@ pruebas:
 	$(MAKE) -C test/gc3 ciclo
 	$(MAKE) -C test/barrido reducido
 	$(MAKE) -C test/barrido memoria
+	$(MAKE) -C test/barrido sensibilidad
 
 clean:
 	$(MAKE) -C apps/tpf clean

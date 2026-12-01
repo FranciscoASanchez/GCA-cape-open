@@ -308,6 +308,11 @@ Requisito del autor (CLAUDE.md). Diseño para el flash multifásico (y después 
 - `multiflash_memory` en `multiphase_types` (no guarda todavía V ni la sensibilidad); `flash_tp_multi` envoltorio de `flash_tp_multi_core`. Detalle y resultados en CLAUDE.md ("Memoria del flash multifásico, modo 1").
 - Resultado del barrido: el arranque desde la memoria siempre converge al mismo conjunto de fases, pero la ganancia es de 21 %: la prueba de estabilidad de confirmación domina el costo (en un punto estable todas las minimizaciones de tm terminan en la solución trivial y corren los arranques múltiples y `ONEDIR`). Opciones: (1) abaratar esa prueba usando la memoria (p. ej. arranques múltiples y `ONEDIR` solo si el conjunto de fases cambió o si la prueba desde las fases de prueba guardadas no es concluyente); (2) modo 2 con la sensibilidad del reparto, sin prueba de estabilidad para cambios chicos (criterio (b): residuo y, para no perder la aparición de una fase, tpd de las fases de prueba guardadas en sus mínimos anteriores).
 - Hallazgo 22 (CLAUDE.md): `MF_OK` con reparto no convergido; corregido con `dmu_norm` y `MF_NO_CONV`.
+### Implementación, modo 2 (2026-12-01)
+
+- Sensibilidad (`split_sensitivity`) en las variables ln nᵢⱼ de todas las fases (no en θ de `PHASN`: el sistema lineal se arma con Φ = n ∂ln φ/∂n de `lnphi_TP`, sin depender del hessiano de `split_newton`, que trabaja con fase dependiente por componente).
+- Extrapolación (`try_extrapolation`) en ln z y con balance de materia exacto (fase dependiente por componente); criterio 2 con residuo de μ y tpd de las fases de prueba guardadas. Resultados en CLAUDE.md ("Memoria del flash multifásico, modo 2").
+- La aparición de una fase solo se detecta por el tpd de las fases de prueba guardadas (las de la última prueba de estabilidad, después de su filtrado): una fase que aparece lejos de ellas no se ve hasta que la extrapolación se rechaza por otro motivo o se resuelve un flash (modo 1). En la prueba de perturbaciones (15012) no cambió el número de fases en ningún caso aceptado.
 ### Niveles del reparto en GC3 (aclaración)
 
 - `PITON`: Rachford-Rice multifásico, minimización de Q(β) **con φ constantes** (paso interno).

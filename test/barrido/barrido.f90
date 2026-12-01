@@ -28,6 +28,9 @@
 !  the flash without memory: number of phases and max |ln f_i| difference (equal equilibria have
 !  equal fugacities, whatever the order of the phases); times of both. Values 2 and 3: quick and
 !  automatic stability test of the flashes started from the memory (multiflash_memory%stability 1, 2).
+!  Value 4: sensitivity of the split (memory mode 2): at each point, perturbations of h = 1e-5 in
+!  ln T, ln P and each z_k (renormalized); the extrapolation (criteria 1 and 2) against the exact
+!  flash without memory: acceptances, max |d ln f| and different number of phases.
 !
 !  Usage: barrido GCTHREE.DAT [nT nP nrand [nsub [memory]]]   (defaults 12 12 100 0 0)
 !  Output: one summary line on the screen; failures in barrido_fallas.txt.
@@ -63,6 +66,9 @@ program barrido
 	type(multiflash_memory) :: mem
 	type(phase_set) :: ps0
 	integer  :: info0, n_dnf, imem, nf_quick, n_fixed
+	integer  :: np4, nacc(2), nbad(2)
+	real(pr) :: err4(2), hpert
+	type(multiflash_memory) :: mcopy
 	integer(8) :: c0, c1, crate, t_mem, t_nomem
 	real(pr) :: dlnf
 
@@ -86,7 +92,12 @@ program barrido
 	  mem%stability = max(imem - 1, 0)          ! 1: complete test, 2: quick, 3: automatic
 	  call get_command_argument (1, arg)
 	endif
-	n_dnf = 0; n_fixed = 0; dlnf = 0; t_mem = 0; t_nomem = 0
+	hpert = 1E-5_pr
+	if (command_argument_count() >= 7) then
+	  call get_command_argument (7, arg); read (arg, *) hpert
+	  call get_command_argument (1, arg)
+	endif
+	n_dnf = 0; n_fixed = 0; dlnf = 0; np4 = 0; nacc = 0; nbad = 0; err4 = 0; t_mem = 0; t_nomem = 0
 	call system_clock (count_rate = crate)
 	open (newunit = u, file = trim(arg), status = 'old')
 	open (newunit = ulog, status = 'scratch')
@@ -170,6 +181,12 @@ program barrido
 	write (*, '("flashes ", I5, "  phases 1/2/3/4+: ", 4I5, "  | failures: info ", I4, "  mass ", I4, "  fug ", I4, "  stab ", I4, &
 	  & "  gibbs ", I4, "  | worst: mass ", ES8.1, "  fug ", ES8.1, "  tpd ", ES9.2, "  | ", F6.2, " ms/flash")') &
 	  nflash, nphases(1), nphases(2), nphases(3), sum(nphases(4:)), nfail, worst(2), worst(3), -worst(4), 1000*(t1 - t0)/nflash
+	if (imem == 4) write (*, '("    sensitivity: perturbations ", I6, "  | criterion 2: accepted ", I6, "  max |d ln f| ", ES8.1, &
+	  & "  phases differ ", I4, "  | criterion 1: accepted ", I6, "  max |d ln f| ", ES8.1, "  phases differ ", I4)') &
+	  np4, nacc(2), err4(2), nbad(2), nacc(1), err4(1), nbad(1)
+	if (imem == 4) write (*, '("    sensitivity: time of the flashes with memory (criterion 2) / exact ", 2F8.3, " s")') &
+	  real(t_mem, pr)/crate, real(t_nomem, pr)/crate
+	if (imem == 4 .and. (nbad(2) > 0 .or. err4(2) > 1E-5_pr)) write (*, '("    sensitivity: CHECK (criterion 2)")')
 	if (imem == 3) write (*, '("    automatic: number of phases changed by the complete test of the converged state ", I4)') n_fixed
 	if (use_mem) write (*, '("    memory: quick tests ", I5, "  from memory ", I5, "  fallback ", I4, "  | vs. without memory: different number of phases ", I4, &
 	  & "  max |d ln f| ", ES8.1, "  | time with/without ", 2F8.3, " s")') mem%n_quick, mem%n_from_memory, mem%n_fallback, n_dnf, dlnf, &
@@ -182,6 +199,10 @@ contains
 		integer, intent(in) :: k
 		integer :: j1, j2
 	      P = Patm*atm2bar
+	      if (imem == 4) then
+	        call sens_point ()
+	        return
+	      endif
 	      if (use_mem) then
 	        call system_clock (c0)
 	        if (has_solid) then
@@ -241,6 +262,70 @@ contains
 		  enddo
 		enddo
 	endsubroutine one_point
+
+!	Memory mode 2: solution with the memory (sensitivity), then perturbations
+	subroutine sens_point ()
+		integer  :: c, crit, n0, inf1, inf2
+		real(pr) :: Tq, Pq, zq(NCM)
+		type(phase_set) :: pe, px
+		mem%mode = 2
+		mem%valid = .false.
+		if (has_solid) then
+		  call flash_tp_multi (model, NC, T, P, z(:NC), ps, info, op, sol, mem = mem)
+		else
+		  call flash_tp_multi (model, NC, T, P, z(:NC), ps, info, op, mem = mem)
+		endif
+		nflash = nflash + 1
+		nphases(min(ps%NF, 8)) = nphases(min(ps%NF, 8)) + 1
+		if (info /= MF_OK .or. .not. mem%has_sens) return
+		do c = 1, NC + 2
+		  Tq = T; Pq = P; zq(:NC) = z(:NC)
+		  if (c <= NC) then
+		    if (z(c) <= 0) cycle
+		    zq(c) = zq(c) + hpert*max(zq(c), 0.01_pr)
+		    zq(:NC) = zq(:NC)/sum(zq(:NC))
+		  elseif (c == NC + 1) then
+		    Tq = T*exp(hpert)
+		  else
+		    Pq = P*exp(hpert)
+		  endif
+		  call system_clock (c0)
+		  if (has_solid) then
+		    call flash_tp_multi (model, NC, Tq, Pq, zq(:NC), px, inf1, op, sol)
+		  else
+		    call flash_tp_multi (model, NC, Tq, Pq, zq(:NC), px, inf1, op)
+		  endif
+		  call system_clock (c1); t_nomem = t_nomem + (c1 - c0)
+		  if (inf1 /= MF_OK) cycle
+		  np4 = np4 + 1
+		  do crit = 1, 2
+		    mcopy = mem
+		    mcopy%criterion = crit
+		    mcopy%dtheta_max = 10*hpert
+		    n0 = mcopy%n_extrapolated
+		    call system_clock (c0)
+		    if (has_solid) then
+		      call flash_tp_multi (model, NC, Tq, Pq, zq(:NC), pe, inf2, op, sol, mem = mcopy)
+		    else
+		      call flash_tp_multi (model, NC, Tq, Pq, zq(:NC), pe, inf2, op, mem = mcopy)
+		    endif
+		    call system_clock (c1)
+		    if (crit == 2) t_mem = t_mem + (c1 - c0)
+		    if (inf2 /= MF_OK .or. mcopy%n_extrapolated == n0) cycle
+		    nacc(crit) = nacc(crit) + 1
+		    if (pe%NF /= px%NF) then
+		      nbad(crit) = nbad(crit) + 1
+		    else
+		      err4(crit) = max(err4(crit), maxval(abs(pe%lnf(:NC) - px%lnf(:NC))))
+		      if (maxval(abs(pe%lnf(:NC) - px%lnf(:NC))) > 1E-4_pr .and. command_argument_count() >= 8) then
+		        i = maxloc(abs(pe%lnf(:NC) - px%lnf(:NC)), 1)
+		        write (*, '("  big: crit ", I1, " c ", I3, " T ", F8.2, " P ", ES10.3, " NF ", I2, " i ", I3, " z ", ES10.3, " lnf e/x ", 2ES14.6, " beta e ", 4ES10.2, " x ", 4ES10.2)') &
+		          crit, c, T, P, pe%NF, i, z(i), pe%lnf(i), px%lnf(i), pe%beta(:pe%NF), px%beta(:px%NF)
+		      endif
+		    endif
+		  enddo
+		enddo
+	endsubroutine sens_point
 
 	subroutine check ()
 		type(thermo_work) :: ws

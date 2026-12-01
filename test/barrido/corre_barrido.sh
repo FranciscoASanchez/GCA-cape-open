@@ -10,6 +10,7 @@ for f in "$aqui"/../gc3/entradas/*.txt "$aqui"/../gc3/entradas_ciclo/*.txt "$aqu
   printf "%-45.45s " $n
   line=$(timeout 1800 "$exe" GCTHREE.DAT "$@" | tr -d '\r'); echo "$line"
   case "$line" in *"info    0  mass    0  fug    0  stab    0  gibbs    0"*) ;; *) status=1 ;; esac
+  case "$line" in *CHECK*) status=1 ;; esac
   [ -f barrido_fallas.txt ] && cp barrido_fallas.txt "$aqui/build/${n}_fallas.txt"
   cd "$aqui"
 done
