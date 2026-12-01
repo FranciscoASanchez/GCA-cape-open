@@ -524,7 +524,15 @@ SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2
 	  else
 
 !	    Calling general calculation of Xs
-	    call OptiNewton (maxIt, NST, sm(:NST), gca%Delta(:NST,:NST), 1_pr/Vgc, Xs(:NST), H(:NST,:NST), pivot_vector, in)
+!	    With a work area (algorithms), a full Newton step <= 1e-10 ends the iteration without
+!	    the last factorization: the error of Xs is ~1e-20, and the derivatives of Xs (ArV2,
+!	    ArV3, Arn2, ArTn) use the LU of the previous point (relative change ~1e-10). Without a
+!	    work area, the original criterion (regression bit for bit against the original code).
+	    if (present(work)) then
+	      call OptiNewton (maxIt, NST, sm(:NST), gca%Delta(:NST,:NST), 1_pr/Vgc, Xs(:NST), H(:NST,:NST), pivot_vector, in, 1E-10_pr)
+	    else
+	      call OptiNewton (maxIt, NST, sm(:NST), gca%Delta(:NST,:NST), 1_pr/Vgc, Xs(:NST), H(:NST,:NST), pivot_vector, in, 0.0_pr)
+	    endif
 
 	  endif
 !
@@ -2502,10 +2510,15 @@ subroutine solve_H (analytic, NST, H, Hinv, pivot, x)
 
 endsubroutine solve_H
 !-----------------------------------------------------------------------
-subroutine OptiNewton (maxit, NTS, sm, Delta, rho, X, H, indx, in)
+subroutine OptiNewton (maxit, NTS, sm, Delta, rho, X, H, indx, in, tol_step)
 !
 	implicit real*8 (a-h, o-z)
 	implicit integer (i-n)
+!
+!  tol_step > 0: a full step (alpha = 1) with max|DX| <= tol_step is accepted and the iteration
+!  ends without factorizing the new Hessian (H and indx keep the LU of the previous point);
+!  tol_step = 0: the original criterion (one more factorization, exit when the step <= 1e-15).
+	real*8, intent(in) :: tol_step
 !
 !  Maximum number of iterations
 !  parameter(maxit = 1000)
@@ -2558,6 +2571,7 @@ subroutine OptiNewton (maxit, NTS, sm, Delta, rho, X, H, indx, in)
 
 3	    Q = Qnew
 	    X = Xnew
+	    if (alpha == 1 .and. maxval(dabs(DX)) <= tol_step) exit
 	    g = gnew
 	    H = Hnew
 
