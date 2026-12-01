@@ -158,8 +158,11 @@ contains
 		  beta(:NF) = beta_new(:NF)
 		  active(:NF) = active(:NF) .and. beta(:NF) > 0
 		  call evaluate (beta, Qval, .true.)
-!		  A step that no longer changes beta is convergence of the active set too
-		  if (maxval(abs(alpha*d(:nA))) <= 4*epsilon(1.0_pr)*max(1.0_pr, maxval(beta(:NF)))) &
+!		  A step that no longer changes beta is convergence of the active set too. Relative
+!		  to each phase amount: with an absolute test (4 eps max(1, beta)), a small phase
+!		  growing from ~1e-16 (Newton roughly doubles it per step: y ~ z/beta) stopped there,
+!		  with g = 1 - sum y ~ -1e9 (K ~ e^+-35, beta ~ 5e-7; 2026-12-01)
+		  if (all(abs(alpha*d(:nA)) <= 4*epsilon(1.0_pr)*beta(idx(:nA)))) &
 		    g(:NF) = merge(0.0_pr, g(:NF), active(:NF))
 		enddo
 
