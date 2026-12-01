@@ -20,16 +20,24 @@ module association
 
 	integer, parameter :: pr = c_double
 	integer, parameter :: NSM = 24                 ! maximum number of site types
+	integer, parameter :: NCA = 30                 ! maximum number of compounds (>= NCM of the models)
+	integer, parameter :: NXH = 6                  ! evaluations kept for the continuation of Xs
 
 !	No default values on purpose: initializing a large type in each declaration costs
 !	time (the compiler copies the whole template). It is reset with assoc_work_reset (or
 !	thermo_work_reset) at the start of each calculation.
+!
+!	History of the last NXH evaluations at the same T and n (the volume solver jumps between
+!	branches and points of the isotherm, and with only the last evaluation 40 % of the solutions
+!	of Xs started without continuation; with the history, the nearest one in ln V is used).
 	type assoc_work
 	  logical  :: valid                            ! .false. after reset
-	  real(pr) :: V                                ! volume of the last evaluation
-	  real(pr) :: n(30)                            ! composition of the last evaluation
-	  real(pr) :: T                                ! temperature of the last evaluation
-	  real(pr) :: Xs(NSM), dXs_dV(NSM)
+	  real(pr) :: T                                ! temperature of the stored evaluations
+	  real(pr) :: n(NCA)                           ! composition of the stored evaluations
+	  integer  :: nh                               ! number of stored evaluations (<= NXH)
+	  integer  :: ih                               ! slot of the last one (circular)
+	  real(pr) :: V(NXH)                           ! volume of each evaluation
+	  real(pr) :: Xs(NSM,NXH), dXs_dV(NSM,NXH)
 	end type assoc_work
 
 contains
@@ -43,9 +51,11 @@ endsubroutine assoc_work_reset
 
 !-------------------------------------------------------------------------------
 !
-!	Guess of Xs at volume V by continuation from the last evaluation:
-!	Xs + dXs/dV*(V - V_old), bounded to (0, 1] (as in ZMAX). Only if the previous
-!	evaluation has the same T and n and |V - V_old|/V < 0.5; otherwise, usa = .false.
+!	Guess of Xs at volume V by continuation from the stored evaluation nearest in ln V:
+!	Xs + dXs/dV*(V - V_k), bounded to (0, 1] (as in ZMAX). Only if the stored evaluations
+!	have the same T and n and |V - V_k|/V < 0.5; otherwise, usa = .false.
+!	(Extrapolating also in T and n from an evaluation at other T or n was tried, 2026-12-01:
+!	in the multiphase flash those starts are ~2 % of the solutions of Xs and it saved nothing.)
 !
 subroutine assoc_guess (work, NST, NC, T, V, n, Xs, usa)
 
@@ -55,19 +65,27 @@ subroutine assoc_guess (work, NST, NC, T, V, n, Xs, usa)
 	real(pr), intent(inout)      :: Xs(NST)
 	logical, intent(out)         :: usa
 
-	integer  :: i
-	real(pr) :: x
+	integer  :: i, k, kn
+	real(pr) :: x, d, dn
 
 	usa = .false.
 	if (.not. work%valid) return
 	if (work%T /= T .or. any(work%n(:NC) /= n(:NC))) return
-	if (abs(V - work%V) > 0.5_pr*V) return
+	kn = 0; dn = huge(1.0_pr)
+	do k = 1, work%nh
+	  d = abs(log(V/work%V(k)))
+	  if (d < dn) then
+	    dn = d; kn = k
+	  endif
+	enddo
+	if (kn == 0) return
+	if (abs(V - work%V(kn)) > 0.5_pr*V) return
 	do i = 1, NST
-	  x = work%Xs(i) + work%dXs_dV(i)*(V - work%V)
+	  x = work%Xs(i,kn) + work%dXs_dV(i,kn)*(V - work%V(kn))
 	  if (x > 1) then
 	    Xs(i) = 1
 	  elseif (x <= 0) then
-	    Xs(i) = work%Xs(i)/5
+	    Xs(i) = work%Xs(i,kn)/5
 	  else
 	    Xs(i) = x
 	  endif
@@ -76,19 +94,27 @@ subroutine assoc_guess (work, NST, NC, T, V, n, Xs, usa)
 
 endsubroutine assoc_guess
 !-------------------------------------------------------------------------------
-!	Stores the last evaluation (Xs and dXs/dV in the units of the calling model).
+!	Stores an evaluation (Xs and dXs/dV in the units of the calling model). A different T or
+!	n starts the history again.
 subroutine assoc_store (work, NST, NC, T, V, n, Xs, dXs_dV)
 
 	type(assoc_work), intent(inout) :: work
 	integer, intent(in)             :: NST, NC
 	real(pr), intent(in)            :: T, V, n(NC), Xs(NST), dXs_dV(NST)
 
-	work%valid = .true.
-	work%T = T
-	work%V = V
-	work%n(:NC) = n(:NC)
-	work%Xs(:NST) = Xs(:NST)
-	work%dXs_dV(:NST) = dXs_dV(:NST)
+	if (NC > NCA) stop 'assoc_store: NC > NCA'
+	if (.not. work%valid .or. work%T /= T .or. any(work%n(:NC) /= n(:NC))) then
+	  work%valid = .true.
+	  work%T = T
+	  work%n(:NC) = n(:NC)
+	  work%nh = 0
+	  work%ih = 0
+	endif
+	work%ih = mod(work%ih, NXH) + 1
+	work%nh = max(work%nh, work%ih)
+	work%V(work%ih) = V
+	work%Xs(:NST,work%ih) = Xs(:NST)
+	work%dXs_dV(:NST,work%ih) = dXs_dV(:NST)
 
 endsubroutine assoc_store
 !-------------------------------------------------------------------------------
