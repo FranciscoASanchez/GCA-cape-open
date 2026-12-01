@@ -678,7 +678,7 @@ contains
 			real(pr), intent(out) :: Fv
 			integer  :: ii, k, iv
 			logical  :: has_trace
-			real(pr) :: th_new(NPHM), tm(NPHM), rsm, bfas, sfj, rest, slimt, ssum
+			real(pr) :: th_new(NPHM), tm(NPHM), rsm, bfas, sfj, rest, slimt, ssum, lt(NPHM), lmax
 			do ii = 1, NC
 			  iv = dep(ii)
 			  do k = 1, nph
@@ -703,10 +703,37 @@ contains
 			      else
 			        sfj = bph(k)
 			        if (k == isol) sfj = theta(ii,k)            ! as PHASN (XVL, not XVL*z)
-			        tm(k) = sfj/max(bfas, 1E-300_pr)*exp(max(lnphi_ph(ii,iv) - lnphi_ph(ii,k), -80.0_pr))
+!			        ln of the factor (no upper limit in PHASN: a trace of a heavy compound in liquid CO2
+!			        at 160 K had ln phi differences above 700, exp overflowed and the flash ended with
+!			        NaN and info = 0); beyond exp(600), the logarithms are used below
+			        lt(k) = -huge(1.0_pr)
+			        if (sfj > 0) lt(k) = log(sfj/max(bfas, 1E-300_pr)) + max(lnphi_ph(ii,iv) - lnphi_ph(ii,k), -80.0_pr)
+			        if (lt(k) <= 600) then
+			          tm(k) = sfj/max(bfas, 1E-300_pr)*exp(max(lnphi_ph(ii,iv) - lnphi_ph(ii,k), -80.0_pr))
+			        else
+			          tm(k) = huge(1.0_pr)
+			        endif
 			      endif
-			      rsm = rsm + tm(k)
+			      if (tm(k) < huge(1.0_pr)) rsm = rsm + tm(k)
 			    enddo
+!			    Factors beyond exp(600): the same ratios tm(k)/rsm from the logarithms, shifted by the
+!			    largest one
+			    if (any(tm(:nph) == huge(1.0_pr))) then
+			      do k = 1, nph
+			        if (k == iv) then
+			          lt(k) = 0
+			        elseif (k == isol .and. .not. sol_on(ii)) then
+			          lt(k) = -huge(1.0_pr)
+			        endif
+			      enddo
+			      lmax = maxval(lt(:nph))
+			      rsm = 0
+			      do k = 1, nph
+			        tm(k) = 0
+			        if (lt(k) > -huge(1.0_pr)) tm(k) = exp(max(lt(k) - lmax, -700.0_pr))
+			        rsm = rsm + tm(k)
+			      enddo
+			    endif
 			  endif
 			  rest = 1
 			  do k = 1, nph

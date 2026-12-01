@@ -64,17 +64,22 @@ contains
 !	hbar_i = Hgi_i - R T^2 (dln phi_i/dT)_{P,n}; the molar enthalpy is sum_i y_i hbar_i.
 !	iTyp: root requested (0: lowest Gibbs energy); IC (out): root used (-1 vapour-like,
 !	+1 liquid-like; see lnphi_TP).
-	subroutine fluid_partial_enthalpy (model, NC, T, P, y, iTyp, Hgi, hbar, IC, gc3_constants)
+!	Optional outputs of the same evaluation: lnphi(NC), dlnphi_dT(NC), dlnphi_dn(NC,NC)
+!	(n dln phi_i/dn_j), cZ (compressibility factor of the root used) and lab (its label).
+	subroutine fluid_partial_enthalpy (model, NC, T, P, y, iTyp, Hgi, hbar, IC, gc3_constants, lnphi, dlnphi_dT, &
+	                                   dlnphi_dn, cZ, lab)
 		type(thermo_model), intent(inout) :: model
 		integer, intent(in)               :: NC, iTyp
 		real(pr), intent(in)              :: T, P, y(NC), Hgi(NC)
 		real(pr), intent(out)             :: hbar(NC)
 		integer, intent(out)              :: IC
 		logical, intent(in), optional     :: gc3_constants
+		real(pr), intent(out), optional   :: lnphi(NC), dlnphi_dT(NC), dlnphi_dn(NC,NC), cZ
+		integer, intent(out), optional    :: lab
 
 		type(thermo_work) :: ws
-		integer  :: label(2)
-		real(pr) :: Zr(2), lnphi(NCM), dlnphi_dT(NCM), R
+		integer  :: label(2), k
+		real(pr) :: Zr(2), lnphi_(NCM), dT_(NCM), R
 
 		R = R_J
 		if (present(gc3_constants)) then
@@ -82,8 +87,25 @@ contains
 		endif
 		call thermo_work_reset (ws)
 		Zr = 0
-		call lnphi_TP (model, NC, T, P, y, iTyp, 0, Zr, label, IC, lnphi(:NC), dlnphi_dT = dlnphi_dT(:NC), work = ws)
-		hbar(:NC) = Hgi(:NC) - R*T**2*dlnphi_dT(:NC)
+		if (present(dlnphi_dn)) then
+		  call lnphi_TP (model, NC, T, P, y, iTyp, 0, Zr, label, IC, lnphi_(:NC), dlnphi_dT = dT_(:NC), &
+		                 dlnphi_dn = dlnphi_dn, work = ws)
+		else
+		  call lnphi_TP (model, NC, T, P, y, iTyp, 0, Zr, label, IC, lnphi_(:NC), dlnphi_dT = dT_(:NC), work = ws)
+		endif
+		hbar(:NC) = Hgi(:NC) - R*T**2*dT_(:NC)
+		if (present(lnphi)) lnphi = lnphi_(:NC)
+		if (present(dlnphi_dT)) dlnphi_dT = dT_(:NC)
+!		Root used: the requested one (iTyp /= 0), or the one of lowest Gibbs energy given by IC
+		if (iTyp < 0) then
+		  k = 1
+		elseif (iTyp > 0) then
+		  k = 2
+		else
+		  k = max(1, min(2, 1 + (IC + 1)/2))
+		endif
+		if (present(cZ)) cZ = Zr(k)
+		if (present(lab)) lab = label(k)
 	endsubroutine fluid_partial_enthalpy
 
 !-------------------------------------------------------------------------------

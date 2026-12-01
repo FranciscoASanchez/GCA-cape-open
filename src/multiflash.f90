@@ -568,6 +568,14 @@ contains
 		                         op%tol_tpd, op%tpd_shortcut, op%pure_P_factor, op%eigen_search, unstable, kind_new, &
 		                         w(:NC), solid_new, tm_found, tm_minimized = tm_min)
 		  endif
+!		  A new fluid phase made mostly of components absent from the feed (zero amount, replaced by
+!		  1e-20) is ignored: its amount is bounded by 1e-20. The pure trial phases of those components
+!		  are off (NOTRY, above), but another start can reach one: pure CO2 at 160 K and 1 atm with nine
+!		  absent heavy components, ln phi at infinite dilution of the model far outside its range, d_i
+!		  of a trace ~1e7, tm = -2e7 for that trace "pure", and a split that ended in NaN with info = 0
+		  if (unstable .and. kind_new == 1) then
+		    if (sum(w(:NC), mask = z_feed(:NC) <= 0) > 0.5_pr) unstable = .false.
+		  endif
 		  if (.not. unstable) then
 !		    Stable, but the last split did not converge (GC3 ended here: the stability test of an
 !		    unconverged state can find it stable, and the result had chemical potential differences
@@ -682,8 +690,8 @@ contains
 		  if (kind_new == 1 .and. G >= G_prev - dG_progress) then
 		    n_rejected = n_rejected + 1
 		    w_rejected(:NC,1 + mod(n_rejected - 1, NREJ)) = w(:NC)
-		  elseif (kind_new == 2 .and. .not. solid_on(solid_new)) then
-		    solid_rejected(solid_new) = .true.
+		  elseif (kind_new == 2) then
+		    if (.not. solid_on(solid_new)) solid_rejected(solid_new) = .true.   ! (solid_new = 0 if kind_new /= 2)
 		  endif
 !		  Fugacities of the equilibrium: those of the last fluid phase (OUT of GC3)
 		  d(:NC) = log(y(:NC,NF)) + lnphi(:NC,NF)
@@ -691,6 +699,11 @@ contains
 		enddo
 		call fill_result ()
 		if (present(mem)) mem%ts = ts
+!		A result with NaN (overflow in the model or in the split) is not a solution
+		if (info == MF_OK) then
+		  if (any(.not. (abs(ps%beta(:ps%NF)) <= huge(1.0_pr))) .or. any(.not. (abs(ps%lnf(:NC)) <= huge(1.0_pr))) .or. &
+		      any(.not. (abs(ps%y(:NC,:ps%NF)) <= huge(1.0_pr)))) info = MF_THERMO
+		endif
 
 	contains
 
