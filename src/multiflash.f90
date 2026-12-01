@@ -59,8 +59,9 @@ contains
 		integer, intent(out), optional                 :: nCycles
 		type(multiflash_memory), intent(inout), optional :: mem
 
-		logical :: usable
-		integer :: k, nflu
+		logical  :: usable, quick
+		integer  :: k, nflu
+		real(pr) :: change
 
 		if (.not. present(mem)) then
 		  call flash_tp_multi_core (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles)
@@ -68,7 +69,12 @@ contains
 		endif
 		usable = mem%valid .and. mem%mode >= 1 .and. mem%NC == NC
 		if (usable) then
-		  call flash_tp_multi_core (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles, mem, from_memory = .true.)
+!		  Quick stability test (see multiflash_memory%stability)
+		  change = max(abs(log(T/mem%T)), abs(log(P/mem%P)), maxval(abs(z_feed(:NC)/sum(z_feed(:NC)) - mem%z(:NC))))
+		  quick = mem%stability == 1 .or. (mem%stability == 2 .and. change > mem%dtheta_full)
+		  if (quick) mem%n_quick = mem%n_quick + 1
+		  call flash_tp_multi_core (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles, mem, from_memory = .true., &
+		                            quick = quick)
 		  if (info == MF_OK) then
 		    mem%n_from_memory = mem%n_from_memory + 1
 		  else
@@ -108,7 +114,7 @@ contains
 !	  converged does not stop the calculation (as GC3), the stability test of the next cycle decides.
 !	opts (optional): options (defaults of multiflash_options). sol (optional): pure-solid data.
 !	nCycles (optional, out): stability tests performed.
-	subroutine flash_tp_multi_core (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles, mem, from_memory)
+	subroutine flash_tp_multi_core (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles, mem, from_memory, quick)
 
 		type(thermo_model), intent(inout)              :: model
 		integer, intent(in)                            :: NC
@@ -120,6 +126,7 @@ contains
 		integer, intent(out), optional                 :: nCycles
 		type(multiflash_memory), intent(inout), optional :: mem   ! start (from_memory) and trial phases (out)
 		logical, intent(in), optional                  :: from_memory
+		logical, intent(in), optional                  :: quick   ! quick stability test (see multiflash_memory)
 
 		type(multiflash_options) :: op
 		logical  :: start_mem
@@ -184,6 +191,11 @@ contains
 		ts%try_pure(:NC) = op%pure_trials
 		ts%reinit_pure = op%reinit_pure_trials
 		ts%multistart = op%reinit_pure_trials
+		if (present(quick)) then
+		  if (quick) then
+		    ts%multistart = .false.; op%eigen_search = .false.
+		  endif
+		endif
 !		A component absent from the feed (zero amount, replaced by 1e-20) cannot form a phase of its
 !		own: its pure trial phase only finds the supersaturation of that artificial trace (e.g. a
 !		heavy compound with a solubility of 1e-21 in a vapour), a phase with beta ~ 1e-21 that is

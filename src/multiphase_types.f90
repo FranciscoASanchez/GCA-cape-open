@@ -87,7 +87,17 @@ module multiphase_types
 	  logical  :: solid_on(NCM) = .false.       ! pure solids present
 	  real(pr) :: beta_s(NCM) = 0
 	  type(trial_state) :: ts                   ! trial phases of the last stability test
-	  integer  :: n_solved = 0, n_from_memory = 0, n_fallback = 0   ! counters
+!	  Stability test of a flash started from the memory:
+!	    0: complete (default);
+!	    1: quick (no multiple starts of the minimization of tm, no eigenvector search): e.g. in the
+!	       iterations of a recycle loop; the caller asks for a complete test of the converged result
+!	       (stability = 0 for that call);
+!	    2: quick, unless the change since the stored solution is below dtheta_full (max of
+!	       |d ln T|, |d ln P|, |dz_i|): the last iterations of a converging recycle loop get the
+!	       complete test without the caller knowing (e.g. CAPE-OPEN).
+	  integer  :: stability = 0
+	  real(pr) :: dtheta_full = 1E-6_pr
+	  integer  :: n_solved = 0, n_from_memory = 0, n_fallback = 0, n_quick = 0   ! counters
 	end type multiflash_memory
 
 !	Options of the multiphase flash

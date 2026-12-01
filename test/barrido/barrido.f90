@@ -26,7 +26,8 @@
 !  Memory mode (6th argument 1): each flash with a multiflash_memory (one per feed, in the order of
 !  the grid: P increasing at each T; one for the whole path), checked as above, and compared with
 !  the flash without memory: number of phases and max |ln f_i| difference (equal equilibria have
-!  equal fugacities, whatever the order of the phases); times of both.
+!  equal fugacities, whatever the order of the phases); times of both. Values 2 and 3: quick and
+!  automatic stability test of the flashes started from the memory (multiflash_memory%stability 1, 2).
 !
 !  Usage: barrido GCTHREE.DAT [nT nP nrand [nsub [memory]]]   (defaults 12 12 100 0 0)
 !  Output: one summary line on the screen; failures in barrido_fallas.txt.
@@ -61,7 +62,7 @@ program barrido
 	logical  :: use_mem
 	type(multiflash_memory) :: mem
 	type(phase_set) :: ps0
-	integer  :: info0, n_dnf, imem
+	integer  :: info0, n_dnf, imem, nf_quick, n_fixed
 	integer(8) :: c0, c1, crate, t_mem, t_nomem
 	real(pr) :: dlnf
 
@@ -82,9 +83,10 @@ program barrido
 	if (command_argument_count() >= 6) then
 	  call get_command_argument (6, arg); read (arg, *) imem
 	  use_mem = imem > 0
+	  mem%stability = max(imem - 1, 0)          ! 1: complete test, 2: quick, 3: automatic
 	  call get_command_argument (1, arg)
 	endif
-	n_dnf = 0; dlnf = 0; t_mem = 0; t_nomem = 0
+	n_dnf = 0; n_fixed = 0; dlnf = 0; t_mem = 0; t_nomem = 0
 	call system_clock (count_rate = crate)
 	open (newunit = u, file = trim(arg), status = 'old')
 	open (newunit = ulog, status = 'scratch')
@@ -168,8 +170,9 @@ program barrido
 	write (*, '("flashes ", I5, "  phases 1/2/3/4+: ", 4I5, "  | failures: info ", I4, "  mass ", I4, "  fug ", I4, "  stab ", I4, &
 	  & "  gibbs ", I4, "  | worst: mass ", ES8.1, "  fug ", ES8.1, "  tpd ", ES9.2, "  | ", F6.2, " ms/flash")') &
 	  nflash, nphases(1), nphases(2), nphases(3), sum(nphases(4:)), nfail, worst(2), worst(3), -worst(4), 1000*(t1 - t0)/nflash
-	if (use_mem) write (*, '("    memory: from memory ", I5, "  fallback ", I4, "  | vs. without memory: different number of phases ", I4, &
-	  & "  max |d ln f| ", ES8.1, "  | time with/without ", 2F8.3, " s")') mem%n_from_memory, mem%n_fallback, n_dnf, dlnf, &
+	if (imem == 3) write (*, '("    automatic: number of phases changed by the complete test of the converged state ", I4)') n_fixed
+	if (use_mem) write (*, '("    memory: quick tests ", I5, "  from memory ", I5, "  fallback ", I4, "  | vs. without memory: different number of phases ", I4, &
+	  & "  max |d ln f| ", ES8.1, "  | time with/without ", 2F8.3, " s")') mem%n_quick, mem%n_from_memory, mem%n_fallback, n_dnf, dlnf, &
 	  real(t_mem, pr)/crate, real(t_nomem, pr)/crate
 	if (dmin_phases < huge(1.0_pr)) write (*, '("    smallest distance between two fluid phases: ", ES10.3)') dmin_phases
 
@@ -185,6 +188,17 @@ contains
 	          call flash_tp_multi (model, NC, T, P, z(:NC), ps, info, op, sol, nCycles = ncyc, mem = mem)
 	        else
 	          call flash_tp_multi (model, NC, T, P, z(:NC), ps, info, op, nCycles = ncyc, mem = mem)
+	        endif
+	        if (imem == 3) then
+!	          Automatic mode: the same conditions again (the converged state of a recycle loop: no
+!	          change since the memory), which gets the complete stability test; checked is this result
+	          nf_quick = ps%NF
+	          if (has_solid) then
+	            call flash_tp_multi (model, NC, T, P, z(:NC), ps, info, op, sol, nCycles = ncyc, mem = mem)
+	          else
+	            call flash_tp_multi (model, NC, T, P, z(:NC), ps, info, op, nCycles = ncyc, mem = mem)
+	          endif
+	          if (ps%NF /= nf_quick) n_fixed = n_fixed + 1
 	        endif
 	        call system_clock (c1); t_mem = t_mem + (c1 - c0)
 	        call system_clock (c0)

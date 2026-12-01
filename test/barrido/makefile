@@ -21,9 +21,12 @@ reducido: build/barrido.$(X)
 	X=$(X) ./corre_barrido.sh build/barrido.$(X) 6 6 50
 
 # Memory mode (multiflash_memory): every flash with the memory, checked and compared with the flash
-# without memory; reduced grid in make pruebas
+# without memory; reduced grid in make pruebas, with the complete stability test (1) and with the
+# automatic one (3: quick test, then the complete test of the same conditions, as at the converged
+# state of a recycle loop)
 memoria: build/barrido.$(X)
 	X=$(X) ./corre_barrido.sh build/barrido.$(X) 6 6 50 0 1
+	X=$(X) ./corre_barrido.sh build/barrido.$(X) 6 6 50 0 3
 
 build/barrido.$(X): $(FUENTES) barrido.f90
 	mkdir -p build/mod
