@@ -40,6 +40,9 @@ module gca_model
 	  real(pr), dimension(NCM)      :: MW, Pen
 	  real(pr)                      :: CpCoef(7,NCM)
 	  character(10), dimension(NCM) :: cName
+!	  Directory of the group databases FOR010.DAT ... FOR015.DAT (prefix of the file names, with its
+!	  final separator; empty: the current directory)
+	  character(512)                :: data_dir = ''
 
 !	  Attractive groups
 	  integer, dimension(NCM,NGM)   :: ny
@@ -1752,7 +1755,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 ! 	Count number of groups in database:
 	NGROUP = 0
 	NGroupA = 0
-	OPEN (UNIT = 10, FILE = 'FOR010.DAT', STATUS = 'OLD')
+	OPEN (UNIT = 10, FILE = trim(gca%data_dir)//'FOR010.DAT', STATUS = 'OLD')
 	do
 	  read (10, *, iostat = ios)
 	  if (ios /= 0) exit
@@ -1763,7 +1766,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 
 	if (NGA > 0) then
 
-	  OPEN (UNIT = 14, FILE = 'FOR014.DAT', STATUS = 'OLD')
+	  OPEN (UNIT = 14, FILE = trim(gca%data_dir)//'FOR014.DAT', STATUS = 'OLD')
 	  do
 	    read (14, *, iostat = ios)
 	    if (ios /= 0) exit
@@ -1783,7 +1786,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 !	Reading of pure attractive group parameters from the database
 	I=0
 	J=1
-	OPEN (UNIT = 10, FILE = 'FOR010.DAT', STATUS = 'OLD')
+	OPEN (UNIT = 10, FILE = trim(gca%data_dir)//'FOR010.DAT', STATUS = 'OLD')
 !	do while(iGroup(j) > i)
 
 !	  I=I+1
@@ -1908,9 +1911,9 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 20	    I=I+1
 	    II=NGROUP+1-I
 
-	    OPEN (UNIT=11, FILE='FOR011.DAT', STATUS='OLD', access = 'sequential')
-	    open (unit = 12, file = 'FOR012.DAT', STATUS='OLD', access = 'sequential')
-	    OPEN (UNIT=13, FILE='FOR013.DAT', STATUS='OLD', access = 'sequential')
+	    OPEN (UNIT=11, FILE=trim(gca%data_dir)//'FOR011.DAT', STATUS='OLD', access = 'sequential')
+	    open (unit = 12, file = trim(gca%data_dir)//'FOR012.DAT', STATUS='OLD', access = 'sequential')
+	    OPEN (UNIT=13, FILE=trim(gca%data_dir)//'FOR013.DAT', STATUS='OLD', access = 'sequential')
 	    READ(11, *) (X(K),K=1,II)
 	    READ(12, *) (X1(K),K=1,II)
 	    READ(13, *) (X2(K),K=1,NGROUP)
@@ -2025,8 +2028,8 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	  call group_reading (inputFile, NGROUPA, NC, NGAM, NGA, nyAss(:NC,:NGA), iGroup)
 !	  NYASS(:NC,:NGA) = aux_ny(:NC,:NGA)
 
-	  open (unit = 14, file = "FOR014.DAT", access = "sequential", status = "old")
-	  open (unit = 15, file = "FOR015.DAT", access = "sequential", status = "old")
+	  open (unit = 14, file = trim(gca%data_dir)//"FOR014.DAT", access = "sequential", status = "old")
+	  open (unit = 15, file = trim(gca%data_dir)//"FOR015.DAT", access = "sequential", status = "old")
 	  X(1) = maxval(iGroup(:NGA))
 	  maxIndex = X(1)
 	  i2 = 0

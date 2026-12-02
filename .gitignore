@@ -21,3 +21,9 @@ __pycache__/
 *~
 test/barrido/build/
 test/ph/build/
+capi/mod/
+capi/*.dll
+capi/*.lib
+capi/*.exp
+capi/*.so
+apps/gc3hs/mod/

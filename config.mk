@@ -37,6 +37,15 @@ ifeq ($(OS),Windows_NT)
   REFSUF   = _win
   # HOME is not defined outside Git Bash
   LEGACY  ?= $(subst \,/,$(USERPROFILE))/Dropbox/Fortran
+  # Shared library (capi): DLL with the Intel runtime linked statically (no dependency on the
+  # Intel DLLs in the machine of the simulator); C compiler of Visual Studio
+  SHARED   = -dll -libs:static -threads
+  shlib    = -exe:$(1).dll
+  CC       = cl
+  CFLAGS   = -nologo -O2
+  cexe     = -Fe:$(1)
+  # link a C program with the library: its import library
+  clib     = $(1).lib
 else
   X        = x
   O        = o
@@ -53,6 +62,12 @@ else
   PYTHON   = python3
   REFSUF   =
   LEGACY  ?= $(HOME)/Dropbox/Fortran
+  SHARED   = -shared -fPIC
+  shlib    = -o lib$(1).so
+  CC       = icx
+  CFLAGS   = -O2
+  cexe     = -o $(1)
+  clib     = -L. -l$(1) -Wl,-rpath,.
 endif
 
 # Build products to remove in "make clean" (Windows also leaves .obj and .pdb files)

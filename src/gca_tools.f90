@@ -101,17 +101,22 @@ endsubroutine gca_fit_dc
 !	(0.7 Tc, Pc 10^-(1+omega)). Writes to outputFile the table of pure-compound properties
 !	(with the fitted d_c), with the same format as the old PARMOL.
 !	info: 0 ok; if a fit fails, the index of the first compound that failed.
+!	data_dir (optional): directory of the group databases FOR010.DAT ... FOR015.DAT (with its final
+!	separator; default: the current directory).
 !
-subroutine gca_load_legacy (model, NC, inputFile, outputFile, info)
+subroutine gca_load_legacy (model, NC, inputFile, outputFile, info, data_dir)
 
 	type(thermo_model), intent(inout) :: model
 	integer, intent(in)               :: NC, inputFile, outputFile
 	integer, intent(out)              :: info
+	character(*), intent(in), optional :: data_dir
 
 	integer  :: i, inf
 	real(pr) :: T, P
 
 	model%id = MODEL_GCA
+	model%gca%data_dir = ''
+	if (present(data_dir)) model%gca%data_dir = data_dir
 	call gca_read_legacy (model%gca, NC, inputFile, outputFile)
 	info = 0
 	do i = 1, NC
