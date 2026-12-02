@@ -42,7 +42,9 @@ module flash_spec
 	use thermo_models,    only: pr, NCM, thermo_model
 	use multiphase_types, only: NFLM, KIND_SOLID, solid_data, phase_set, multiflash_options, multiflash_memory, &
 	                            trial_state, MF_OK, MF_NO_CONV, MF_NARROW, MF_BAD_INPUT
-	use multiflash,       only: flash_tp_multi
+	use thermo_models,    only: thermo_subset
+	use multiphase_types, only: solid_subset
+	use multiflash,       only: flash_tp_multi_mem, expand_phase_set
 	use ideal_gas,        only: ideal_gas_h
 	use enthalpy,         only: fluid_partial_enthalpy, solid_enthalpy
 	use pure_solids,      only: pure_solid_lnphi
@@ -83,11 +85,65 @@ contains
 !	  ~1e-10 in ln T.
 !	Tmin, Tmax: limits of T (default 50 and 5000 K).
 !	gc3_constants: constants of GC3 in the enthalpies (to compare with it).
+!	The components absent from the feed (z_i = 0) are removed from the calculation, as in
+!	flash_tp_multi (result: y_ij = 0, ln phi at infinite dilution, lnf_i = -huge).
 	subroutine flash_ph (model, NC, P, z, Hspec, MW, cpcoef, T, ps, info, opts, sol, mem, nIter, nFlash, tol, Tmin, &
 	                     Tmax, gc3_constants, nNewton)
 
 		type(thermo_model), intent(inout)                :: model
 		integer, intent(in)                              :: NC
+		real(pr), intent(in)                             :: P, z(NC), Hspec, MW(NC), cpcoef(7,NC)
+		real(pr), intent(inout)                          :: T
+		type(phase_set), intent(out)                     :: ps
+		integer, intent(out)                             :: info
+		type(multiflash_options), intent(in), optional   :: opts
+		type(solid_data), intent(in), optional           :: sol
+		type(multiflash_memory), intent(inout), optional :: mem
+		integer, intent(out), optional                   :: nIter, nFlash, nNewton
+		real(pr), intent(in), optional                   :: tol, Tmin, Tmax
+		logical, intent(in), optional                    :: gc3_constants
+
+		type(thermo_model) :: subm
+		type(solid_data) :: subs
+		type(phase_set) :: psr
+		integer  :: comp(NC), NCs, i
+
+		NCs = 0
+		do i = 1, NC
+		  if (z(i) > 0) then
+		    NCs = NCs + 1; comp(NCs) = i
+		  endif
+		enddo
+		if (NCs == NC .or. NCs == 0 .or. any(z < 0)) then
+		  do i = 1, NC
+		    comp(i) = i
+		  enddo
+		  call flash_ph_core (model, NC, P, z, Hspec, MW, cpcoef, T, ps, info, opts, sol, mem, nIter, nFlash, tol, Tmin, &
+		                      Tmax, gc3_constants, nNewton, comp, NC)
+		  return
+		endif
+		call thermo_subset (model, NCs, comp(:NCs), subm)
+		if (present(sol)) then
+		  call solid_subset (sol, NCs, comp(:NCs), subs)
+		  call flash_ph_core (subm, NCs, P, z(comp(:NCs)), Hspec, MW(comp(:NCs)), cpcoef(:,comp(:NCs)), T, psr, info, opts, &
+		                      subs, mem, nIter, nFlash, tol, Tmin, Tmax, gc3_constants, nNewton, comp(:NCs), NC)
+		else
+		  call flash_ph_core (subm, NCs, P, z(comp(:NCs)), Hspec, MW(comp(:NCs)), cpcoef(:,comp(:NCs)), T, psr, info, opts, &
+		                      mem = mem, nIter = nIter, nFlash = nFlash, tol = tol, Tmin = Tmin, Tmax = Tmax, &
+		                      gc3_constants = gc3_constants, nNewton = nNewton, comp = comp(:NCs), NC_full = NC)
+		endif
+		call expand_phase_set (model, NC, T, P, NCs, comp(:NCs), psr, ps)
+
+	endsubroutine flash_ph
+
+!-------------------------------------------------------------------------------
+!	(P, H) flash with all the components present (see flash_ph); comp(NC), NC_full: the components
+!	in the numbering of the caller (key of the memory, see flash_tp_multi_mem).
+	subroutine flash_ph_core (model, NC, P, z, Hspec, MW, cpcoef, T, ps, info, opts, sol, mem, nIter, nFlash, tol, Tmin, &
+	                          Tmax, gc3_constants, nNewton, comp, NC_full)
+
+		type(thermo_model), intent(inout)                :: model
+		integer, intent(in)                              :: NC, comp(NC), NC_full
 		real(pr), intent(in)                             :: P, z(NC), Hspec, MW(NC), cpcoef(7,NC)
 		real(pr), intent(inout)                          :: T
 		type(phase_set), intent(out)                     :: ps
@@ -121,7 +177,7 @@ contains
 		if (present(Tmin)) T_lo_lim = Tmin
 		if (present(Tmax)) T_hi_lim = Tmax
 		T = min(max(T, T_lo_lim), T_hi_lim)
-!		Feed as in flash_tp_multi (zero amounts replaced by 1e-20)
+!		Feed as in flash_tp_multi_mem
 		zc = z + 1E-20_pr
 		zc = zc/sum(zc)
 		mode_caller = ml%mode; crit_caller = ml%criterion; dmax_caller = ml%dtheta_max
@@ -144,7 +200,7 @@ contains
 		info = MF_NO_CONV
 		do it = 1, maxIt
 		  if (present(nIter)) nIter = it
-		  call flash_tp_multi (model, NC, T, P, z, ps, info, opts, sol, mem = ml)
+		  call flash_tp_multi_mem (model, NC, T, P, z, ps, info, opts, sol, mem = ml, comp = comp, NC_full = NC_full)
 		  nfl = nfl + 1
 		  if (info /= MF_OK) exit
 		  call ph_enthalpy (model, NC, T, P, ps, MW, cpcoef, H, Cp, sol, ml, gc3_constants)
@@ -165,7 +221,7 @@ contains
 		    Tnew = T
 		    call trial_start ()
 		    call ph_newton (model, NC, P, zc, Hspec, MW, cpcoef, op, Tnew, NFn, rootn, lnn, son, nsn, psn, statn, itn, ts, &
-		                    T_lo_lim, T_hi_lim, z <= 0, sol, gc3_constants)
+		                    T_lo_lim, T_hi_lim, sol, gc3_constants)
 		    nNew = nNew + itn
 		    if (statn == 0) then
 		      call accept_newton ()
@@ -187,7 +243,7 @@ contains
 		        Tnew = Tlo + lam*(Thi - Tlo)
 		        call trial_start ()
 		        call ph_newton (model, NC, P, zc, Hspec, MW, cpcoef, op, Tnew, NFn, rootn, lnn, son, nsn, psn, statn, itn, &
-		                        ts, T_lo_lim, T_hi_lim, z <= 0, sol, gc3_constants)
+		                        ts, T_lo_lim, T_hi_lim, sol, gc3_constants)
 		        nNew = nNew + itn
 		        if (statn == 0) then
 		          call accept_newton ()
@@ -332,7 +388,6 @@ contains
 			ts%try_pure(:NC) = op%pure_trials
 			ts%reinit_pure = op%reinit_pure_trials
 			ts%multistart = op%reinit_pure_trials
-			where (z(:NC) <= 0) ts%try_pure(:NC) = .false.
 		endsubroutine trial_start
 
 !		Result of the simultaneous Newton: returned and stored in the memory as a solution
@@ -343,6 +398,7 @@ contains
 			ps = psn
 			info = MF_OK
 			ml%valid = .true.; ml%NC = NC; ml%T = T; ml%P = P
+			ml%NC_full = NC_full; ml%comp(:NC) = comp
 			ml%z(:NC) = zc
 			nflu = 0
 			ml%solid_on = .false.; ml%beta_s = 0
@@ -363,7 +419,7 @@ contains
 			ml%n_solved = ml%n_solved + 1
 		endsubroutine accept_newton
 
-	endsubroutine flash_ph
+	endsubroutine flash_ph_core
 
 !-------------------------------------------------------------------------------
 !	Simultaneous Newton of the (P, H) flash with a fixed phase set (book ch. 14 sec. 4).
@@ -390,7 +446,7 @@ contains
 !	status (out): 0 converged and stable (ps, T: the result); 1 converged but unstable (T: the
 !	solution with this phase set); 2 failed. nIt (out): iterations.
 	subroutine ph_newton (model, NC, P, z, Hspec, MW, cpcoef, op, T, NF, root, lnn, solid_on, ns, ps, status, nIt, ts, &
-	                      T_lo_lim, T_hi_lim, absent, sol, gc3_constants)
+	                      T_lo_lim, T_hi_lim, sol, gc3_constants)
 
 		type(thermo_model), intent(inout)      :: model
 		integer, intent(in)                    :: NC, NF
@@ -398,7 +454,7 @@ contains
 		type(multiflash_options), intent(in)   :: op
 		real(pr), intent(inout)                :: T, lnn(NC,NFLM), ns(NC)
 		integer, intent(inout)                 :: root(NFLM)
-		logical, intent(in)                    :: solid_on(NC), absent(NC)   ! absent: zero amount in the feed
+		logical, intent(in)                    :: solid_on(NC)
 		type(phase_set), intent(out)           :: ps
 		integer, intent(out)                   :: status, nIt
 		type(trial_state), intent(inout)       :: ts
@@ -577,14 +633,15 @@ contains
 		  stepmax = 0; dmax_nt = 0
 		  do j = 1, NF
 		    do i = 1, NC
-		      if (n(i,j) > 1E-10_pr) dmax_nt = max(dmax_nt, abs(dx((j-1)*NC+i)))   ! (absolute: the traces of
-!		      components absent from the feed, z ~ 1e-20, take steps of hundreds in ln n)
+		      if (n(i,j) > 1E-10_pr) dmax_nt = max(dmax_nt, abs(dx((j-1)*NC+i)))   ! (absolute: a component
+!		      almost absent from a phase, n ~ 1e-20, takes steps of hundreds in ln n)
 		    enddo
 		  enddo
 		  if (s*dmax_nt > dlnn_max) s = dlnn_max/dmax_nt
 		  do j = 1, NF
-!		    (n_ij <= z_i: the steps of the traces are not scaled, and an absent component with a step of
-!		    +hundreds in ln n became the main component of a phase)
+!		    (n_ij <= z_i: the steps of the traces are not scaled; with z ~ 1e-20 (absent components, before
+!		    they were removed from the calculation) a step of +hundreds in ln n made one of them the main
+!		    component of a phase)
 		    lnn(:,j) = min(max(lnn(:,j) + s*dx((j-1)*NC+1:j*NC), -1E5_pr), log(z))
 		    if (sum(exp(lnn(:,j))) < 1E-12_pr) return     ! the phase vanishes
 		  enddo
@@ -641,10 +698,6 @@ contains
 		                       op%tpd_shortcut, op%pure_P_factor, op%eigen_search, unstable, kind_new, w, solid_new, &
 		                       tm_found)
 		endif
-!		A new fluid phase made mostly of components absent from the feed is ignored (as flash_tp_multi)
-		if (unstable .and. kind_new == 1) then
-		  if (sum(w, mask = absent) > 0.5_pr) unstable = .false.
-		endif
 		status = 0
 		if (unstable) status = 1
 
@@ -666,8 +719,9 @@ contains
 		type(multiflash_memory), intent(in), optional  :: mem
 		logical, intent(in), optional                  :: gc3_constants
 
-		integer  :: k, j, i, IC, ICd, nflu, nsol, IC2
+		integer  :: k, j, i, IC, ICd, nflu, nsol, IC2, m, nm, jT, im(NC)
 		logical  :: sens
+		real(pr) :: dlnn_T(NC)
 		real(pr) :: dT, Hgi(NC), Hgp(NC), Hgm(NC), hbar(NC), hp(NC), hm(NC), hs, hsp, hsm, cZk, cZ2, hb2(NC)
 
 		dT = hT*T
@@ -678,8 +732,24 @@ contains
 		nflu = count(ps%kind(:ps%NF) /= KIND_SOLID)
 		nsol = ps%NF - nflu
 		sens = .false.
+		im = 0
 		if (present(mem)) then
-		  sens = mem%has_sens .and. mem%NF == nflu .and. count(mem%solid_on(:NC)) == nsol
+!		  Numbering of the memory: that of ps (mem%NC = NC), or that of a calculation without the
+!		  components absent from the feed (mem%NC_full = NC; component m of the memory is comp(m) of ps)
+		  nm = mem%NC
+		  if (nm == NC) then
+		    do i = 1, NC
+		      im(i) = i
+		    enddo
+		    sens = .true.
+		  elseif (mem%NC_full == NC .and. nm < NC) then
+		    do m = 1, nm
+		      im(mem%comp(m)) = m
+		    enddo
+		    sens = .true.
+		  endif
+		  sens = sens .and. mem%has_sens .and. mem%NF == nflu .and. count(mem%solid_on(:nm)) == nsol
+		  jT = nm + 1                                   ! column of ln T in the sensitivity
 		endif
 		H = 0; Cp = 0
 		j = 0
@@ -691,7 +761,9 @@ contains
 		    call solid_enthalpy (model, NC, T - dT, P, sol, i, Hgm, hsm, gc3_constants)
 		    H = H + ps%beta(k)*hs
 		    Cp = Cp + ps%beta(k)*(hsp - hsm)/(2*dT)
-		    if (sens) Cp = Cp + hs*mem%dns(i,NC+1)/T
+		    if (sens) then
+		      if (im(i) > 0) Cp = Cp + hs*mem%dns(im(i),jT)/T
+		    endif
 		  else
 		    j = j + 1
 !		    Root of the phase: the one of lowest Gibbs energy (that of a result of the isothermal flash),
@@ -714,7 +786,13 @@ contains
 		    call fluid_partial_enthalpy (model, NC, T - dT, P, ps%y(:NC,k), ICd, Hgm, hm, IC, gc3_constants)
 		    H = H + ps%beta(k)*dot_product(ps%y(:NC,k), hbar)
 		    Cp = Cp + ps%beta(k)*dot_product(ps%y(:NC,k), hp - hm)/(2*dT)
-		    if (sens) Cp = Cp + ps%beta(k)*sum(ps%y(:NC,k)*hbar*mem%dlnn(:NC,j,NC+1))/T
+		    if (sens) then
+		      dlnn_T = 0
+		      do i = 1, NC
+		        if (im(i) > 0) dlnn_T(i) = mem%dlnn(im(i),j,jT)
+		      enddo
+		      Cp = Cp + ps%beta(k)*sum(ps%y(:NC,k)*hbar*dlnn_T)/T
+		    endif
 		  endif
 		enddo
 

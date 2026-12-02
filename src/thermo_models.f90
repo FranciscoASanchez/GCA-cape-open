@@ -17,11 +17,11 @@
 !===============================================================================
 module thermo_models
 
-	use gca_model, only: pr, NCM, gca_data, gca_work, gca_work_reset, gca_Ar, gca_covolume
+	use gca_model, only: pr, NCM, gca_data, gca_work, gca_work_reset, gca_Ar, gca_covolume, gca_subset
 	implicit none
 
 	private
-	public :: pr, NCM, MODEL_NONE, MODEL_GCA, thermo_model, thermo_work, thermo_work_reset, thermo_Ar, thermo_covolume, thermo_has_ArV3, &
+	public :: pr, NCM, MODEL_NONE, MODEL_GCA, thermo_model, thermo_work, thermo_work_reset, thermo_Ar, thermo_covolume, thermo_has_ArV3, thermo_subset, &
 	          thermo_critical, atm2bar
 
 	integer, parameter :: MODEL_NONE = 0, MODEL_GCA = 1
@@ -116,6 +116,30 @@ subroutine thermo_covolume (model, NC, T, n, b)
 	end select
 
 endsubroutine thermo_covolume
+!-------------------------------------------------------------------------------
+!
+!	Model with the NCs components comp(1:NCs) of model, in that order (same parameters). The
+!	algorithms use it to remove the components absent from a feed.
+!
+subroutine thermo_subset (model, NCs, comp, sub)
+
+	type(thermo_model), intent(in)  :: model
+	integer, intent(in)             :: NCs, comp(NCs)
+	type(thermo_model), intent(out) :: sub
+
+	sub%id = model%id
+	select case (model%id)
+
+	case (MODEL_GCA)
+	  call gca_subset (model%gca, NCs, comp, sub%gca)
+
+	case default
+	  write (*, '(A, I0)') 'thermo_subset: undefined model, id = ', model%id
+	  stop 1
+
+	end select
+
+endsubroutine thermo_subset
 !-------------------------------------------------------------------------------
 !
 !	Does the model provide an analytical ArV3? If not, the algorithm must use another

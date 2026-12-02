@@ -10,3 +10,4 @@ CO2_acidos_grasos_solidos  *  d_c of GC3 refitted with an absolute tolerance (fi
 H2O_1_DeNaph_decilnaftaleno  1  GC3 prints two identical phases (one with beta = 1e-16)
 H2O_1_DeNaph_decilnaftaleno  101  GC3 prints two identical phases (one with beta = 4e-9)
 Esterificacion_CO2_EtOOH_MEG_EgAc_EgAc2_H2O_parametros_nuevos  16  second liquid with beta = 1.1e-6: tm between -1e-5 and -1e-6, stable for GC3 (threshold -1e-5)
+trioxano_HC_C3H6O2  8  two liquids near their critical solution point (x 0.727 / 0.623): compositions within 5e-7 (the convergence of the split: with glim = 1e-28 the exact x is 0.6231660), times dH/dx ~ 5e4 J/mol gives 0.03 J/mol in the H of a phase

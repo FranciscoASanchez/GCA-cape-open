@@ -14,7 +14,7 @@ module multiphase_types
 
 	private
 	public :: NFLM, NSOLM, NPM, KIND_VAPOUR, KIND_LIQUID, KIND_FLUID, KIND_SOLID
-	public :: solid_data, phase_set, multiflash_options, trial_state, multiflash_memory
+	public :: solid_data, phase_set, multiflash_options, trial_state, multiflash_memory, solid_subset
 	public :: MF_OK, MF_NO_CONV, MF_CYCLE, MF_THERMO, MF_MAX_PHASES, MF_BAD_INPUT, MF_NARROW
 
 	integer, parameter :: NFLM = 4              ! fluid phases (1 vapour + 3 liquids)
@@ -92,7 +92,8 @@ module multiphase_types
 	type multiflash_memory
 	  integer  :: mode = 1
 	  logical  :: valid = .false.
-	  integer  :: NC = 0
+	  integer  :: NC = 0                        ! components of the stored solution: those present in its feed,
+	  integer  :: NC_full = 0, comp(NCM) = 0    ! comp(1:NC) in the numbering of the caller (NC_full components)
 	  real(pr) :: T = 0, P = 0, z(NCM) = 0
 	  integer  :: NF = 0                        ! fluid phases
 	  real(pr) :: beta(NFLM) = 0, y(NCM,NFLM) = 0
@@ -141,5 +142,23 @@ module multiphase_types
 	                                            ! stability test (GC3: only with one phase; they missed
 	                                            ! e.g. a liquid rich in a heavy compound next to its solid)
 	end type multiflash_options
+
+contains
+
+!-------------------------------------------------------------------------------
+!	Pure-solid data of the components comp(1:NCs) (see thermo_subset)
+	subroutine solid_subset (sol, NCs, comp, sub)
+
+		type(solid_data), intent(in)  :: sol
+		integer, intent(in)           :: NCs, comp(NCs)
+		type(solid_data), intent(out) :: sub
+
+		sub = sol
+		sub%can_form(:NCs) = sol%can_form(comp); sub%can_form(NCs+1:) = .false.
+		sub%Tfus(:NCs) = sol%Tfus(comp);   sub%Ptr(:NCs) = sol%Ptr(comp)
+		sub%dHfus(:NCs) = sol%dHfus(comp); sub%dvfus(:NCs) = sol%dvfus(comp)
+		sub%ACp(:NCs) = sol%ACp(comp);     sub%BCp(:NCs) = sol%BCp(comp)
+
+	endsubroutine solid_subset
 
 endmodule multiphase_types

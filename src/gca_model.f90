@@ -21,7 +21,7 @@ module gca_model
 	implicit none
 
 	private
-	public :: pr, NCM, NGM, NSM, NGAM, gca_data, gca_work, gca_work_reset, gca_read, gca_read_legacy, gca_Ar, gca_covolume, gca_invalidate_cache
+	public :: pr, NCM, NGM, NSM, NGAM, gca_data, gca_work, gca_work_reset, gca_read, gca_read_legacy, gca_Ar, gca_covolume, gca_invalidate_cache, gca_subset
 
 	integer, parameter  :: pr = c_double
 	integer, parameter  :: NCM = 30, NGM = 30, NGAM = 14      ! NSM comes from the association module
@@ -122,6 +122,33 @@ subroutine gca_invalidate_cache (gca)
 	gca%T_cache = -1
 
 endsubroutine gca_invalidate_cache
+!-------------------------------------------------------------------------------
+!
+!	Model with a subset of the compounds: sub has the NCs compounds comp(1:NCs) of gca (in that
+!	order) and the same groups and parameters (a group of a removed compound stays with zero
+!	amounts). The cache of what depends on T is kept (reindexed). Used by the algorithms to remove
+!	the components absent from a feed (z = 0) instead of carrying them as artificial traces.
+!
+subroutine gca_subset (gca, NCs, comp, sub)
+
+	type(gca_data), intent(in)  :: gca
+	integer, intent(in)         :: NCs, comp(NCs)
+	type(gca_data), intent(out) :: sub
+
+	sub = gca
+	sub%NC = NCs
+	sub%TC(:NCs) = gca%TC(comp);       sub%PC(:NCs) = gca%PC(comp)
+	sub%omega(:NCs) = gca%omega(comp); sub%Tsat(:NCs) = gca%Tsat(comp)
+	sub%Psat(:NCs) = gca%Psat(comp);   sub%dc(:NCs) = gca%dc(comp)
+	sub%HA(:NCs) = gca%HA(comp);       sub%HB(:NCs) = gca%HB(comp)
+	sub%MW(:NCs) = gca%MW(comp);       sub%Pen(:NCs) = gca%Pen(comp)
+	sub%CpCoef(:,:NCs) = gca%CpCoef(:,comp)
+	sub%cName(:NCs) = gca%cName(comp)
+	sub%ny(:NCs,:) = gca%ny(comp,:)
+	sub%sigma(:,:NCs) = gca%sigma(:,comp)
+	sub%d(:NCs) = gca%d(comp); sub%dt(:NCs) = gca%dt(comp); sub%dt2(:NCs) = gca%dt2(comp)
+
+endsubroutine gca_subset
 !-------------------------------------------------------------------------------
 !
 !	Reads a complete model: line "NC NG NGA", group parameters (PARGR) and molecular

@@ -26,10 +26,11 @@
 !===============================================================================
 module multiflash
 
-	use thermo_models,    only: pr, NCM, thermo_model, thermo_work, thermo_work_reset
+	use thermo_models,    only: pr, NCM, thermo_model, thermo_work, thermo_work_reset, thermo_subset
 	use fugacity,         only: lnphi_TP, volume_memory, Z_extrapolate
 	use linalg,           only: lu_factor, lu_solve
 	use multiphase_types, only: NFLM, KIND_SOLID, solid_data, phase_set, multiflash_options, trial_state, multiflash_memory, &
+	                            solid_subset, &
 	                            MF_OK, MF_NO_CONV, MF_CYCLE, MF_THERMO, MF_MAX_PHASES, MF_BAD_INPUT
 	use pure_solids,      only: pure_solid_lnphi
 	use phase_split,      only: split_ss_gdem, split_newton
@@ -38,7 +39,7 @@ module multiflash
 	implicit none
 
 	private
-	public :: flash_tp_multi
+	public :: flash_tp_multi, flash_tp_multi_mem, expand_phase_set
 
 	integer, parameter :: NREJ = 10                 ! trial compositions remembered (cycle protection)
 
@@ -46,15 +47,117 @@ contains
 
 !-------------------------------------------------------------------------------
 !	Multiphase flash at (T, P, z) (arguments: see flash_tp_multi_core), with optional memory of
-!	the last solution (mem, see multiflash_memory). Without mem, it is flash_tp_multi_core. With
-!	mem in mode 2, first the extrapolation of the stored solution (see try_extrapolation); in
-!	modes 1 and 2, the calculation starts from the stored phase set; if that start does not end
-!	with MF_OK, the flash is repeated from the feed. The memory is updated with every solution
-!	(and its sensitivity calculated in mode 2), not with a returned extrapolation.
+!	the last solution (mem, see multiflash_memory).
+!	The components absent from the feed (z_i = 0) are removed from the calculation (a model with
+!	the present ones, thermo_subset), as the trace components of the L-V flash: an absent
+!	component carried as an artificial trace (GC3: z = 1e-20) only brings trouble (its pure
+!	trial phase finds the supersaturation of the trace; far outside the range of the model its
+!	ln phi at infinite dilution gave tm = -2e7 for a "phase" of the trace, overflows and NaN).
+!	In the result, an absent component has y_ij = 0, ln phi_ij at infinite dilution in each
+!	fluid phase and lnf_i = -huge (zero fugacity).
 	subroutine flash_tp_multi (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles, mem)
 
 		type(thermo_model), intent(inout)              :: model
 		integer, intent(in)                            :: NC
+		real(pr), intent(in)                           :: T, P, z_feed(NC)
+		type(phase_set), intent(out)                   :: ps
+		integer, intent(out)                           :: info
+		type(multiflash_options), intent(in), optional :: opts
+		type(solid_data), intent(in), optional         :: sol
+		integer, intent(out), optional                 :: nCycles
+		type(multiflash_memory), intent(inout), optional :: mem
+
+		type(thermo_model) :: subm
+		type(solid_data) :: subs
+		type(phase_set) :: psr
+		integer  :: comp(NC), NCs, i
+
+		if (any(z_feed(:NC) < 0) .or. sum(z_feed(:NC)) <= 0) then
+		  info = MF_BAD_INPUT
+		  ps%NF = 0
+		  return
+		endif
+		NCs = 0
+		do i = 1, NC
+		  if (z_feed(i) > 0) then
+		    NCs = NCs + 1; comp(NCs) = i
+		  endif
+		enddo
+		if (NCs == NC) then
+		  call flash_tp_multi_mem (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles, mem, comp, NC)
+		  return
+		endif
+		call thermo_subset (model, NCs, comp(:NCs), subm)
+		if (present(sol)) then
+		  call solid_subset (sol, NCs, comp(:NCs), subs)
+		  call flash_tp_multi_mem (subm, NCs, T, P, z_feed(comp(:NCs)), psr, info, opts, subs, nCycles, mem, comp(:NCs), NC)
+		else
+		  call flash_tp_multi_mem (subm, NCs, T, P, z_feed(comp(:NCs)), psr, info, opts, nCycles = nCycles, mem = mem, &
+		                           comp = comp(:NCs), NC_full = NC)
+		endif
+		call expand_phase_set (model, NC, T, P, NCs, comp(:NCs), psr, ps)
+
+	endsubroutine flash_tp_multi
+
+!-------------------------------------------------------------------------------
+!	Result of a calculation with the components comp(1:NCs) of model (psr) in the NC components of
+!	model (ps): an absent component has y_ij = 0, ln phi_ij at infinite dilution in each fluid
+!	phase (one evaluation per fluid phase, with the root of the phase: its Z) and lnf_i = -huge.
+	subroutine expand_phase_set (model, NC, T, P, NCs, comp, psr, ps)
+
+		type(thermo_model), intent(inout) :: model
+		integer, intent(in)               :: NC, NCs, comp(NCs)
+		real(pr), intent(in)              :: T, P
+		type(phase_set), intent(in)       :: psr
+		type(phase_set), intent(out)      :: ps
+
+		integer  :: k, i, IC, IC2, lab(2)
+		real(pr) :: Zr(2), Zr2(2), lnphi(NC), lnphi2(NC)
+		logical  :: absent(NC)
+
+		ps%NF = psr%NF; ps%kind = psr%kind; ps%beta = psr%beta; ps%Z = psr%Z
+		ps%solid_of = 0; ps%y = 0; ps%lnphi = 0
+		ps%lnf = -huge(1.0_pr)
+		absent = .true.; absent(comp) = .false.
+		ps%lnf(comp) = psr%lnf(:NCs)
+		do k = 1, psr%NF
+		  ps%y(comp,k) = psr%y(:NCs,k)
+		  ps%lnphi(comp,k) = psr%lnphi(:NCs,k)
+		  if (psr%kind(k) == KIND_SOLID) then
+		    ps%solid_of(k) = comp(psr%solid_of(k))
+		    cycle
+		  endif
+!		  Root of lowest Gibbs energy, unless its Z is not that of the phase (e.g. a pure compound at
+!		  its boiling point: liquid and vapour of the same composition), then the other one
+		  Zr = 0
+		  call lnphi_TP (model, NC, T, P, ps%y(:NC,k), 0, 0, Zr, lab, IC, lnphi)
+		  if ((IC == 1 .or. IC == -1) .and. psr%Z(k) > 0) then
+		    if (abs(Zr(1 + (IC + 1)/2)/psr%Z(k) - 1) > 1E-6_pr) then
+		      Zr2 = 0
+		      call lnphi_TP (model, NC, T, P, ps%y(:NC,k), -IC, 0, Zr2, lab, IC2, lnphi2)
+		      if (IC2 == 1) lnphi = lnphi2
+		    endif
+		  endif
+		  do i = 1, NC
+		    if (absent(i)) ps%lnphi(i,k) = lnphi(i)
+		  enddo
+		enddo
+
+	endsubroutine expand_phase_set
+
+!-------------------------------------------------------------------------------
+!	Multiphase flash with all the components present (z_feed > 0), with the optional memory: without
+!	mem, it is flash_tp_multi_core. With mem in mode 2, first the extrapolation of the stored
+!	solution (see try_extrapolation); in modes 1 and 2, the calculation starts from the stored
+!	phase set; if that start does not end with MF_OK, the flash is repeated from the feed. The
+!	memory is updated with every solution (and its sensitivity calculated in mode 2), not with a
+!	returned extrapolation. comp(NC): the components in the numbering of the caller (NC_full
+!	components; the absent ones of its feed removed): the key of the memory (a stored solution
+!	with other components present is not used).
+	subroutine flash_tp_multi_mem (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles, mem, comp, NC_full)
+
+		type(thermo_model), intent(inout)              :: model
+		integer, intent(in)                            :: NC, comp(NC), NC_full
 		real(pr), intent(in)                           :: T, P, z_feed(NC)
 		type(phase_set), intent(out)                   :: ps
 		integer, intent(out)                           :: info
@@ -77,10 +180,11 @@ contains
 		  call flash_tp_multi_core (model, NC, T, P, z_feed, ps, info, opts, sol, nCycles)
 		  return
 		endif
-!		Feed as in flash_tp_multi_core (zero amounts replaced by 1e-20)
+!		Feed as in flash_tp_multi_core
 		zc = z_feed(:NC) + 1E-20_pr
 		zc = zc/sum(zc)
-		usable = mem%valid .and. mem%mode >= 1 .and. mem%NC == NC
+		usable = mem%valid .and. mem%mode >= 1 .and. mem%NC == NC .and. mem%NC_full == NC_full
+		if (usable) usable = all(mem%comp(:NC) == comp(:NC))
 		if (usable .and. mem%mode == 2 .and. mem%has_sens) then
 		  call try_extrapolation (model, NC, T, P, zc, mem, op, ps, accepted, sol)
 		  if (accepted) then
@@ -109,6 +213,7 @@ contains
 		if (info /= MF_OK) return
 !		Memory update: fluid phases first in ps, then one phase per pure solid
 		mem%valid = .true.; mem%NC = NC; mem%T = T; mem%P = P
+		mem%NC_full = NC_full; mem%comp(:NC) = comp(:NC)
 		mem%z(:NC) = zc
 		nflu = 0
 		mem%solid_on = .false.; mem%beta_s = 0
@@ -128,7 +233,7 @@ contains
 		mem%has_sens = .false.
 		if (mem%mode == 2) call split_sensitivity (model, NC, T, P, mem, op, sol)
 
-	endsubroutine flash_tp_multi
+	endsubroutine flash_tp_multi_mem
 
 !-------------------------------------------------------------------------------
 !	Sensitivity of the phase split at the stored solution (mem): d ln n_ij/d theta, d n_s/d theta
@@ -404,7 +509,7 @@ contains
 
 	endsubroutine try_extrapolation
 !-------------------------------------------------------------------------------
-!	z_feed(NC): feed (normalized here; a zero amount is replaced by 1e-20, as GC3).
+!	z_feed(NC): feed, all amounts positive (normalized here; 1e-20 is added, as GC3).
 !	ps (out): phase set of the result: fluid phases first, then one phase per pure solid.
 !	info (out): MF_OK, MF_BAD_INPUT (a negative amount, or all zero: ps%NF = 0), MF_CYCLE (cycle limit, or a vanished phase proposed again: ps is the
 !	  current phase set), MF_MAX_PHASES (a new phase would exceed NFLM: ps is the current
@@ -458,7 +563,7 @@ contains
 		  ps%NF = 0
 		  return
 		endif
-		z(:NC) = z_feed(:NC) + 1E-20_pr         ! zero mole fraction not permitted (log terms)
+		z(:NC) = z_feed(:NC) + 1E-20_pr         ! as GC3 (flash_tp_multi removes the components with zero amount)
 		z(:NC) = z(:NC)/sum(z(:NC))
 !		Feed: one phase, root of lowest Gibbs energy
 		call thermo_work_reset (wsf)
@@ -495,11 +600,6 @@ contains
 		    ts%multistart = .false.; op%eigen_search = .false.
 		  endif
 		endif
-!		A component absent from the feed (zero amount, replaced by 1e-20) cannot form a phase of its
-!		own: its pure trial phase only finds the supersaturation of that artificial trace (e.g. a
-!		heavy compound with a solubility of 1e-21 in a vapour), a phase with beta ~ 1e-21 that is
-!		removed and proposed again, cycle after cycle (NOTRY of GC3)
-		where (z_feed(:NC) <= 0) ts%try_pure(:NC) = .false.
 		n_rejected = 0
 		G_prev = 0
 		eps_trace = 1E-4_pr
@@ -567,14 +667,6 @@ contains
 		    call stability_test (model, NC, T, P, z(:NC), d(:NC), NF, y(:NC,:NF), Zf(:NF), .false., ts, &
 		                         op%tol_tpd, op%tpd_shortcut, op%pure_P_factor, op%eigen_search, unstable, kind_new, &
 		                         w(:NC), solid_new, tm_found, tm_minimized = tm_min)
-		  endif
-!		  A new fluid phase made mostly of components absent from the feed (zero amount, replaced by
-!		  1e-20) is ignored: its amount is bounded by 1e-20. The pure trial phases of those components
-!		  are off (NOTRY, above), but another start can reach one: pure CO2 at 160 K and 1 atm with nine
-!		  absent heavy components, ln phi at infinite dilution of the model far outside its range, d_i
-!		  of a trace ~1e7, tm = -2e7 for that trace "pure", and a split that ended in NaN with info = 0
-		  if (unstable .and. kind_new == 1) then
-		    if (sum(w(:NC), mask = z_feed(:NC) <= 0) > 0.5_pr) unstable = .false.
 		  endif
 		  if (.not. unstable) then
 !		    Stable, but the last split did not converge (GC3 ended here: the stability test of an
