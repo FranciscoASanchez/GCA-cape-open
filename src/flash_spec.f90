@@ -697,8 +697,8 @@ contains
 !		    Root of the phase: the one of lowest Gibbs energy (that of a result of the isothermal flash),
 !		    unless its Z differs from the Z of the phase (ps%Z), then the other one: at a narrow-boiling
 !		    point the phases may have the same composition (pure compound: liquid and vapour at Tsat).
-!		    Not by the label (ps%kind): labels are referential (e.g. the liquid of pure CO2 at 160 K and
-!		    1 atm is labelled -1)
+!		    Not by the label (ps%kind): at Tsat both phases have the same composition, and the label
+!		    of a liquid in an isotherm of type B or C is not +1
 		    call fluid_partial_enthalpy (model, NC, T, P, ps%y(:NC,k), 0, Hgi, hbar, IC, gc3_constants, cZ = cZk)
 		    if (ps%Z(k) > 0 .and. abs(cZk/ps%Z(k) - 1) > 1E-6_pr .and. (IC == -1 .or. IC == 1)) then
 		      call fluid_partial_enthalpy (model, NC, T, P, ps%y(:NC,k), -IC, Hgi, hb2, IC2, gc3_constants, cZ = cZ2)
