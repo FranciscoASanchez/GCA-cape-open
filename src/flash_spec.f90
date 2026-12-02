@@ -414,8 +414,49 @@ contains
 			do k = 1, NC
 			  if (.not. son_o(k)) ns_o(k) = 0
 			enddo
+!			Phase rule: at fixed P, at most NC + 1 phases (fluids and solids). The ends of the bracket
+!			are at different T, so a phase of one end may differ from the same phase at the other end by
+!			more than the tolerance above (binary at its liquid-liquid-vapour T: two liquids below, liquid
+!			and vapour above, the liquid 0.23 apart in mole fraction; four phases made the Jacobian
+!			singular). The closest pair of fluid phases with the same root (any root if none) is merged
+!			until the phase rule holds.
+			do while (NFo + count(son_o) > NC + 1 .and. NFo > 1)
+			  call merge_closest (NFo, roots, lno)
+			enddo
 			newp = NFo > na .or. NFo > nb .or. any(son_o .neqv. sonlo) .or. any(son_o .neqv. sonhi)
 		endsubroutine combine
+
+!		Merges the two closest fluid phases (largest difference of mole fractions; pairs with the same root
+!		first): the amounts are added, the root is that of the larger phase
+		subroutine merge_closest (NFo, roots, lno)
+			integer, intent(inout)  :: NFo, roots(NFLM)
+			real(pr), intent(inout) :: lno(NC,NFLM)
+			integer  :: a, b, ia, ib, pass
+			real(pr) :: yy(NC,NFLM), nn(NC,NFLM), dist, dmin
+			do a = 1, NFo
+			  nn(:,a) = exp(lno(:,a))
+			  yy(:,a) = nn(:,a)/sum(nn(:,a))
+			enddo
+			ia = 0; ib = 0
+			do pass = 1, 2
+			  dmin = huge(1.0_pr)
+			  do a = 1, NFo - 1
+			    do b = a + 1, NFo
+			      if (pass == 1 .and. roots(a) /= roots(b)) cycle
+			      dist = maxval(abs(yy(:,a) - yy(:,b)))
+			      if (dist < dmin) then
+			        dmin = dist; ia = a; ib = b
+			      endif
+			    enddo
+			  enddo
+			  if (ia > 0) exit
+			enddo
+			if (sum(nn(:,ib)) > sum(nn(:,ia))) roots(ia) = roots(ib)
+			lno(:,ia) = log(max(nn(:,ia) + nn(:,ib), 1E-300_pr))
+			lno(:,ib:NFo-1) = lno(:,ib+1:NFo)
+			roots(ib:NFo-1) = roots(ib+1:NFo)
+			NFo = NFo - 1
+		endsubroutine merge_closest
 
 !		Fluid phases (compositions, amounts, roots at Te) and pure solids of the phase set at one end
 		subroutine ends (pss, Te, nf_, y_, n_, r_, son_, ns_)
