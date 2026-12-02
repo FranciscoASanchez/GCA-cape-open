@@ -7,7 +7,7 @@
  * Checks (exit status 1 if any fails):
  *   - phase properties of both roots: dln(phi)/dT and dln(phi)/dP against central differences,
  *     Gibbs-Duhem (sum_i x_i n dln(phi_i)/dn_j = 0), symmetry of n dln(phi)/dn, sum_i x_i dln(phi_i)/dP
- *     = (Z - 1)/P, Cp/T against differences of S;
+ *     = (Z - 1)/P, Cp (analytic) against differences of H, and Cp/T against differences of S;
  *   - TP flash: mass balance, equal fugacities (ln x + ln phi recalculated with phase = kind);
  *   - (P, H) and (P, S) flashes with H and S of the TP result (fluid phases only) from 1.1 T and
  *     0.9 T: the same T;
@@ -71,13 +71,15 @@ int main(int argc, char **argv)
                info, root, Z, V, H, S, Cp);
         if (info != 0) { nfail++; continue; }
         /* derivatives in T and P against central differences, with the same root */
-        gcaeos_phase_properties(h, T + hT, P, z, root > 0 ? 1 : -1, NULL, NULL, NULL, lp1, NULL, NULL, NULL, NULL,
+        gcaeos_phase_properties(h, T + hT, P, z, root > 0 ? 1 : -1, NULL, NULL, NULL, lp1, NULL, NULL, NULL, &H1,
                                 &S1, NULL);
-        gcaeos_phase_properties(h, T - hT, P, z, root > 0 ? 1 : -1, NULL, NULL, NULL, lp2, NULL, NULL, NULL, NULL,
+        gcaeos_phase_properties(h, T - hT, P, z, root > 0 ? 1 : -1, NULL, NULL, NULL, lp2, NULL, NULL, NULL, &H2,
                                 &S2, NULL);
         err = 0;
         for (i = 0; i < nc; i++) err = fmax(err, fabs((lp1[i] - lp2[i]) / (2 * hT) - dT[i]) / fmax(1e-3, fabs(dT[i])));
         check(err < 1e-5, "dln(phi)/dT vs differences (relative)", err, 1e-5);
+        err = fabs((H1 - H2) / (2 * hT) - Cp) / Cp;
+        check(err < 1e-6, "Cp (analytic) vs dH/dT by differences (relative)", err, 1e-6);
         err = fabs((S1 - S2) / (2 * hT) - Cp / T) / (Cp / T);
         check(err < 1e-5, "Cp/T vs dS/dT by differences (relative)", err, 1e-5);
         gcaeos_phase_properties(h, T, P + hP, z, root > 0 ? 1 : -1, NULL, NULL, NULL, lp1, NULL, NULL, NULL, NULL,

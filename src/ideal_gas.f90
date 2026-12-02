@@ -17,7 +17,7 @@ module ideal_gas
 	implicit none
 
 	private
-	public :: ideal_gas_h, ideal_gas_s, P_REF
+	public :: ideal_gas_h, ideal_gas_s, ideal_gas_cp, P_REF
 
 	real(pr), parameter :: BTU_LB = 2.326_pr                        ! 1 BTU(IT)/lb in J/g (exact)
 	real(pr), parameter :: BTU_LB_GC3 = 1.0412238E4_pr*0.101325_pr/454   ! factor of NTLPY_GI of GC3
@@ -70,5 +70,24 @@ contains
 		  Sgi(i) = Sgi(i)*MW(i)*BTU_LB*K_TO_R
 		enddo
 	endsubroutine ideal_gas_s
+
+!-------------------------------------------------------------------------------
+!	Ideal-gas molar heat capacities Cpgi(NC) [J/(mol K)] at T [K]: dH/dT of Passut-Danner,
+!	Cp = B + 2 C T + 3 D T^2 + 4 E T^3 + 5 F T^4 [BTU/(lb R)], T in R (the Cp_GI of thermopack had the
+!	powers of T shifted by one: finding 23 of CLAUDE.md).
+	subroutine ideal_gas_cp (NC, T, MW, coef, Cpgi)
+		integer, intent(in)   :: NC
+		real(pr), intent(in)  :: T, MW(NC), coef(7,NC)
+		real(pr), intent(out) :: Cpgi(NC)
+
+		real(pr) :: TR
+		integer  :: i
+
+		TR = T*K_TO_R
+		do i = 1, NC
+		  Cpgi(i) = coef(2,i) + TR*(2*coef(3,i) + TR*(3*coef(4,i) + TR*(4*coef(5,i) + TR*5*coef(6,i))))
+		  Cpgi(i) = Cpgi(i)*MW(i)*BTU_LB*K_TO_R
+		enddo
+	endsubroutine ideal_gas_cp
 
 endmodule ideal_gas

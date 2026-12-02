@@ -25,14 +25,14 @@
 module gcaeos_capi
 
 	use iso_c_binding
-	use thermo_models,    only: pr, NCM, thermo_model, thermo_critical, atm2bar
+	use thermo_models,    only: pr, NCM, thermo_model, thermo_critical, atm2bar, thermo_Ar
 	use gca_tools,        only: gca_load_legacy
 	use fugacity,         only: lnphi_TP
 	use multiphase_types, only: NPM, KIND_SOLID, solid_data, phase_set, multiflash_options, multiflash_memory
 	use multiflash,       only: flash_tp_multi
 	use flash_spec,       only: flash_ph, flash_ps
 	use flash_lv,         only: flash_beta, flash_lv_memory
-	use ideal_gas,        only: ideal_gas_h, ideal_gas_s
+	use ideal_gas,        only: ideal_gas_h, ideal_gas_s, ideal_gas_cp
 	use enthalpy,         only: partial_entropy
 	use saturation,       only: psat_pure
 	implicit none
@@ -51,7 +51,6 @@ module gcaeos_capi
 	real(pr), parameter :: R_L = 0.08314472_pr        ! L bar/(mol K), that of the GCA (volume from Zph)
 	real(pr), parameter :: PA_PER_BAR = 1E5_pr
 	real(pr), parameter :: PA_PER_ATM = 101325._pr
-	real(pr), parameter :: hT = 1E-5_pr               ! relative step in T of the differences of H (Cp)
 
 !	One instance of the package
 	type gcaeos_instance
@@ -232,7 +231,7 @@ contains
 !	dlnphi_dn(NC*NC): n dln phi_i/dn_j at dlnphi_dn[i + NC*j] (C indices from 0; symmetric);
 !	H [J/mol] and S [J/(mol K)] (reference: the pure ideal gases at T, and P = 1 atm for S; the
 !	ideal-gas enthalpy of Passut-Danner with its constant A); Cp [J/(mol K)] at constant composition
-!	(central differences of H in T with the same root, relative step 1e-5).
+!	(analytic: ideal gas plus residual from ArT2, ArTV, ArV2).
 	integer(c_int) function gcaeos_phase_properties (handle, T, P, x, phase, root, Zph, V, lnphi, dlnphi_dT, dlnphi_dP, &
 	                                                 dlnphi_dn, H, S, Cp) bind(C, name = 'gcaeos_phase_properties')
 		!DEC$ ATTRIBUTES DLLEXPORT :: gcaeos_phase_properties
@@ -245,7 +244,7 @@ contains
 		type(gcaeos_instance), pointer :: inst
 		integer  :: NC, lab(2), IC, k, iTyp
 		real(pr) :: y(NCM), Pb, Zr(2), lp(NCM), dT(NCM), dP(NCM), dn(NCM,NCM), cZ, Hgi(NCM), Sgi(NCM), sbar(NCM)
-		real(pr) :: lny(NCM), Hp, Hm
+		real(pr) :: lny(NCM)
 
 		inst => get_instance(handle)
 		gcaeos_phase_properties = GCAEOS_ERR_HANDLE
@@ -298,24 +297,27 @@ contains
 		    if (y(k) > 0) S = S + y(k)*sbar(k)
 		  enddo
 		endif
-		if (present(Cp)) then
-		  Hp = phase_h(T*(1 + hT)); Hm = phase_h(T*(1 - hT))
-		  Cp = (Hp - Hm)/(2*hT*T)
-		endif
+		if (present(Cp)) Cp = phase_cp()
 		gcaeos_phase_properties = 0
 
 	contains
 
-!		Molar enthalpy of the phase at Tx with the root iTyp (the one returned above)
-		real(pr) function phase_h (Tx)
-			real(pr), intent(in) :: Tx
-			real(pr) :: Zx(2), lx(NCM), dTx(NCM), Hgx(NCM)
-			integer  :: labx(2), ICx
-			Zx = 0; Zx(1 + (iTyp + 1)/2) = cZ
-			call lnphi_TP (inst%model, NC, Tx, Pb, y(:NC), iTyp, 1, Zx, labx, ICx, lx(:NC), dlnphi_dT = dTx(:NC))
-			call ideal_gas_h (NC, Tx, inst%model%gca%MW(:NC), inst%model%gca%CpCoef(:,:NC), Hgx(:NC))
-			phase_h = dot_product(y(:NC), Hgx(:NC)) - R_J*Tx**2*dot_product(y(:NC), dTx(:NC))
-		endfunction phase_h
+!		Molar heat capacity at constant composition: Cp^gi + Cp^R, with A^r(T, V, n) of the model at the
+!		volume of the phase (n = y, 1 mol): Cv^R = -T ArT2, Cp^R = Cv^R - T (dP/dT)_V^2/(dP/dV)_T - R.
+!		Evaluated in the units of the model (bar L) and expressed in units of its R (R_L), then times R_J,
+!		as H^R = -R_J T^2 sum y dln phi/dT: Cp^R = dH^R/dT exactly.
+		real(pr) function phase_cp ()
+			real(pr) :: Vl, Ar, ArV, ArT, ArTV, ArV2, ArT2, ArV3, Arn(NCM), ArVn(NCM), ArTn(NCM), Arn2(NCM,NCM)
+			real(pr) :: dPdT, dPdV, Cpgi(NCM)
+			Vl = cZ*R_L*T/Pb
+			call thermo_Ar (inst%model, NC, 0, 2, T, Vl, y(:NC), Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn(:NC), ArVn(:NC), &
+			                ArTn(:NC), Arn2(:NC,:NC), ArV3)
+			dPdT = R_L/Vl - ArTV
+			dPdV = -R_L*T/Vl**2 - ArV2
+			call ideal_gas_cp (NC, T, inst%model%gca%MW(:NC), inst%model%gca%CpCoef(:,:NC), Cpgi(:NC))
+			phase_cp = dot_product(y(:NC), Cpgi(:NC)) + R_J*(-T*ArT2 - T*dPdT**2/dPdV - R_L)/R_L
+		endfunction phase_cp
+
 
 	endfunction gcaeos_phase_properties
 

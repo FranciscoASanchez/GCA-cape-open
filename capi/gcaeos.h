@@ -68,7 +68,7 @@ int gcaeos_compound(void *handle, int i, char *name, int len, double *mw, double
  * +1), or +-2 if the requested one does not exist and the other one was returned.
  * Outputs (may be NULL): Z; V; lnphi[NC]; dlnphi_dT[NC] [1/K]; dlnphi_dP[NC] [1/Pa];
  * dlnphi_dn[NC*NC]: n dln(phi_i)/dn_j at [i + NC*j]; H, S (reference: pure ideal gases at T, and
- * 1 atm for S); Cp at constant composition (central differences of H). */
+ * 1 atm for S); Cp at constant composition (analytic). */
 int gcaeos_phase_properties(void *handle, double T, double P, const double *x, int phase,
                             int *root, double *Z, double *V, double *lnphi, double *dlnphi_dT,
                             double *dlnphi_dP, double *dlnphi_dn, double *H, double *S, double *Cp);
