@@ -1,6 +1,7 @@
 !===============================================================================
 !  flash_spec: flash calculations with state-function specifications other than (T, P),
-!  on top of the multiphase isothermal flash (flash_tp_multi). For now (P, H).
+!  on top of the multiphase isothermal flash (flash_tp_multi): (P, H) and (P, S). The (P, S) flash is the
+!  same algorithm with S instead of H (described below for H; flash_ps).
 !
 !  Michelsen and Mollerup (2007), ch. 14. The solution of the (P, H) flash is the maximum
 !  with respect to T of Q(T) = G_min(T)/T - H_spec/T (in 1/T: dQ/d(1/T) = H - H_spec,
@@ -45,8 +46,8 @@ module flash_spec
 	use thermo_models,    only: thermo_subset
 	use multiphase_types, only: solid_subset
 	use multiflash,       only: flash_tp_multi_mem, expand_phase_set
-	use ideal_gas,        only: ideal_gas_h
-	use enthalpy,         only: fluid_partial_enthalpy, solid_enthalpy
+	use ideal_gas,        only: ideal_gas_h, ideal_gas_s
+	use enthalpy,         only: fluid_partial_enthalpy, solid_enthalpy, fluid_partial_entropy, partial_entropy, solid_entropy
 	use pure_solids,      only: pure_solid_lnphi
 	use stability,        only: stability_test
 	use linalg,           only: lu_factor, lu_solve
@@ -54,7 +55,9 @@ module flash_spec
 	implicit none
 
 	private
-	public :: flash_ph, ph_enthalpy
+	public :: flash_ph, flash_ps, ph_enthalpy, ps_entropy, SPEC_H, SPEC_S
+
+	integer, parameter  :: SPEC_H = 1, SPEC_S = 2      ! specified state function of the flash
 
 	integer, parameter  :: maxIt = 50
 	real(pr), parameter :: dlnT_max = 0.2_pr          ! largest Newton step in ln T (nested loop)
@@ -103,6 +106,59 @@ contains
 		real(pr), intent(in), optional                   :: tol, Tmin, Tmax
 		logical, intent(in), optional                    :: gc3_constants
 
+		call flash_state (SPEC_H, model, NC, P, z, Hspec, MW, cpcoef, T, ps, info, opts, sol, mem, nIter, nFlash, tol, &
+		                  Tmin, Tmax, gc3_constants, nNewton)
+
+	endsubroutine flash_ph
+
+!-------------------------------------------------------------------------------
+!	(P, S) flash: as flash_ph, with the specified entropy Sspec [J/(mol of feed K)] (reference: the
+!	pure ideal gases at T and 1 atm, see enthalpy and ideal_gas). The nested loop is the same (the
+!	derivative along the equilibrium is dS/dT = Cp/T: at equilibrium sum hbar dn = T sum sbar dn),
+!	and so is the simultaneous Newton with the entropy balance (S - Sspec)/R instead of the energy
+!	balance (dS/d ln n_kj = n_kj sbar_kj, dS/d ln T = Cp at fixed composition).
+!	tol: on |S - Sspec|/Cp (relative in T, default 1e-8).
+	subroutine flash_ps (model, NC, P, z, Sspec, MW, cpcoef, T, ps, info, opts, sol, mem, nIter, nFlash, tol, Tmin, &
+	                     Tmax, gc3_constants, nNewton)
+
+		type(thermo_model), intent(inout)                :: model
+		integer, intent(in)                              :: NC
+		real(pr), intent(in)                             :: P, z(NC), Sspec, MW(NC), cpcoef(7,NC)
+		real(pr), intent(inout)                          :: T
+		type(phase_set), intent(out)                     :: ps
+		integer, intent(out)                             :: info
+		type(multiflash_options), intent(in), optional   :: opts
+		type(solid_data), intent(in), optional           :: sol
+		type(multiflash_memory), intent(inout), optional :: mem
+		integer, intent(out), optional                   :: nIter, nFlash, nNewton
+		real(pr), intent(in), optional                   :: tol, Tmin, Tmax
+		logical, intent(in), optional                    :: gc3_constants
+
+		call flash_state (SPEC_S, model, NC, P, z, Sspec, MW, cpcoef, T, ps, info, opts, sol, mem, nIter, nFlash, tol, &
+		                  Tmin, Tmax, gc3_constants, nNewton)
+
+	endsubroutine flash_ps
+
+!-------------------------------------------------------------------------------
+!	(P, H) or (P, S) flash (spec = SPEC_H, SPEC_S; Xspec: the specified H or S): removes the
+!	components absent from the feed and calls flash_state_core
+	subroutine flash_state (spec, model, NC, P, z, Xspec, MW, cpcoef, T, ps, info, opts, sol, mem, nIter, nFlash, tol, &
+	                        Tmin, Tmax, gc3_constants, nNewton)
+
+		integer, intent(in)                              :: spec
+		type(thermo_model), intent(inout)                :: model
+		integer, intent(in)                              :: NC
+		real(pr), intent(in)                             :: P, z(NC), Xspec, MW(NC), cpcoef(7,NC)
+		real(pr), intent(inout)                          :: T
+		type(phase_set), intent(out)                     :: ps
+		integer, intent(out)                             :: info
+		type(multiflash_options), intent(in), optional   :: opts
+		type(solid_data), intent(in), optional           :: sol
+		type(multiflash_memory), intent(inout), optional :: mem
+		integer, intent(out), optional                   :: nIter, nFlash, nNewton
+		real(pr), intent(in), optional                   :: tol, Tmin, Tmax
+		logical, intent(in), optional                    :: gc3_constants
+
 		type(thermo_model) :: subm
 		type(solid_data) :: subs
 		type(phase_set) :: psr
@@ -118,33 +174,35 @@ contains
 		  do i = 1, NC
 		    comp(i) = i
 		  enddo
-		  call flash_ph_core (model, NC, P, z, Hspec, MW, cpcoef, T, ps, info, opts, sol, mem, nIter, nFlash, tol, Tmin, &
-		                      Tmax, gc3_constants, nNewton, comp, NC)
+		  call flash_state_core (spec, model, NC, P, z, Xspec, MW, cpcoef, T, ps, info, opts, sol, mem, nIter, nFlash, tol, &
+		                         Tmin, Tmax, gc3_constants, nNewton, comp, NC)
 		  return
 		endif
 		call thermo_subset (model, NCs, comp(:NCs), subm)
 		if (present(sol)) then
 		  call solid_subset (sol, NCs, comp(:NCs), subs)
-		  call flash_ph_core (subm, NCs, P, z(comp(:NCs)), Hspec, MW(comp(:NCs)), cpcoef(:,comp(:NCs)), T, psr, info, opts, &
-		                      subs, mem, nIter, nFlash, tol, Tmin, Tmax, gc3_constants, nNewton, comp(:NCs), NC)
+		  call flash_state_core (spec, subm, NCs, P, z(comp(:NCs)), Xspec, MW(comp(:NCs)), cpcoef(:,comp(:NCs)), T, psr, &
+		                         info, opts, subs, mem, nIter, nFlash, tol, Tmin, Tmax, gc3_constants, nNewton, comp(:NCs), NC)
 		else
-		  call flash_ph_core (subm, NCs, P, z(comp(:NCs)), Hspec, MW(comp(:NCs)), cpcoef(:,comp(:NCs)), T, psr, info, opts, &
-		                      mem = mem, nIter = nIter, nFlash = nFlash, tol = tol, Tmin = Tmin, Tmax = Tmax, &
+		  call flash_state_core (spec, subm, NCs, P, z(comp(:NCs)), Xspec, MW(comp(:NCs)), cpcoef(:,comp(:NCs)), T, psr, &
+		                      info, opts, mem = mem, nIter = nIter, nFlash = nFlash, tol = tol, Tmin = Tmin, Tmax = Tmax, &
 		                      gc3_constants = gc3_constants, nNewton = nNewton, comp = comp(:NCs), NC_full = NC)
 		endif
 		call expand_phase_set (model, NC, T, P, NCs, comp(:NCs), psr, ps)
 
-	endsubroutine flash_ph
+	endsubroutine flash_state
 
 !-------------------------------------------------------------------------------
-!	(P, H) flash with all the components present (see flash_ph); comp(NC), NC_full: the components
-!	in the numbering of the caller (key of the memory, see flash_tp_multi_mem).
-	subroutine flash_ph_core (model, NC, P, z, Hspec, MW, cpcoef, T, ps, info, opts, sol, mem, nIter, nFlash, tol, Tmin, &
-	                          Tmax, gc3_constants, nNewton, comp, NC_full)
+!	(P, H) or (P, S) flash with all the components present (see flash_ph, flash_ps); X is H or S
+!	(spec), Xspec its specified value; comp(NC), NC_full: the components in the numbering of the caller
+!	(key of the memory, see flash_tp_multi_mem).
+	subroutine flash_state_core (spec, model, NC, P, z, Xspec, MW, cpcoef, T, ps, info, opts, sol, mem, nIter, nFlash, &
+	                             tol, Tmin, Tmax, gc3_constants, nNewton, comp, NC_full)
 
+		integer, intent(in)                              :: spec
 		type(thermo_model), intent(inout)                :: model
 		integer, intent(in)                              :: NC, comp(NC), NC_full
-		real(pr), intent(in)                             :: P, z(NC), Hspec, MW(NC), cpcoef(7,NC)
+		real(pr), intent(in)                             :: P, z(NC), Xspec, MW(NC), cpcoef(7,NC)
 		real(pr), intent(inout)                          :: T
 		type(phase_set), intent(out)                     :: ps
 		integer, intent(out)                             :: info
@@ -160,8 +218,8 @@ contains
 		type(phase_set) :: ps_lo, ps_hi, psn
 		type(trial_state) :: ts
 		integer  :: it, nfl, mode_caller, crit_caller, n_tries, n_jumps, nNew, itn, statn, NFn, rootn(NFLM)
-		real(pr) :: H, Cp, r, tolr, Tlo, Thi, T_lo_lim, T_hi_lim, Tn, dlnT, dmax_caller, rabs(3)
-		real(pr) :: H_lo, H_hi, Cp_lo, Cp_hi, r_fail, T_hint, Tnew, lam, zc(NC), lnn(NC,NFLM), nsn(NC)
+		real(pr) :: H, Cp, S, X, dXdlnT, r, tolr, Tlo, Thi, T_lo_lim, T_hi_lim, Tn, dlnT, dmax_caller, rabs(3)
+		real(pr) :: X_lo, X_hi, dXdT_lo, dXdT_hi, r_fail, T_hint, Tnew, lam, zc(NC), lnn(NC,NFLM), nsn(NC)
 		logical  :: have_lo, have_hi, son(NC), newph, solved
 
 		info = MF_BAD_INPUT
@@ -193,7 +251,7 @@ contains
 
 		Tlo = T_lo_lim; Thi = T_hi_lim                   ! bracket of the root
 		have_lo = .false.; have_hi = .false.             ! ends from evaluations (not the limits)
-		H_lo = 0; H_hi = 0; Cp_lo = 0; Cp_hi = 0
+		X_lo = 0; X_hi = 0; dXdT_lo = 0; dXdT_hi = 0
 		rabs = huge(1.0_pr)                              ! |r| of the last three iterations
 		nfl = 0; nNew = 0; n_tries = 0; n_jumps = 0
 		r_fail = huge(1.0_pr)
@@ -204,24 +262,31 @@ contains
 		  nfl = nfl + 1
 		  if (info /= MF_OK) exit
 		  call ph_enthalpy (model, NC, T, P, ps, MW, cpcoef, H, Cp, sol, ml, gc3_constants)
-		  r = H - Hspec
-		  if (abs(r) <= tolr*Cp*T) exit
+!		  State function X and dX/d ln T along the equilibrium: H, Cp T; or S, Cp
+		  if (spec == SPEC_S) then
+		    call ps_entropy (model, NC, T, P, ps, MW, cpcoef, S, sol, gc3_constants)
+		    X = S; dXdlnT = Cp
+		  else
+		    X = H; dXdlnT = Cp*T
+		  endif
+		  r = X - Xspec
+		  if (abs(r) <= tolr*dXdlnT) exit
 		  if (r < 0) then
 		    Tlo = T; have_lo = .true.
-		    ps_lo = ps; H_lo = H; Cp_lo = Cp
+		    ps_lo = ps; X_lo = X; dXdT_lo = dXdlnT/T
 		  else
 		    Thi = T; have_hi = .true.
-		    ps_hi = ps; H_hi = H; Cp_hi = Cp
+		    ps_hi = ps; X_hi = X; dXdT_hi = dXdlnT/T
 		  endif
 		  info = MF_NO_CONV
 		  T_hint = 0
 !		  Simultaneous Newton from the phase set of this flash
-		  if (n_tries < max_tries .and. abs(r) < 0.1_pr*r_fail .and. abs(r) <= newton_window*Cp*T) then
+		  if (n_tries < max_tries .and. abs(r) < 0.1_pr*r_fail .and. abs(r) <= newton_window*dXdlnT) then
 		    call from_phase_set (ps, NFn, rootn, lnn, son, nsn)
 		    Tnew = T
 		    call trial_start ()
-		    call ph_newton (model, NC, P, zc, Hspec, MW, cpcoef, op, Tnew, NFn, rootn, lnn, son, nsn, psn, statn, itn, ts, &
-		                    T_lo_lim, T_hi_lim, sol, gc3_constants)
+		    call state_newton (spec, model, NC, P, zc, Xspec, MW, cpcoef, op, Tnew, NFn, rootn, lnn, son, nsn, psn, statn, &
+		                       itn, ts, T_lo_lim, T_hi_lim, sol, gc3_constants)
 		    nNew = nNew + itn
 		    if (statn == 0) then
 		      call accept_newton ()
@@ -235,15 +300,15 @@ contains
 !		  Jump of H between the ends of the bracket (narrow-boiling): simultaneous Newton from the
 !		  combination of both states
 		  if (have_lo .and. have_hi .and. n_jumps < max_jumps) then
-		    if (H_hi - H_lo > jump_slope*max(Cp_lo, Cp_hi)*(Thi - Tlo)) then
-		      lam = (Hspec - H_lo)/(H_hi - H_lo)
+		    if (X_hi - X_lo > jump_slope*max(dXdT_lo, dXdT_hi)*(Thi - Tlo)) then
+		      lam = (Xspec - X_lo)/(X_hi - X_lo)
 		      call combine (lam, NFn, rootn, lnn, son, nsn, newph)
 		      if (newph) then
 		        n_jumps = n_jumps + 1
 		        Tnew = Tlo + lam*(Thi - Tlo)
 		        call trial_start ()
-		        call ph_newton (model, NC, P, zc, Hspec, MW, cpcoef, op, Tnew, NFn, rootn, lnn, son, nsn, psn, statn, itn, &
-		                        ts, T_lo_lim, T_hi_lim, sol, gc3_constants)
+		        call state_newton (spec, model, NC, P, zc, Xspec, MW, cpcoef, op, Tnew, NFn, rootn, lnn, son, nsn, psn, &
+		                           statn, itn, ts, T_lo_lim, T_hi_lim, sol, gc3_constants)
 		        nNew = nNew + itn
 		        if (statn == 0) then
 		          call accept_newton ()
@@ -252,7 +317,7 @@ contains
 		      endif
 		    endif
 		  endif
-		  dlnT = max(-dlnT_max, min(dlnT_max, -r/(Cp*T)))
+		  dlnT = max(-dlnT_max, min(dlnT_max, -r/dXdlnT))
 		  Tn = T*exp(dlnT)
 !		  Bisection (in ln T) if the step leaves the bracket, or if, with both ends of the bracket
 !		  from evaluations, |r| did not halve in two iterations: Newton can oscillate between the
@@ -268,7 +333,7 @@ contains
 !		  Bracket closed: a jump of H at this T if the residual is significant (narrow-boiling),
 !		  else the noise of H (convergence of the split) above tol: accepted
 		  if (Thi - Tlo <= jump_width*T .or. Tn == T) then
-		    if (abs(r) > jump_min*Cp*T) then
+		    if (abs(r) > jump_min*dXdlnT) then
 		      info = MF_NARROW
 		    else
 		      info = MF_OK
@@ -419,7 +484,7 @@ contains
 			ml%n_solved = ml%n_solved + 1
 		endsubroutine accept_newton
 
-	endsubroutine flash_ph_core
+	endsubroutine flash_state_core
 
 !-------------------------------------------------------------------------------
 !	Simultaneous Newton of the (P, H) flash with a fixed phase set (book ch. 14 sec. 4).
@@ -445,12 +510,13 @@ contains
 !	if the best residual norm (chemical potentials weighted by z_i) does not improve in 4 iterations.
 !	status (out): 0 converged and stable (ps, T: the result); 1 converged but unstable (T: the
 !	solution with this phase set); 2 failed. nIt (out): iterations.
-	subroutine ph_newton (model, NC, P, z, Hspec, MW, cpcoef, op, T, NF, root, lnn, solid_on, ns, ps, status, nIt, ts, &
-	                      T_lo_lim, T_hi_lim, sol, gc3_constants)
+	subroutine state_newton (spec, model, NC, P, z, Xspec, MW, cpcoef, op, T, NF, root, lnn, solid_on, ns, ps, status, nIt, &
+	                         ts, T_lo_lim, T_hi_lim, sol, gc3_constants)
 
+		integer, intent(in)                    :: spec
 		type(thermo_model), intent(inout)      :: model
 		integer, intent(in)                    :: NC, NF
-		real(pr), intent(in)                   :: P, z(NC), Hspec, MW(NC), cpcoef(7,NC), T_lo_lim, T_hi_lim
+		real(pr), intent(in)                   :: P, z(NC), Xspec, MW(NC), cpcoef(7,NC), T_lo_lim, T_hi_lim
 		type(multiflash_options), intent(in)   :: op
 		real(pr), intent(inout)                :: T, lnn(NC,NFLM), ns(NC)
 		integer, intent(inout)                 :: root(NFLM)
@@ -471,6 +537,7 @@ contains
 		real(pr) :: cpb(NC,NFLM), Am(NC,NC,NFLM), mu(NC,NFLM), cZ(NFLM), Hgi(NC), Hgp(NC), Hgm(NC), hp(NC), hm(NC)
 		real(pr) :: ls(NC), lsp(NC), lsm(NC), dls(NC), hsol(NC), hsp, hsm, H, Cpf, s, dTT, stepmax, dmax_nt, dmax_all
 		real(pr) :: w(NC), tm_found, RT0, fn(3), Zr(2), lnphi_min(NC)
+		real(pr) :: Sgi(NC), xb(NC,NFLM), xsol(NC), X, S_tot, scale, dXf
 		integer  :: lab2(2), n_stall
 		logical  :: can(NC), small, unstable, solids
 
@@ -490,6 +557,8 @@ contains
 		small = .false.
 		can = .false.; ls = 0; hsol = 0
 		RT0 = R_J*T
+		scale = RT0                                  ! scale of the balance of H, R T0; of S, R
+		if (spec == SPEC_S) scale = R_J
 		fn = huge(1.0_pr); n_stall = 0
 		do it = 1, maxNewton
 		  nIt = it
@@ -498,7 +567,8 @@ contains
 		  call ideal_gas_h (NC, T, MW, cpcoef, Hgi, gc3_constants)
 		  call ideal_gas_h (NC, T + dTT, MW, cpcoef, Hgp, gc3_constants)
 		  call ideal_gas_h (NC, T - dTT, MW, cpcoef, Hgm, gc3_constants)
-		  H = 0; Cpf = 0
+		  if (spec == SPEC_S) call ideal_gas_s (NC, T, MW, cpcoef, Sgi)
+		  H = 0; Cpf = 0; S_tot = 0
 !		  Fluid phases: ln phi and its derivatives, partial enthalpies and their derivative in T
 		  do j = 1, NF
 		    n(:,j) = exp(lnn(:,j))
@@ -521,6 +591,11 @@ contains
 !		    (from ln n: a trace of a heavy compound in a vapour can be far below exp(-745), e.g. ln K of
 !		    hundreds between liquid and vapour CO2 at 185 K; y underflows to 0, ln n does not)
 		    mu(:,j) = lnn(:,j) - log(beta(j)) + lnphi(:,j)
+		    xb(:,j) = hb(:,j)
+		    if (spec == SPEC_S) then
+		      call partial_entropy (NC, T, P, Sgi, lnn(:,j) - log(beta(j)), lnphi(:,j), dT(:,j), xb(:,j), gc3_constants)
+		      S_tot = S_tot + sum(n(:,j)*xb(:,j))
+		    endif
 		    do k = 1, NC
 		      do i = 1, NC
 		        Am(i,k,j) = y(k,j)*(Phi(i,k,j) - 1)
@@ -543,6 +618,11 @@ contains
 		      call solid_enthalpy (model, NC, T + dTT, P, sol, i, Hgp, hsp, gc3_constants)
 		      call solid_enthalpy (model, NC, T - dTT, P, sol, i, Hgm, hsm, gc3_constants)
 		      H = H + ns(i)*hsol(i)
+		      xsol(i) = hsol(i)
+		      if (spec == SPEC_S) then
+		        call solid_entropy (model, NC, T, P, sol, i, Sgi, xsol(i), gc3_constants)
+		        S_tot = S_tot + ns(i)*xsol(i)
+		      endif
 		      Cpf = Cpf + ns(i)*(hsp - hsm)/(2*dTT)
 		    enddo
 		  endif
@@ -563,7 +643,13 @@ contains
 		    F(r) = (sum(n(i,:NF)) + ns(i) - z(i))/z(i)
 		  enddo
 		  r = r + 1
-		  F(r) = (H - Hspec)/RT0
+!		  Balance of the state function X (H or S) and its derivative in ln T at fixed composition
+		  if (spec == SPEC_S) then
+		    X = S_tot; dXf = Cpf
+		  else
+		    X = H; dXf = T*Cpf
+		  endif
+		  F(r) = (X - Xspec)/scale
 		  if (small) exit                          ! the last full step was negligible: converged
 !		  No progress (the best residual norm not improved in 4 iterations; from the combination of the
 !		  ends of the bracket the norm may rise in the first iterations): a different phase set, or a cycle
@@ -616,12 +702,12 @@ contains
 		  enddo
 		  r = r + 1
 		  do j = 1, NF
-		    A(r,(j-1)*NC+1:j*NC) = n(:,j)*hb(:,j)/RT0
+		    A(r,(j-1)*NC+1:j*NC) = n(:,j)*xb(:,j)/scale
 		  enddo
 		  do k = 1, nsol
-		    A(r,NC*NF+k) = hsol(is(k))/RT0
+		    A(r,NC*NF+k) = xsol(is(k))/scale
 		  enddo
-		  A(r,jT) = T*Cpf/RT0
+		  A(r,jT) = dXf/scale
 		  dx(:nv) = -F(:nv)
 		  call lu_factor (nv, A(:nv,:nv), piv(:nv), inf)
 		  if (inf /= 0) return
@@ -701,7 +787,7 @@ contains
 		status = 0
 		if (unstable) status = 1
 
-	endsubroutine ph_newton
+	endsubroutine state_newton
 
 !-------------------------------------------------------------------------------
 !	Enthalpy H [J/mol of feed] of the phase set ps at T, P and its derivative along the
@@ -798,4 +884,41 @@ contains
 
 	endsubroutine ph_enthalpy
 
+!-------------------------------------------------------------------------------
+!	Entropy S [J/(mol of feed K)] of the phase set ps at T, P (reference: the pure ideal gases at T and
+!	1 atm). The root of each fluid phase as in ph_enthalpy (by its Z). Its derivative along the
+!	equilibrium is Cp/T (Cp from ph_enthalpy).
+	subroutine ps_entropy (model, NC, T, P, ps, MW, cpcoef, S, sol, gc3_constants)
+
+		type(thermo_model), intent(inout)              :: model
+		integer, intent(in)                            :: NC
+		real(pr), intent(in)                           :: T, P, MW(NC), cpcoef(7,NC)
+		type(phase_set), intent(in)                    :: ps
+		real(pr), intent(out)                          :: S
+		type(solid_data), intent(in), optional         :: sol
+		logical, intent(in), optional                  :: gc3_constants
+
+		integer  :: k, i, IC, IC2
+		real(pr) :: Sgi(NC), sbar(NC), sb2(NC), ss, cZk, cZ2
+
+		call ideal_gas_s (NC, T, MW, cpcoef, Sgi)
+		S = 0
+		do k = 1, ps%NF
+		  if (ps%kind(k) == KIND_SOLID) then
+		    i = ps%solid_of(k)
+		    call solid_entropy (model, NC, T, P, sol, i, Sgi, ss, gc3_constants)
+		    S = S + ps%beta(k)*ss
+		  else
+		    call fluid_partial_entropy (model, NC, T, P, ps%y(:NC,k), 0, Sgi, sbar, IC, gc3_constants, cZ = cZk)
+		    if (ps%Z(k) > 0 .and. abs(cZk/ps%Z(k) - 1) > 1E-6_pr .and. (IC == -1 .or. IC == 1)) then
+		      call fluid_partial_entropy (model, NC, T, P, ps%y(:NC,k), -IC, Sgi, sb2, IC2, gc3_constants, cZ = cZ2)
+		      if (IC2 == 1 .and. abs(cZ2/ps%Z(k) - 1) < abs(cZk/ps%Z(k) - 1)) sbar = sb2
+		    endif
+		    do i = 1, NC
+		      if (ps%y(i,k) > 0) S = S + ps%beta(k)*ps%y(i,k)*sbar(i)
+		    enddo
+		  endif
+		enddo
+
+	endsubroutine ps_entropy
 endmodule flash_spec
