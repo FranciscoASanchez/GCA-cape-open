@@ -155,16 +155,26 @@ endsubroutine gca_subset
 !-------------------------------------------------------------------------------
 !
 !	Reads a complete model: line "NC NG NGA", group parameters (PARGR) and molecular
-!	parameters (PARMOL). The FOR0xx.DAT files are looked for in the current
-!	directory.
+!	parameters (PARMOL). The FOR0xx.DAT files are looked for in gca%data_dir (default: the current
+!	directory).
+!	info (optional, out): 0 ok; 1 error reading the input or the group databases; 2 more compounds or
+!	groups than the dimensions. Without info, an error stops the program (as before).
 !
-subroutine gca_read (gca, inputFile, outputFile)
+subroutine gca_read (gca, inputFile, outputFile, info)
 
 	type(gca_data), intent(inout) :: gca
 	integer, intent(in)           :: inputFile, outputFile
+	integer, intent(out), optional :: info
+
+	integer :: inf
 
 	read (inputFile, *) gca%NC, gca%NG, gca%NGA
-	call GCA_PARGR (gca, gca%NC, inputFile, outputFile)
+	call GCA_PARGR (gca, gca%NC, inputFile, outputFile, inf)
+	if (present(info)) info = inf
+	if (inf /= 0) then
+	  if (present(info)) return
+	  error stop 'gca_read: error reading the group data (see the output file)'
+	endif
 	call GCA_PARMOL (gca, gca%NC, inputFile, outputFile)
 	call gca_invalidate_cache (gca)
 
@@ -178,26 +188,36 @@ endsubroutine gca_read
 !	If dc = 0 it is estimated from Tc and Pc. It does NOT fit dc to (Tsat, Psat): that is
 !	done by gca_load_legacy (gca_tools module), which needs the saturation-pressure calculation.
 !	Stored units: Tc, Tsat [K]; Pc, Psat [atm].
+!	info (optional, out): as gca_read (1 also for an error reading the compound data). Without info, an
+!	error stops the program (as before).
 !
-subroutine gca_read_legacy (gca, NC, inputFile, outputFile)
+subroutine gca_read_legacy (gca, NC, inputFile, outputFile, info)
 
 	type(gca_data), intent(inout) :: gca
 	integer, intent(in)           :: NC, inputFile, outputFile
+	integer, intent(out), optional :: info
 
-	integer  :: i, nUnit
+	integer  :: i, nUnit, inf, ios
 	real(pr) :: Tin, Pin
 
 	gca%NC = NC
-	read (inputFile, *) gca%NG, gca%NGA
-	call GCA_PARGR (gca, NC, inputFile, outputFile)
+	if (present(info)) info = 0
+	read (inputFile, *, iostat = ios) gca%NG, gca%NGA
+	inf = 1
+	if (ios == 0) call GCA_PARGR (gca, NC, inputFile, outputFile, inf)
+	if (inf /= 0) goto 900
 
-	read (inputFile, *) nUnit
+	read (inputFile, *, iostat = ios) nUnit
+	if (ios /= 0) goto 900
 	gca%HA(:NC) = 0
 	gca%HB(:NC) = 0
 	do i = 1, NC
-	  read (inputFile, *) gca%cName(i)
-	  read (inputFile, *) gca%TC(i), gca%PC(i), gca%omega(i), gca%Tsat(i), gca%Psat(i), gca%dc(i)
-	  read (inputFile, *) gca%MW(i), gca%Pen(i), gca%CpCoef(:7,i)
+	  read (inputFile, *, iostat = ios) gca%cName(i)
+	  if (ios /= 0) goto 900
+	  read (inputFile, *, iostat = ios) gca%TC(i), gca%PC(i), gca%omega(i), gca%Tsat(i), gca%Psat(i), gca%dc(i)
+	  if (ios /= 0) goto 900
+	  read (inputFile, *, iostat = ios) gca%MW(i), gca%Pen(i), gca%CpCoef(:7,i)
+	  if (ios /= 0) goto 900
 	  if (nUnit == 0) then
 	    gca%PC(i) = gca%PC(i)/0.101325_pr
 	    gca%Psat(i) = gca%Psat(i)/0.101325_pr
@@ -215,6 +235,14 @@ subroutine gca_read_legacy (gca, NC, inputFile, outputFile)
 	  gca%HA(i) = log(gca%PC(i)) - gca%HB(i)/gca%TC(i)
 	enddo
 	call gca_invalidate_cache (gca)
+	return
+!	Error reading the input or the group databases
+900	if (inf == 0) inf = 1
+	if (present(info)) then
+	  info = inf
+	  return
+	endif
+	error stop 'gca_read_legacy: error reading the GCA data (see the output file)'
 
 endsubroutine gca_read_legacy
 !-------------------------------------------------------------------------------
@@ -1711,13 +1739,20 @@ SUBROUTINE GCA_PARMOL (gca, NC, inputFile, outputFile)
    11 FORMAT(4X,A10,1X,2F7.1,3X,F6.4,F9.2,2X,F8.4,5X,F8.4,7X,F6.2,8X,F6.2)
 ENDSUBROUTINE GCA_PARMOL
 !-----------------------------------------------------------------------
-SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
+SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile, info)
 !
 	IMPLICIT none
 
 	type(gca_data), intent(inout) :: gca
 	integer, intent(in) :: NC, inputFile, outputFile
+!	info: 0 ok; 1 a database file missing or unreadable, or an error reading the input or a database;
+!	2 more compounds or groups than the dimensions (NCM, NGM, NGAM). No stop: the library may run
+!	inside another program (CAPE-OPEN)
+	integer, intent(out) :: info
 	integer :: NG, NGA, NST
+!	Units of FOR010.DAT ... FOR015.DAT (newunit: no clash with the units of the caller or of another
+!	instance read at the same time)
+	integer :: u10, u11, u12, u13, u14, u15
 
 	real(8), dimension(:), allocatable :: X, X1, X2, Xa, Xa1, Xa2
 	integer, dimension(:), allocatable :: spaces, MAssoc
@@ -1733,66 +1768,77 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 !
 	NG = gca%NG
 	NGA = gca%NGA
+	info = 0
+	u10 = huge(1); u11 = huge(1); u12 = huge(1); u13 = huge(1); u14 = huge(1); u15 = huge(1)
 !
 !	Error checking:
 	if (NC > NCM) then
 
-	  write (*, *) 'Error: maximum number of compounds exceeded'
-	  stop
+	  write (outputFile, *) 'Error: maximum number of compounds exceeded'
+	  info = 2
+	  return
 
 	elseif (NG > NGM) then
 
-	  write (*, *) 'Error: maximum number of attractive groups exceeded'
-	  stop
+	  write (outputFile, *) 'Error: maximum number of attractive groups exceeded'
+	  info = 2
+	  return
 
 	elseif (NGA > NGAM) then
 
-	  write (*, *) 'Error: maximum number of associating groups exceeded'
-	  stop
+	  write (outputFile, *) 'Error: maximum number of associating groups exceeded'
+	  info = 2
+	  return
 
 	endif
 !
 ! 	Count number of groups in database:
 	NGROUP = 0
 	NGroupA = 0
-	OPEN (UNIT = 10, FILE = trim(gca%data_dir)//'FOR010.DAT', STATUS = 'OLD')
+	OPEN (NEWUNIT = u10, FILE = trim(gca%data_dir)//'FOR010.DAT', STATUS = 'OLD', ACTION = 'READ', IOSTAT = ios)
+	if (ios /= 0) goto 900
 	do
-	  read (10, *, iostat = ios)
+	  read (u10, *, iostat = ios)
 	  if (ios /= 0) exit
 	  NGROUP = NGROUP + 1
 	enddo
-	close (unit = 10)
+	close (u10)
 	allocate (X(NGROUP), X1(NGROUP), X2(NGROUP), spaces(NG))
 
 	if (NGA > 0) then
 
-	  OPEN (UNIT = 14, FILE = trim(gca%data_dir)//'FOR014.DAT', STATUS = 'OLD')
+	  OPEN (NEWUNIT = u14, FILE = trim(gca%data_dir)//'FOR014.DAT', STATUS = 'OLD', ACTION = 'READ', IOSTAT = ios)
+	if (ios /= 0) goto 900
 	  do
-	    read (14, *, iostat = ios)
+	    read (u14, *, iostat = ios)
 	    if (ios /= 0) exit
 	    NGROUPA = NGROUPA + 1
 	  enddo
-	  close (unit = 14)
+	  close (u14)
 	  allocate (Xa(NGROUPA), Xa1(NGROUPA), Xa2(NGROUPA), Massoc(NGROUPA))
 
 	endif
 !
-      read (inputFile, *) NOWNII, NOWNIJ
+      read (inputFile, *, iostat = ios) NOWNII, NOWNIJ
+	if (ios /= 0) goto 900
 !
-	call group_reading (inputFile, NGROUP, NC, NGM, NG, gca%ny(:NC,:NG), iGroup)
+	call group_reading (inputFile, NGROUP, NC, NGM, NG, gca%ny(:NC,:NG), iGroup, ios)
+	if (ios /= 0) goto 900
 !	NY(:NC,:NG) = aux_ny(:NC,:NG)
 !-----------------------------------------------------------------------
 !
 !	Reading of pure attractive group parameters from the database
 	I=0
 	J=1
-	OPEN (UNIT = 10, FILE = trim(gca%data_dir)//'FOR010.DAT', STATUS = 'OLD')
+	OPEN (NEWUNIT = u10, FILE = trim(gca%data_dir)//'FOR010.DAT', STATUS = 'OLD', ACTION = 'READ', IOSTAT = ios)
+	if (ios /= 0) goto 900
 !	do while(iGroup(j) > i)
 
 !	  I=I+1
 !	  do while(j <= NG)
 
-11	    READ (10, *) (X(K),K=1,5) , k, string
+11	    READ (u10, *, iostat = ios) (X(K),K=1,5) , k, string
+	    if (ios /= 0) goto 900
 	    i = i + 1
 	  if (IGROUP(J) /= I) GOTO 11
 
@@ -1810,7 +1856,7 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 !	  enddo
 
 !	enddo
-	CLOSE (UNIT = 10)
+	CLOSE (u10)
 !-----------------------------------------------------------------------
 !
 !	Reading of pure attractive group parameters given by the user
@@ -1818,7 +1864,8 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 
 	  DO 13 I = 1,NOWNII
 
-	    read (inputFile, *) IOWN, (X(J), J = 1,5), string
+	    read (inputFile, *, iostat = ios) IOWN, (X(J), J = 1,5), string
+	    if (ios /= 0) goto 900
 	    DO 1300 J=1,NG
 	      if (IGROUP(J) == iOwn) then	!NE.IOWN) GOTO 13
 
@@ -1895,7 +1942,15 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 &	       "exp", X, <NC>I5)
 106	FORMAT(2X, I3, 3X, A10, X, F7.2, F8.4, 4X, F10.1, 2X, 2F10.5, 3X, F7.2, 2X, F5.2, <NC>I5)
 
-!  Reading of binary interaction parameters of attractive groups from the database
+!  Reading of binary interaction parameters of attractive groups from the database (opened once: the
+!  rows are read sequentially; with fixed unit numbers they were opened in the loop, a reopening of a
+!  connected unit that did nothing)
+	OPEN (NEWUNIT = u11, FILE = trim(gca%data_dir)//'FOR011.DAT', STATUS = 'OLD', ACTION = 'READ', IOSTAT = ios)
+	if (ios /= 0) goto 900
+	OPEN (NEWUNIT = u12, FILE = trim(gca%data_dir)//'FOR012.DAT', STATUS = 'OLD', ACTION = 'READ', IOSTAT = ios)
+	if (ios /= 0) goto 900
+	OPEN (NEWUNIT = u13, FILE = trim(gca%data_dir)//'FOR013.DAT', STATUS = 'OLD', ACTION = 'READ', IOSTAT = ios)
+	if (ios /= 0) goto 900
       I=0
       J=0
 !
@@ -1911,12 +1966,12 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 20	    I=I+1
 	    II=NGROUP+1-I
 
-	    OPEN (UNIT=11, FILE=trim(gca%data_dir)//'FOR011.DAT', STATUS='OLD', access = 'sequential')
-	    open (unit = 12, file = trim(gca%data_dir)//'FOR012.DAT', STATUS='OLD', access = 'sequential')
-	    OPEN (UNIT=13, FILE=trim(gca%data_dir)//'FOR013.DAT', STATUS='OLD', access = 'sequential')
-	    READ(11, *) (X(K),K=1,II)
-	    READ(12, *) (X1(K),K=1,II)
-	    READ(13, *) (X2(K),K=1,NGROUP)
+	    READ(u11, *, iostat = ios) (X(K),K=1,II)
+	    if (ios /= 0) goto 900
+	    READ(u12, *, iostat = ios) (X1(K),K=1,II)
+	    if (ios /= 0) goto 900
+	    READ(u13, *, iostat = ios) (X2(K),K=1,NGROUP)
+	    if (ios /= 0) goto 900
 111	    FORMAT(8F11.5)
 
 	  if (IGROUP(J) /= I) GOTO 20
@@ -1957,9 +2012,9 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	  GOTO 27
 
 28	CONTINUE
-	CLOSE (UNIT=11)
-	CLOSE (UNIT=12)
-	CLOSE (UNIT=13)
+	CLOSE (u11)
+	CLOSE (u12)
+	CLOSE (u13)
 !-----------------------------------------------------------------------
 !
 !	Reading of binary interaction parameters of attractive groups
@@ -1967,7 +2022,8 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
       if (NOWNIJ > 0) then	!EQ.0) GOTO 33
 	  DO 21 I=1,NOWNIJ
 
-	    read (inputFile, *) IDI, IDJ, XK, AK, ALF1, ALF2
+	    read (inputFile, *, iostat = ios) IDI, IDJ, XK, AK, ALF1, ALF2
+	    if (ios /= 0) goto 900
 	    DO 22 J=1,NG
 
 	      if (IGROUP(J) == IDI) INI=J
@@ -2023,13 +2079,17 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	  deallocate (spaces)
 	  allocate (spaces(NGA))
 	  iGroup = 0
-	  read (inputFile, *) NOWNII, NOWNIJ ! The same but now for the assoc contr.
+	  read (inputFile, *, iostat = ios) NOWNII, NOWNIJ ! The same but now for the assoc contr.
+	  if (ios /= 0) goto 900
 !
-	  call group_reading (inputFile, NGROUPA, NC, NGAM, NGA, nyAss(:NC,:NGA), iGroup)
+	  call group_reading (inputFile, NGROUPA, NC, NGAM, NGA, nyAss(:NC,:NGA), iGroup, ios)
+	  if (ios /= 0) goto 900
 !	  NYASS(:NC,:NGA) = aux_ny(:NC,:NGA)
 
-	  open (unit = 14, file = trim(gca%data_dir)//"FOR014.DAT", access = "sequential", status = "old")
-	  open (unit = 15, file = trim(gca%data_dir)//"FOR015.DAT", access = "sequential", status = "old")
+	  open (newunit = u14, file = trim(gca%data_dir)//"FOR014.DAT", status = "old", action = "read", iostat = ios)
+	  if (ios /= 0) goto 900
+	  open (newunit = u15, file = trim(gca%data_dir)//"FOR015.DAT", status = "old", action = "read", iostat = ios)
+	  if (ios /= 0) goto 900
 	  X(1) = maxval(iGroup(:NGA))
 	  maxIndex = X(1)
 	  i2 = 0
@@ -2040,8 +2100,9 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 
 ! 	    if (i > NGA) exit
 
-	    read (14, *) Xa(i2), string !it's necessary to read _all_ the database, in order of being being able to
+	    read (u14, *, iostat = ios) Xa(i2), string !it's necessary to read _all_ the database, in order of being being able to
 	                                !run over each row of the interaction matrix.
+	    if (ios /= 0) goto 900
 	    if (i2 == iGroup(i)) then
 
 	      MAssoc(i) = Xa(i2)
@@ -2082,7 +2143,8 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 
 	          do l = k, Xa(j2)
 
-	            read (15, *) Xa1(:2)
+	            read (u15, *, iostat = ios) Xa1(:2)
+	            if (ios /= 0) goto 900
 	            if (i2 == iGroup(i) .AND. j2 == iGroup(j)) then
 
 	               if (dabs(Xa1(1) - 88.888D0) < 1D-3) then
@@ -2103,7 +2165,8 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 
 	          do l = 1, Xa(j2)
 
-	            read (15, *) Xa1(:2)
+	            read (u15, *, iostat = ios) Xa1(:2)
+	            if (ios /= 0) goto 900
 	            if (i2 == iGroup(i) .AND. j2 == iGroup(j)) then
 
 	               if (dabs(Xa1(1) - 88.888_pr) < 1E-3_pr) then
@@ -2139,12 +2202,13 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	    if (i2 == maxIndex) exit !it's not necessary to continue reading
 
 	  enddo
-	  close (unit = 14); close (unit = 15)
+	  close (u14); close (u15)
 !
 !  Read user specified association parameters
 	  do i2 = 1, NOWNII
 
-	    read (inputFile, *) iOwn, j, string
+	    read (inputFile, *, iostat = ios) iOwn, j, string
+	    if (ios /= 0) goto 900
 	    do i = 1, NGA
 
 	      if (iGroup(i) == iOwn) then
@@ -2159,7 +2223,8 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 	  enddo
 	  do i2 = 1, NOWNIJ
 
-	    read (inputFile, *) k, iOwn, l, jOwn, Xa1(:2)
+	    read (inputFile, *, iostat = ios) k, iOwn, l, jOwn, Xa1(:2)
+	    if (ios /= 0) goto 900
 	    do i = 1, NGA
 	      if (iGroup(i) == iOwn) then
 
@@ -2276,6 +2341,11 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile)
 
 	gca%NST = NST
 	RETURN
+!	Error reading the input or a database file (closing a unit that is not connected has no effect)
+900	info = 1
+	write (outputFile, '(A)') 'Error reading the group data (input file or databases FOR010.DAT ... FOR015.DAT)'
+	close (u10, iostat = ios); close (u11, iostat = ios); close (u12, iostat = ios)
+	close (u13, iostat = ios); close (u14, iostat = ios); close (u15, iostat = ios)
 ENDsubroutine  GCA_PARGR
 !-----------------------------------------------------------------------
       SUBROUTINE LUBksb(A,n,np,indx,b)
@@ -2420,7 +2490,7 @@ integer function strlen(st)
     return
 end function strlen
 !-----------------------------------------------------------------------
-subroutine group_reading (inputFile, database_size, NC, NGM, NG, ny, iGroup)
+subroutine group_reading (inputFile, database_size, NC, NGM, NG, ny, iGroup, ios)
 
 	implicit none
 	integer                                :: i, ii, ij, iTop, j, j1, j2, jj
@@ -2431,13 +2501,16 @@ subroutine group_reading (inputFile, database_size, NC, NGM, NG, ny, iGroup)
 
 	integer, dimension(NGM), intent(out)   :: iGroup
 	integer, dimension(NC,NG), intent(out) :: ny
+	integer, intent(out)                   :: ios     ! iostat of the reading of the input
 
 
 	idg_ny = 0
+	ios = 0
 	iGroup(:NGM) = database_size + 1
 	DO 1 I = 1, NC
 
-	  read (inputFile, *) (idg_ny(J), J = 1, 2*NG)
+	  read (inputFile, *, iostat = ios) (idg_ny(J), J = 1, 2*NG)
+	  if (ios /= 0) return
 	  DO 2 J = 1, NG + 1
 
 	    IDG(I,J) = idg_ny(2*J - 1)  !identified which is the group J in compound I

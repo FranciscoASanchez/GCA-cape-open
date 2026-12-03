@@ -100,7 +100,8 @@ endsubroutine gca_fit_dc
 !	Tsat > 0.1 K or omega > 1e-8, to (Tsat, Psat) or, if Tsat = 0, to
 !	(0.7 Tc, Pc 10^-(1+omega)). Writes to outputFile the table of pure-compound properties
 !	(with the fitted d_c), with the same format as the old PARMOL.
-!	info: 0 ok; if a fit fails, the index of the first compound that failed.
+!	info: 0 ok; if a fit fails, the index of the first compound that failed; -1 error reading the input
+!	or the group databases, -2 more compounds or groups than the dimensions (no stop).
 !	data_dir (optional): directory of the group databases FOR010.DAT ... FOR015.DAT (with its final
 !	separator; default: the current directory).
 !
@@ -117,8 +118,11 @@ subroutine gca_load_legacy (model, NC, inputFile, outputFile, info, data_dir)
 	model%id = MODEL_GCA
 	model%gca%data_dir = ''
 	if (present(data_dir)) model%gca%data_dir = data_dir
-	call gca_read_legacy (model%gca, NC, inputFile, outputFile)
-	info = 0
+	call gca_read_legacy (model%gca, NC, inputFile, outputFile, info)
+	if (info /= 0) then
+	  info = -info
+	  return
+	endif
 	do i = 1, NC
 	  if (model%gca%Tsat(i) > 1.D-1 .or. model%gca%omega(i) > 1.D-8) then
 	    T = model%gca%Tsat(i)

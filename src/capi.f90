@@ -38,6 +38,8 @@ module gcaeos_capi
 	implicit none
 
 	private
+	public :: gcaeos_create, gcaeos_destroy, gcaeos_version, gcaeos_num_compounds, gcaeos_compound, gcaeos_phase_properties, &
+	          gcaeos_flash_tp, gcaeos_flash_ph, gcaeos_flash_ps, gcaeos_flash_tvf, gcaeos_flash_pvf
 
 	character(*), parameter :: VERSION_STR = '0.1.0'
 	integer, parameter :: GCAEOS_ERR_HANDLE = -1        ! null handle
