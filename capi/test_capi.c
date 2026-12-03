@@ -38,7 +38,7 @@ int main(int argc, char **argv)
     double lp1[MAXC], lp2[MAXC], H1, H2, S1, S2, err, err2, sum;
     double beta[MAXPH], xs[MAXC * MAXPH], Zp[MAXPH], Tr, Pr, Ht, St, mu0[MAXC], bal[MAXC];
     double xl[MAXC], yv[MAXC], Tb, Td, Pb, Pd;
-    char name[64], ver[32];
+    char name[64], cas[64], ver[32];
 
     if (argc < 5) {
         printf("Usage: test_capi input_file data_dir T[K] P[Pa] z_1 ... z_NC\n");
@@ -58,8 +58,8 @@ int main(int argc, char **argv)
     for (i = 0; i < nc; i++) z[i] = atof(argv[5 + i]);
     for (i = 1; i <= nc; i++) {
         double mw, tc, pc, om;
-        gcaeos_compound(h, i, name, sizeof name, &mw, &tc, &pc, &om);
-        printf("  %2d %-10s M %8.3f g/mol  Tc %8.2f K  Pc %12.1f Pa  omega %7.4f  z %.6f\n", i, name, mw, tc,
+        gcaeos_compound(h, i, name, cas, sizeof name, &mw, &tc, &pc, &om);
+        printf("  %2d %-10s %-12s M %8.3f g/mol  Tc %8.2f K  Pc %12.1f Pa  omega %7.4f  z %.6f\n", i, name, cas, mw, tc,
                pc, om, z[i - 1]);
     }
 

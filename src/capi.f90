@@ -194,16 +194,17 @@ contains
 	endfunction gcaeos_num_compounds
 
 !-------------------------------------------------------------------------------
-!	int gcaeos_compound (void *handle, int i, char *name, int len, double *mw, double *tc,
+!	int gcaeos_compound (void *handle, int i, char *name, char *cas, int len, double *mw, double *tc,
 !	                     double *pc, double *omega)
-!	Compound i (1..NC): name (null-terminated, at most len characters with the null), molar mass
+!	Compound i (1..NC): name and CAS number (null-terminated, at most len characters with the null;
+!	the CAS is empty if the input does not give it after the name), molar mass
 !	[g/mol], critical temperature [K] and pressure [Pa], acentric factor (those of the input file;
 !	Tc is also the one of d(T) of the GCA). Outputs may be NULL.
-	integer(c_int) function gcaeos_compound (handle, i, name, len, mw, tc, pc, omega) bind(C, name = 'gcaeos_compound')
+	integer(c_int) function gcaeos_compound (handle, i, name, cas, len, mw, tc, pc, omega) bind(C, name = 'gcaeos_compound')
 		!DEC$ ATTRIBUTES DLLEXPORT :: gcaeos_compound
 		type(c_ptr), value :: handle
 		integer(c_int), value :: i, len
-		character(kind=c_char), intent(out), optional :: name(*)
+		character(kind=c_char), intent(out), optional :: name(*), cas(*)
 		real(c_double), intent(out), optional :: mw, tc, pc, omega
 		type(gcaeos_instance), pointer :: inst
 		real(pr) :: Tcs(NCM), Pcs(NCM), oms(NCM)
@@ -214,6 +215,7 @@ contains
 		if (i < 1 .or. i > inst%NC) return
 		call thermo_critical (inst%model, inst%NC, Tcs(:inst%NC), Pcs(:inst%NC), oms(:inst%NC))
 		if (present(name)) call f_to_c (inst%model%gca%cName(i), name, len)
+		if (present(cas)) call f_to_c (inst%model%gca%CAS(i), cas, len)
 		if (present(mw)) mw = inst%model%gca%MW(i)
 		if (present(tc)) tc = Tcs(i)
 !		(the input gives Pc in atm; thermo_critical converts with the atm -> bar factor of the model)

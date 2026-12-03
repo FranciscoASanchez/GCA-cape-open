@@ -26,12 +26,13 @@ $(LIBFILE): $(FUENTES)
 test_capi.$(X): test_capi.c gcaeos.h $(LIBFILE)
 	$(CC) $(CFLAGS) test_capi.c $(call clib,gcaeos) $(call cexe,test_capi.$(X))
 
-# Cases: CO2 + EtOH + H2O at 313 K and 20 bar; a binary of MeOH_HC_eteres with two liquids at 1 atm
+# Cases: CO2 + EtOH + H2O at 313 K and 20 bar (CO2_EtOH_H2O_cas.txt: the input of test/gc3 with CAS numbers
+# after the names, the one of water with a wrong check digit, to be ignored); a binary of MeOH_HC_eteres with two liquids at 1 atm
 # (and its bubble and dew points); timko (8 compounds, five absent) near the critical point of CO2 (no
 # vapour-fraction flashes: its bubble point at 100 bar is among three liquids);
 # water with an absent compound (pure: bubble = dew)
 test: test_capi.$(X)
-	./test_capi.$(X) $(IN)/CO2_EtOH_H2O.txt $(DATA) 313.15 2e6 0.4 0.05 0.55
+	./test_capi.$(X) CO2_EtOH_H2O_cas.txt $(DATA) 313.15 2e6 0.4 0.05 0.55
 	./test_capi.$(X) $(IN)/MeOH_HC_eteres.txt $(DATA) 330 101325 0 0.4711 0 0 0 0 0.5289
 	./test_capi.$(X) $(IN)/timko.txt $(DATA) 303.15 1e7 0 0.2658 0.7215 0 0 0 0 0.0127 novf
 	./test_capi.$(X) $(IN)/H2O_1_DeNaph_decilnaftaleno.txt $(DATA) 500 2e6 0 1

@@ -40,6 +40,8 @@ module gca_model
 	  real(pr), dimension(NCM)      :: MW, Pen
 	  real(pr)                      :: CpCoef(7,NCM)
 	  character(10), dimension(NCM) :: cName
+!	  CAS number (optional, after the name in the input of TPF/GC3; blank if not given)
+	  character(12), dimension(NCM) :: CAS = ''
 !	  Directory of the group databases FOR010.DAT ... FOR015.DAT (prefix of the file names, with its
 !	  final separator; empty: the current directory)
 	  character(512)                :: data_dir = ''
@@ -147,6 +149,7 @@ subroutine gca_subset (gca, NCs, comp, sub)
 	sub%MW(:NCs) = gca%MW(comp);       sub%Pen(:NCs) = gca%Pen(comp)
 	sub%CpCoef(:,:NCs) = gca%CpCoef(:,comp)
 	sub%cName(:NCs) = gca%cName(comp)
+	sub%CAS(:NCs) = gca%CAS(comp)
 	sub%ny(:NCs,:) = gca%ny(comp,:)
 	sub%sigma(:,:NCs) = gca%sigma(:,comp)
 	sub%d(:NCs) = gca%d(comp); sub%dt(:NCs) = gca%dt(comp); sub%dt2(:NCs) = gca%dt2(comp)
@@ -199,6 +202,7 @@ subroutine gca_read_legacy (gca, NC, inputFile, outputFile, info)
 
 	integer  :: i, nUnit, inf, ios
 	real(pr) :: Tin, Pin
+	character(512) :: line
 
 	gca%NC = NC
 	if (present(info)) info = 0
@@ -212,8 +216,15 @@ subroutine gca_read_legacy (gca, NC, inputFile, outputFile, info)
 	gca%HA(:NC) = 0
 	gca%HB(:NC) = 0
 	do i = 1, NC
-	  read (inputFile, *, iostat = ios) gca%cName(i)
+!	  (the name line: blank lines before it, also with tabs only, are skipped, as the list-directed read did)
+	  line = ''
+	  do while (verify(line, ' ' // achar(9)) == 0)
+	    read (inputFile, '(A)', iostat = ios) line
+	    if (ios /= 0) goto 900
+	  enddo
+	  read (line, *, iostat = ios) gca%cName(i)
 	  if (ios /= 0) goto 900
+	  gca%CAS(i) = cas_in_line(line)
 	  read (inputFile, *, iostat = ios) gca%TC(i), gca%PC(i), gca%omega(i), gca%Tsat(i), gca%Psat(i), gca%dc(i)
 	  if (ios /= 0) goto 900
 	  read (inputFile, *, iostat = ios) gca%MW(i), gca%Pen(i), gca%CpCoef(:7,i)
@@ -245,6 +256,68 @@ subroutine gca_read_legacy (gca, NC, inputFile, outputFile, info)
 	error stop 'gca_read_legacy: error reading the GCA data (see the output file)'
 
 endsubroutine gca_read_legacy
+!-------------------------------------------------------------------------------
+!
+!	CAS number in the name line of a compound: the first word after the name with the form of a CAS
+!	number (2 to 7 digits, 2 digits, 1 check digit, separated by hyphens) and a valid check digit
+!	(sum of the other digits times their position from the right, modulo 10); blank if none. The
+!	other words (comments) are ignored, as before.
+!
+function cas_in_line (line) result (cas)
+
+	character(*), intent(in) :: line
+	character(12) :: cas
+
+	integer :: i, j, k, n, ndig, h1, h2, isum, w
+	character(len(line)) :: word
+	logical :: first
+
+	cas = ''
+	i = 1
+	n = len_trim(line)
+	first = .true.
+	do while (i <= n)
+!	  next word (separated by blanks or tabs)
+	  do while (i <= n)
+	    if (line(i:i) /= ' ' .and. line(i:i) /= achar(9)) exit
+	    i = i + 1
+	  enddo
+	  if (i > n) exit
+	  j = i
+	  do while (j <= n)
+	    if (line(j:j) == ' ' .or. line(j:j) == achar(9)) exit
+	    j = j + 1
+	  enddo
+	  word = line(i:j-1)
+	  i = j
+	  if (first) then
+	    first = .false.                 ! the name
+	    cycle
+	  endif
+!	  form NNNNNNN-NN-N
+	  k = len_trim(word)
+	  h2 = k - 1
+	  h1 = index(word(:k), '-')
+	  if (h1 < 3 .or. h1 > 8 .or. h2 /= h1 + 3) cycle
+	  if (word(h2:h2) /= '-') cycle
+	  if (verify(word(:h1-1), '0123456789') /= 0 .or. verify(word(h1+1:h2-1), '0123456789') /= 0 .or. &
+	      verify(word(k:k), '0123456789') /= 0) cycle
+!	  check digit
+	  isum = 0
+	  w = 0
+	  ndig = 0
+	  do i = h2 - 1, 1, -1
+	    if (word(i:i) == '-') cycle
+	    w = w + 1
+	    isum = isum + w*(iachar(word(i:i)) - iachar('0'))
+	  enddo
+	  i = j
+	  if (mod(isum, 10) /= iachar(word(k:k)) - iachar('0')) cycle
+	  cas = word(:k)
+	  return
+	enddo
+
+endfunction cas_in_line
 !-------------------------------------------------------------------------------
 SUBROUTINE gca_Ar (gca, NC, iDer, iTemp, T, V, n, Ar, ArV, ArT, ArTV, ArV2, ArT2, Arn, ArVn, ArTn, Arn2, ArV3, work)
 !       )

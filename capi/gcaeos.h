@@ -58,10 +58,11 @@ int gcaeos_version(char *buf, int len);
 /* Number of compounds (< 0: error) */
 int gcaeos_num_compounds(void *handle);
 
-/* Compound i (1..NC): name (null-terminated, at most len characters with the null), molar mass,
- * critical temperature and pressure, acentric factor. Outputs may be NULL. */
-int gcaeos_compound(void *handle, int i, char *name, int len, double *mw, double *tc, double *pc,
-                    double *omega);
+/* Compound i (1..NC): name and CAS number (null-terminated, at most len characters with the null;
+ * the CAS is empty if the input file does not give it after the name), molar mass, critical
+ * temperature and pressure, acentric factor. Outputs may be NULL. */
+int gcaeos_compound(void *handle, int i, char *name, char *cas, int len, double *mw, double *tc,
+                    double *pc, double *omega);
 
 /* Properties of a fluid phase of composition x at T, P. phase: -1 vapour-like root, +1
  * liquid-like root, 0 root of lowest Gibbs energy. root (may be NULL): the root returned (-1,
