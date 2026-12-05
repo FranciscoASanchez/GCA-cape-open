@@ -27,3 +27,9 @@ capi/*.lib
 capi/*.exp
 capi/*.so
 apps/gc3hs/mod/
+
+# pure-properties: articles (copyright) and raw spreadsheets (may contain DIPPR data); only curated files are committed
+pure-properties/*.pdf
+pure-properties/*.xlsx
+pure-properties/*.ods
+pure-properties/coeficientes_gas_ideal_passut_danner*.csv
