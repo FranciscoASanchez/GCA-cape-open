@@ -33,3 +33,4 @@ pure-properties/*.pdf
 pure-properties/*.xlsx
 pure-properties/*.ods
 pure-properties/coeficientes_gas_ideal_passut_danner*.csv
+.~lock.*#
