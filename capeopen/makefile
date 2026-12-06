@@ -1,0 +1,50 @@
+# capeopen: CAPE-OPEN Thermo 1.1 property package of the GCA-EoS (COBIA, C++), Windows only for now.
+#   make            builds bin/GCAEoS_CAPEOPEN.dll and copies next to it gcaeos.dll (capi) and the group
+#                   databases (bin/data/FOR010.DAT ... FOR015.DAT, from test/)
+#   make register   registers the package for the current user (COBIA, and COM through COMBIA)
+#   make unregister
+# Needs the COBIA SDK (environment variable COBIA_INCLUDE, set by its installer) and Visual Studio (cl).
+TOP = ..
+include $(TOP)/config.mk
+
+# COBIA headers through INCLUDE (their path has spaces and parentheses: on the command line make would
+# run cl through Git's sh, whose "link" hides the linker of Visual Studio)
+COBIA_INCLUDE ?= C:\Program Files (x86)\Common Files\CAPE-OPEN Laboratories Network\Include
+export INCLUDE := $(INCLUDE);$(COBIA_INCLUDE)
+COBIA_REGISTER = $(subst \,/,$(ProgramFiles))/Common Files/CAPE-OPEN Laboratories Network/COBIA/cobiaRegister.exe
+
+all: bin/GCAEoS_CAPEOPEN.dll bin/gcaeos.dll bin/data/FOR010.DAT
+
+bin/GCAEoS_CAPEOPEN.dll: PMCEntryPoints.cpp GCAEoSPropertyPackage.h gcaeos_dll.h
+	mkdir -p bin/obj
+	cl -nologo -EHsc -std:c++17 -O2 -MD -LD -W3 PMCEntryPoints.cpp -Fobin/obj/ -Fe:bin/GCAEoS_CAPEOPEN.dll user32.lib comdlg32.lib advapi32.lib
+
+bin/gcaeos.dll: ../capi/gcaeos.dll
+	mkdir -p bin
+	cp ../capi/gcaeos.dll bin/
+
+../capi/gcaeos.dll:
+	$(MAKE) -C ../capi
+
+bin/data/FOR010.DAT: ../test/FOR010.DAT
+	mkdir -p bin/data
+	cp ../test/FOR01?.DAT bin/data/
+
+bin/test_pmc.exe: test_pmc.cpp
+	mkdir -p bin/obj
+	cl -nologo -EHsc -std:c++17 -O2 -MD -W3 test_pmc.cpp -Fobin/obj/ -Fe:bin/test_pmc.exe advapi32.lib
+
+# Test through COBIA (the package must be registered): CO2 + EtOH + H2O at 313 K and 20 bar
+test: all bin/test_pmc.exe
+	GCAEOS_INPUT=../capi/CO2_EtOH_H2O_cas.txt bin/test_pmc.exe 313.15 2e6 0.4 0.05 0.55
+
+register: all
+	"$(COBIA_REGISTER)" bin/GCAEoS_CAPEOPEN.dll
+
+unregister:
+	"$(COBIA_REGISTER)" -u bin/GCAEoS_CAPEOPEN.dll
+
+clean:
+	rm -rf bin
+
+.PHONY: all test register unregister clean
