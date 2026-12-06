@@ -469,20 +469,34 @@ public:
 		for (size_t k = 0; k < presentLabels.size(); k++) {
 			for (int i = 0; i < NPHASES; i++) if (_wcsicmp(presentLabels[k].c_str(), labelOf(i)) == 0) allowed[i] = true;
 		}
-		// Overall state
-		double T = 0, P = 0;
-		std::vector<double> z;
-		{
-			COBIA::CapeArrayRealImpl comp;
-			material.GetOverallTPFraction(T, P, comp);
-			z.assign(comp.begin(), comp.end());
-		}
+		// Overall state. Not GetOverallTPFraction: in a flash without T specified (e.g. P and H) the material
+		// has no temperature, and that call fails (COCO: "Temperature is not set"). Composition and the
+		// specified variables are read one by one; T and P not specified are only estimates (NaN if absent).
 		auto overall = [&](const wchar_t *prop, const wchar_t *basis) {
 			COBIA::CapeArrayRealImpl r;
 			material.GetOverallProp(COBIA::CapeStringImpl(prop), COBIA::CapeStringImpl(basis), r);
 			if (r.size() < 1) fail(std::wstring(L"GCA-EoS: overall ") + prop + L" not available");
 			return r[0];
 		};
+		auto estimate = [&](const wchar_t *prop) {
+			try {
+				COBIA::CapeArrayRealImpl r;
+				material.GetOverallProp(COBIA::CapeStringImpl(prop), COBIA::CapeStringImpl(L""), r);
+				if (r.size() >= 1 && std::isfinite(r[0]) && r[0] > 0) return (double)r[0];
+			} catch (...) {
+			}
+			return 0.0;
+		};
+		std::vector<double> z;
+		{
+			COBIA::CapeArrayRealImpl comp;
+			material.GetOverallProp(COBIA::CapeStringImpl(L"fraction"), COBIA::CapeStringImpl(L"mole"), comp);
+			z.assign(comp.begin(), comp.end());
+			if ((int)z.size() != nc) fail(L"GCA-EoS: the material has a number of compounds different from the package");
+		}
+		bool Tspec = is(a.prop, L"temperature"), Pspec = is(a.prop, L"pressure") || is(b.prop, L"pressure");
+		double T = Tspec ? overall(L"temperature", L"") : estimate(L"temperature");
+		double P = Pspec ? overall(L"pressure", L"") : estimate(L"pressure");
 		const int MAXPH = 34;
 		int nph = 0, kind[MAXPH];
 		std::vector<double> beta(MAXPH), xs((size_t)nc*MAXPH), Zp(MAXPH);
