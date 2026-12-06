@@ -153,6 +153,16 @@ subroutine flash_beta (model, NC, spec, T, P, z, beta, K, x, y, Zf, info, gas, h
 	  else
 	    P = exp(xi_e(NC+1))
 	  endif
+!	  A far extrapolation (e.g. from a bubble point to the dew point of another mixture, as the
+!	  products of a flash in a simulator, which share the memory) can give a T or P out of range,
+!	  even infinite, and the model returned NaN: then the memory is not used. The limit (a factor
+!	  of e^0.5 in T or P, ln K finite) only discards starts that would be useless anyway.
+	  if (.not. (abs(xi_e(NC+1) - mem%xi(NC+1)) <= 0.5_pr) .or. .not. all(abs(xi_e(:NC)) < 700)) then
+	    usable = .false.
+	    T = T_in; P = P_in
+	  endif
+	endif
+	if (usable) then
 	  if (mem%mode == 2 .and. mem%criterion == 1 .and. maxval(abs(dth)) <= mem%dtheta_max) then
 !	    Small change: the extrapolation is returned without any evaluation
 	    call fractions ()
@@ -645,8 +655,8 @@ contains
 !	of a reference compound). Only if both phases show errors, an error code is returned.
 	subroutine initialization (inf)
 		integer, intent(out) :: inf
-		integer  :: i, it, ref
-		real(pr) :: Tc(NC), Pc(NC), omega(NC), den(NC), A, B, lnKR, Tmax, s, sumV, sumL
+		integer  :: i, it
+		real(pr) :: Tc(NC), Pc(NC), omega(NC), den(NC), A, B, Tmax, s, sumV, sumL, c, wsum
 
 		inf = 0
 		call thermo_critical (model, NC, Tc, Pc, omega)
@@ -669,24 +679,6 @@ contains
 		    T = 0.9_pr*Tmax
 		  endif
 		endif
-		ref = 0
-		if (spec == 'P') then
-!		  Reference compound: the one with the largest feed fraction
-		  ref = maxloc(feed, 1)
-		  if (Tc(ref) < T) then
-!		    The selected ref compound is SC at initial T. Try a different one: the one whose
-!		    ln K is closest to the mean of the extreme values.
-		    Tmax = log(maxval(K))
-		    lnKR = (Tmax + log(minval(K)))/2
-		    do i = 1, NC
-		      s = abs(lnKR - log(K(i)))
-		      if (s < Tmax) then
-		        ref = i
-		        Tmax = s
-		      endif
-		    enddo
-		  endif
-		endif
 		call molar_fractions (den)
 !		Start direct substitution
 		B = 0
@@ -698,7 +690,23 @@ contains
 		  elseif (ev%IC(L) > 0 .and. ev%IC(V) < 0) then
 		    ev%lnPhi(:,V) = 0
 		  endif
-		  if (it < 3 .and. spec == 'P') B = -T*T*(ev%dlnPhi_dT(ref,L) - ev%dlnPhi_dT(ref,V))   ! slope for ln(KR) = A + B/T
+		  if (it < 3 .and. spec == 'P') then
+!		    Slope for ln(K) = A + B/T, B = d ln K/d(1/T). TPF used that of one reference compound (the
+!		    one with the largest feed fraction), which fails when T is set by other compounds: in the dew
+!		    point of a vapour of CO2 with a little water and ethanol, B of CO2 (dissolved in the water-rich
+!		    incipient liquid) is near zero or positive, and T went to 1e6 K or below zero. Now B is the
+!		    average of B_i weighted with d(y_i - x_i)/d ln K_i = x_i y_i/z_i, so that the T step is the
+!		    Newton step on sum(y) - sum(x) for a uniform shift of all ln K (the reference compound alone,
+!		    when it is the only one that distributes).
+		    B = 0; wsum = 0
+		    do i = 1, NC
+		      if (gs(i) .or. hv(i) .or. tr(i)) cycle
+		      c = ev%w(i,L)*ev%w(i,V)/feed(i)
+		      B = B - c*T*T*(ev%dlnPhi_dT(i,L) - ev%dlnPhi_dT(i,V))
+		      wsum = wsum + c
+		    enddo
+		    if (wsum > 0) B = B/wsum
+		  endif
 		  do i = 1, NC
 		    if (gs(i)) then
 		      K(i) = 6.02E23_pr
@@ -716,10 +724,16 @@ contains
 		  if (spec == 'T') then
 		    P = exp(log(P) + sumV + sumL)
 		  else
-		    lnKR = log(K(ref))
-		    A = lnKR - B/T                       ! intercept
-		    lnKR = lnKR - (sumV + sumL)
-		    T = B/(lnKR - A)
+!		    All ln K shifted by -(sumV + sumL) along ln K = A + B/T: 1/T_new = 1/T - (sumV + sumL)/B.
+!		    Only with B < 0 (K increasing with T); the step is limited to 20 % in T.
+		    if (B < 0) then
+		      s = 1/T - (sumV + sumL)/B
+		      if (s > 0) then
+		        T = min(1.2_pr*T, max(T/1.2_pr, 1/s))
+		      else
+		        T = 1.2_pr*T
+		      endif
+		    endif
 		  endif
 		enddo
 	endsubroutine initialization

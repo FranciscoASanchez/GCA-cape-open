@@ -2501,6 +2501,9 @@ ENDsubroutine  GCA_PARGR
 
 	  enddo
         aamax=0.D0
+!       With NaN in the matrix no comparison is true and imax stayed unset (out-of-bounds write and
+!       a crash of the simulator through CAPE-OPEN); now the NaN propagates to the result instead.
+        imax=j
         do i=j,n
 
           sum=a(i,j)
