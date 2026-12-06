@@ -1835,13 +1835,18 @@ SUBROUTINE GCA_PARGR (gca, NC, inputFile, outputFile, info)
 	real(pr) :: abs_AX, AX, AK, alf1, alf2, cabs, DAX, DTR, TR, XK
 !
 !	Association energy and volume with 4 indices: they are only in this subroutine.
-	real(pr), dimension(NSM,NGAM,NSM,NGAM) :: enAs, volAs
+!	Allocatable (on the heap): 0.9 MB each, more than the stack of a thread of a simulator once the
+!	library is compiled with all locals on the stack (thread safety, see config.mk).
+	real(pr), dimension(:,:,:,:), allocatable :: enAs, volAs
 
 	character(10) :: string
 !
 	NG = gca%NG
 	NGA = gca%NGA
 	info = 0
+!	Zero, as the static arrays they were (pairs without data in FOR013 are read as zero)
+	allocate (enAs(NSM,NGAM,NSM,NGAM), volAs(NSM,NGAM,NSM,NGAM))
+	enAs = 0; volAs = 0
 	u10 = huge(1); u11 = huge(1); u12 = huge(1); u13 = huge(1); u14 = huge(1); u15 = huge(1)
 !
 !	Error checking:

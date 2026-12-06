@@ -474,11 +474,17 @@ contains
 		real(pr) :: delen(NPHM)                        ! energy of each phase with the composition of the smallest one
 		real(pr) :: xmin(NCM)                         ! composition of the smallest phase
 		real(pr) :: Gbest, F, Fnew, dels, GNUL
-		real(pr) :: xs(NSLM), x4(NSLM), grad(NSLM), Hs(NSLM,NSLM), s(NSLM)
-		real(pr) :: A(NSLM,NSLM), L(NSLM,NSLM), E(NSLM), sa(NSLM)
+		real(pr) :: xs(NSLM), x4(NSLM), grad(NSLM), s(NSLM)
+		real(pr) :: E(NSLM), sa(NSLM)
+!		The three matrices (115 KB each) on the heap: on the stack they made the routine take 0.5 MB of
+!		the 1 MB of a thread of a simulator (all locals are on the stack in the library, see config.mk).
+!		Allocated once per call (a few per flash).
+		real(pr), allocatable :: Hs(:,:), A(:,:), L(:,:)
 		real(pr) :: beta_max, smax, gp, dp, fac, alfa, ff, pred, calpre, gps, gnw, rg, sabs
 
 		info = MF_OK
+		allocate (Hs(NSLM,NSLM), A(NSLM,NSLM), L(NSLM,NSLM))
+		Hs = 0; A = 0; L = 0
 		solids = present(solid_on) .and. present(lnphi_s) .and. present(beta_s)
 		sol_on = .false.
 		if (solids) sol_on(:NC) = solid_on(:NC)

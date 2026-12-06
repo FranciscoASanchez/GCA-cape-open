@@ -38,8 +38,11 @@ ifeq ($(OS),Windows_NT)
   # HOME is not defined outside Git Bash
   LEGACY  ?= $(subst \,/,$(USERPROFILE))/Dropbox/Fortran
   # Shared library (capi): DLL with the Intel runtime linked statically (no dependency on the
-  # Intel DLLs in the machine of the simulator); C compiler of Visual Studio
-  SHARED   = -dll -libs:static -threads
+  # Intel DLLs in the machine of the simulator); C compiler of Visual Studio.
+  # -recursive: every local variable on the stack. Without it ifx kept some locals in static
+  # memory (e.g. the pointer to the new instance in gcaeos_create), shared by all threads: COCO
+  # creates and uses packages from several threads, and it crashed (2026-12-06).
+  SHARED   = -dll -libs:static -threads -recursive
   shlib    = -exe:$(1).dll
   CC       = cl
   CFLAGS   = -nologo -O2
@@ -62,7 +65,7 @@ else
   PYTHON   = python3
   REFSUF   =
   LEGACY  ?= $(HOME)/Dropbox/Fortran
-  SHARED   = -shared -fPIC
+  SHARED   = -shared -fPIC -recursive
   shlib    = -o lib$(1).so
   CC       = icx
   CFLAGS   = -O2

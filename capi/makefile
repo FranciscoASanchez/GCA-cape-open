@@ -31,7 +31,13 @@ test_capi.$(X): test_capi.c gcaeos.h $(LIBFILE)
 # (and its bubble and dew points); timko (8 compounds, five absent) near the critical point of CO2 (no
 # vapour-fraction flashes: its bubble point at 100 bar is among three liquids);
 # water with an absent compound (pure: bubble = dew)
-test: test_capi.$(X)
+test_threads.$(X): test_threads.c gcaeos.h $(LIBFILE)
+	$(CC) $(CFLAGS) test_threads.c $(call clib,gcaeos) $(call cexe,test_threads.$(X))
+
+# test_threads: 8 threads at once, each with its own instances (created twice), TP flashes and the dew
+# and bubble points of their products; results identical to the sequential run
+test: test_capi.$(X) test_threads.$(X)
+	./test_threads.$(X) CO2_EtOH_H2O_cas.txt $(DATA) 8 0.4 0.05 0.55
 	./test_capi.$(X) CO2_EtOH_H2O_cas.txt $(DATA) 313.15 2e6 0.4 0.05 0.55
 	./test_capi.$(X) $(IN)/MeOH_HC_eteres.txt $(DATA) 330 101325 0 0.4711 0 0 0 0 0.5289
 	./test_capi.$(X) $(IN)/timko.txt $(DATA) 303.15 1e7 0 0.2658 0.7215 0 0 0 0 0.0127 novf
