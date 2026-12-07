@@ -31,6 +31,7 @@ extern "C" {
 #define GCAEOS_ERR_ARG    -4   /* invalid argument (index, composition, T, P, phase) */
 #define GCAEOS_ERR_SPACE  -5   /* output arrays too small (more phases than max_phases) */
 #define GCAEOS_ERR_ROOT   -6   /* the model found no volume root */
+#define GCAEOS_ERR_NOT_FOUND -7 /* a compound is not in the compound database */
 
 /* Codes of the multiphase flashes (gcaeos_flash_tp, _ph, _ps) */
 #define GCAEOS_MF_NO_CONV    1  /* not converged */
@@ -57,6 +58,22 @@ extern "C" {
  * points are ignored). data_dir: directory of the group databases FOR010.DAT ... FOR015.DAT,
  * with its final separator ("" for the current directory). */
 int gcaeos_create(const char *input_file, const char *data_dir, void **handle);
+
+/* Loads a model with compounds of the compound database db_file (one line per compound, format in
+ * src/gca_database.f90): compounds = CAS numbers or names separated by ";" or new lines, in the
+ * order of the model. bad (may be NULL): index (1..NC) of the compound that caused an error.
+ * Returns 0, GCAEOS_ERR_FILE, GCAEOS_ERR_NOT_FOUND or GCAEOS_ERR_DATA. */
+int gcaeos_create_db(const char *db_file, const char *data_dir, const char *compounds, void **handle, int *bad);
+
+/* Compounds of a database, one line each: CAS \t name \t formula \t status ("ok", "no Cp",
+ * "invalid"). Written to buf if it fits in len characters; returns the length needed (with the
+ * null), or GCAEOS_ERR_FILE. */
+int gcaeos_db_list(const char *db_file, char *buf, int len);
+
+/* 1 if compound i (1..NC) has ideal-gas Cp coefficients (without them H and S lack the ideal-gas
+ * part), 0 if not, < 0 error */
+int gcaeos_has_cp(void *handle, int i);
+
 void gcaeos_destroy(void *handle);
 int gcaeos_version(char *buf, int len);
 

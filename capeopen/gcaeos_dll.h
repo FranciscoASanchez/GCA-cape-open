@@ -19,6 +19,9 @@ typedef int (*gcaeos_flash_spec_t)(void *, double, const double *, double, doubl
                                    double *);
 typedef int (*gcaeos_flash_tp_t)(void *, double, double, const double *, int, int *, int *, double *, double *, double *);
 typedef int (*gcaeos_flash_vf_t)(void *, double, const double *, double, double *, double *, double *, double *, double *);
+typedef int (*gcaeos_create_db_t)(const char *, const char *, const char *, void **, int *);
+typedef int (*gcaeos_db_list_t)(const char *, char *, int);
+typedef int (*gcaeos_has_cp_t)(void *, int);
 }
 
 struct GCAEoSLib {
@@ -31,6 +34,9 @@ struct GCAEoSLib {
 	gcaeos_flash_tp_t flash_tp = nullptr;
 	gcaeos_flash_spec_t flash_ph = nullptr, flash_ps = nullptr;
 	gcaeos_flash_vf_t flash_tvf = nullptr, flash_pvf = nullptr;
+	gcaeos_create_db_t create_db = nullptr;
+	gcaeos_db_list_t db_list = nullptr;
+	gcaeos_has_cp_t has_cp = nullptr;
 	std::wstring folder;                 // folder of this module, with the final separator
 
 	// The library, loaded at the first call (throws std::runtime_error if it fails)
@@ -64,8 +70,11 @@ private:
 		flash_ps = (gcaeos_flash_spec_t)GetProcAddress(h, "gcaeos_flash_ps");
 		flash_tvf = (gcaeos_flash_vf_t)GetProcAddress(h, "gcaeos_flash_tvf");
 		flash_pvf = (gcaeos_flash_vf_t)GetProcAddress(h, "gcaeos_flash_pvf");
+		create_db = (gcaeos_create_db_t)GetProcAddress(h, "gcaeos_create_db");
+		db_list = (gcaeos_db_list_t)GetProcAddress(h, "gcaeos_db_list");
+		has_cp = (gcaeos_has_cp_t)GetProcAddress(h, "gcaeos_has_cp");
 		if (!create || !destroy || !num_compounds || !compound || !phase_properties || !flash_tp || !flash_ph || !flash_ps ||
-		    !flash_tvf || !flash_pvf) {
+		    !flash_tvf || !flash_pvf || !create_db || !db_list || !has_cp) {
 			create = nullptr;
 			throw std::runtime_error("gcaeos.dll does not export the expected functions (old version?)");
 		}

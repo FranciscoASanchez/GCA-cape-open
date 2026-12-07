@@ -35,9 +35,11 @@ module gcaeos_capi
 	use ideal_gas,        only: ideal_gas_h, ideal_gas_s, ideal_gas_cp
 	use enthalpy,         only: partial_entropy
 	use saturation,       only: psat_pure
+	use gca_database,     only: gca_load_db, db_open, db_next, db_header, db_record, DB_ERR_FILE, DB_ERR_NOT_FOUND
 	implicit none
 
 	private
+	public :: gcaeos_create_db, gcaeos_db_list, gcaeos_has_cp
 	public :: gcaeos_create, gcaeos_destroy, gcaeos_version, gcaeos_num_compounds, gcaeos_compound, gcaeos_phase_properties, &
 	          gcaeos_flash_tp, gcaeos_flash_ph, gcaeos_flash_ps, gcaeos_flash_tvf, gcaeos_flash_pvf
 
@@ -48,6 +50,7 @@ module gcaeos_capi
 	integer, parameter :: GCAEOS_ERR_ARG = -4           ! invalid argument (index, composition, T, P, phase)
 	integer, parameter :: GCAEOS_ERR_SPACE = -5         ! output arrays too small (more phases than max_phases)
 	integer, parameter :: GCAEOS_ERR_ROOT = -6          ! the model found no volume root
+	integer, parameter :: GCAEOS_ERR_NOT_FOUND = -7     ! a compound is not in the compound database
 
 	real(pr), parameter :: R_J = 8.314462618_pr       ! J/(mol K)
 	real(pr), parameter :: R_L = 0.08314472_pr        ! L bar/(mol K), that of the GCA (volume from Zph)
@@ -59,6 +62,7 @@ module gcaeos_capi
 	  type(thermo_model)       :: model
 	  integer                  :: NC = 0
 	  logical                  :: has_solid = .false.
+	  logical                  :: has_Cp(NCM) = .false.    ! compound with ideal-gas Cp coefficients
 	  type(solid_data)         :: sol
 	  type(multiflash_options) :: op
 	  type(multiflash_memory)  :: mem             ! memory of the multiphase flashes (mode 1)
@@ -158,9 +162,137 @@ contains
 		endif
 		inst%mem%mode = 1
 		inst%mem_lv%mode = 1
+		inst%has_Cp(:NC) = any(inst%model%gca%CpCoef(:,:NC) /= 0, dim = 1)
 		handle = c_loc(inst)
 		gcaeos_create = 0
 	endfunction gcaeos_create
+
+!-------------------------------------------------------------------------------
+!	int gcaeos_create_db (const char *db_file, const char *data_dir, const char *compounds,
+!	                      void **handle, int *bad)
+!	Loads a model with compounds of the compound database db_file (format: src/gca_database.f90).
+!	compounds: CAS numbers or names separated by ";" or new lines, in the order of the model. data_dir as
+!	gcaeos_create. bad (out, may be NULL): index (1..NC) of the compound that caused the error, 0 if none.
+!	Return code: 0; GCAEOS_ERR_FILE (database missing, or without the required columns);
+!	GCAEOS_ERR_NOT_FOUND (a compound is not in the database); GCAEOS_ERR_DATA (invalid data of a compound,
+!	the group databases, more compounds or groups than allowed, or the fit of d_c to its saturation
+!	point failed).
+	integer(c_int) function gcaeos_create_db (db_file, data_dir, compounds, handle, bad) bind(C, name = 'gcaeos_create_db')
+		!DEC$ ATTRIBUTES DLLEXPORT :: gcaeos_create_db
+		character(kind=c_char), intent(in) :: db_file(*), data_dir(*), compounds(*)
+		type(c_ptr), intent(out)           :: handle
+		integer(c_int), intent(out), optional :: bad
+		type(gcaeos_instance), pointer :: inst
+		character(64) :: keys(NCM)
+		character     :: ch
+		integer :: NC, i, k, info, ib
+
+		handle = c_null_ptr
+		if (present(bad)) bad = 0
+!		Keys: split at ";" and line ends (also of a string longer than 512 characters)
+		NC = 1; keys = ''; k = 0; i = 1
+		do
+		  ch = compounds(i)
+		  if (ch == c_null_char) exit
+		  if (ch == ';' .or. ch == achar(10) .or. ch == achar(13)) then
+		    if (len_trim(keys(NC)) > 0) then
+		      if (NC == NCM) then
+		        gcaeos_create_db = GCAEOS_ERR_DATA
+		        return
+		      endif
+		      NC = NC + 1
+		    endif
+		    k = 0
+		  elseif (k < len(keys(1))) then
+		    if (.not. (k == 0 .and. (ch == ' ' .or. ch == achar(9)))) then
+		      k = k + 1
+		      keys(NC)(k:k) = ch
+		    endif
+		  endif
+		  i = i + 1
+		enddo
+		if (len_trim(keys(NC)) == 0) NC = NC - 1
+		gcaeos_create_db = GCAEOS_ERR_ARG
+		if (NC < 1) return
+
+		allocate (inst)
+		call gca_load_db (inst%model, trim(c_to_f(db_file)), NC, keys(:NC), trim(c_to_f(data_dir)), info, ib, &
+		                  inst%has_Cp(:NC))
+		if (info /= 0) then
+		  deallocate (inst)
+		  select case (info)
+		  case (DB_ERR_FILE);      gcaeos_create_db = GCAEOS_ERR_FILE
+		  case (DB_ERR_NOT_FOUND); gcaeos_create_db = GCAEOS_ERR_NOT_FOUND
+		  case default;            gcaeos_create_db = GCAEOS_ERR_DATA
+		  end select
+		  if (info > 0) ib = info                     ! the fit of d_c failed for that compound
+		  if (present(bad)) bad = ib
+		  return
+		endif
+		inst%NC = NC
+		inst%has_solid = .false.
+		inst%sol%can_form = .false.; inst%sol%Tfus = 1; inst%sol%Ptr = 0; inst%sol%dHfus = 0; inst%sol%dvfus = 0
+		inst%sol%ACp = 0; inst%sol%BCp = 0
+		inst%mem%mode = 1
+		inst%mem_lv%mode = 1
+		handle = c_loc(inst)
+		gcaeos_create_db = 0
+	endfunction gcaeos_create_db
+
+!-------------------------------------------------------------------------------
+!	int gcaeos_db_list (const char *db_file, char *buf, int len)
+!	Compounds of the database, one line per compound: CAS <tab> name <tab> formula <tab> status, with
+!	status "ok", "no Cp" (without ideal-gas Cp coefficients: the enthalpy and entropy would lack the
+!	ideal-gas part) or "invalid" (missing or wrong data). The text (null-terminated) is written to buf if
+!	it fits in len characters. Return code: the length needed (with the null), or GCAEOS_ERR_FILE.
+	integer(c_int) function gcaeos_db_list (db_file, buf, buflen) bind(C, name = 'gcaeos_db_list')
+		!DEC$ ATTRIBUTES DLLEXPORT :: gcaeos_db_list
+		character(kind=c_char), intent(in)  :: db_file(*)
+		character(kind=c_char), intent(out) :: buf(*)
+		integer(c_int), value :: buflen
+		type(db_header) :: hdr
+		type(db_record) :: rec
+		character(:), allocatable :: text, s
+		integer :: u, info, i, n
+
+		call db_open (trim(c_to_f(db_file)), u, hdr, info)
+		gcaeos_db_list = GCAEOS_ERR_FILE
+		if (info /= 0) return
+		text = ''
+		do
+		  call db_next (u, hdr, rec, info)
+		  if (info < 0) exit
+		  s = 'ok'
+		  if (.not. rec%has_Cp) s = 'no Cp'
+		  if (info /= 0) s = 'invalid'
+		  text = text // trim(rec%CAS) // achar(9) // trim(rec%name) // achar(9) // trim(rec%formula) // achar(9) // &
+		         s // achar(10)
+		enddo
+		close (u)
+		n = len(text)
+		gcaeos_db_list = n + 1
+		if (buflen < n + 1) return
+		do i = 1, n
+		  buf(i) = text(i:i)
+		enddo
+		buf(n + 1) = c_null_char
+	endfunction gcaeos_db_list
+
+!-------------------------------------------------------------------------------
+!	int gcaeos_has_cp (void *handle, int i): 1 if compound i (1..NC) has ideal-gas Cp coefficients, 0 if
+!	not (its enthalpy and entropy lack the ideal-gas part), < 0 error.
+	integer(c_int) function gcaeos_has_cp (handle, i) bind(C, name = 'gcaeos_has_cp')
+		!DEC$ ATTRIBUTES DLLEXPORT :: gcaeos_has_cp
+		type(c_ptr), value :: handle
+		integer(c_int), value :: i
+		type(gcaeos_instance), pointer :: inst
+		inst => get_instance(handle)
+		gcaeos_has_cp = GCAEOS_ERR_HANDLE
+		if (.not. associated(inst)) return
+		gcaeos_has_cp = GCAEOS_ERR_ARG
+		if (i < 1 .or. i > inst%NC) return
+		gcaeos_has_cp = merge(1, 0, inst%has_Cp(i))
+	endfunction gcaeos_has_cp
 
 !-------------------------------------------------------------------------------
 !	void gcaeos_destroy (void *handle)

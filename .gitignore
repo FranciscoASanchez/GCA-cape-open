@@ -35,3 +35,4 @@ pure-properties/*.ods
 pure-properties/coeficientes_gas_ideal_passut_danner*.csv
 .~lock.*#
 capeopen/bin/
+capi/compounds_test.csv

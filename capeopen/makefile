@@ -15,7 +15,7 @@ COBIA_REGISTER = $(subst \,/,$(ProgramFiles))/Common Files/CAPE-OPEN Laboratorie
 
 all: bin/GCAEoS_CAPEOPEN.dll bin/gcaeos.dll bin/data/FOR010.DAT
 
-bin/GCAEoS_CAPEOPEN.dll: PMCEntryPoints.cpp GCAEoSPropertyPackage.h gcaeos_dll.h
+bin/GCAEoS_CAPEOPEN.dll: PMCEntryPoints.cpp GCAEoSPropertyPackage.h gcaeos_dll.h gcaeos_dialog.h
 	mkdir -p bin/obj
 	cl -nologo -EHsc -std:c++17 -O2 -MD -LD -W3 PMCEntryPoints.cpp -Fobin/obj/ -Fe:bin/GCAEoS_CAPEOPEN.dll user32.lib comdlg32.lib advapi32.lib
 
@@ -34,9 +34,12 @@ bin/test_pmc.exe: test_pmc.cpp
 	mkdir -p bin/obj
 	cl -nologo -EHsc -std:c++17 -O2 -MD -W3 test_pmc.cpp -Fobin/obj/ -Fe:bin/test_pmc.exe advapi32.lib
 
-# Test through COBIA (the package must be registered): CO2 + EtOH + H2O at 313 K and 20 bar
+# Test through COBIA (the package must be registered): CO2 + EtOH + H2O at 313 K and 20 bar, from the
+# input file and from a compound database with the same data
 test: all bin/test_pmc.exe
 	GCAEOS_INPUT=../capi/CO2_EtOH_H2O_cas.txt bin/test_pmc.exe 313.15 2e6 0.4 0.05 0.55
+	$(PYTHON) ../tools/legacy_to_db.py ../capi/CO2_EtOH_H2O_cas.txt > bin/compounds_test.csv
+	GCAEOS_DB=bin/compounds_test.csv GCAEOS_COMPOUNDS="124-38-9;ethanol;H2O" bin/test_pmc.exe 313.15 2e6 0.4 0.05 0.55
 
 register: all
 	"$(COBIA_REGISTER)" bin/GCAEoS_CAPEOPEN.dll

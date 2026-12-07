@@ -5,7 +5,7 @@ TOP = ..
 include $(TOP)/config.mk
 SRC = ../src
 FUENTES = $(SRC)/association.f90 $(SRC)/gca_model.f90 $(SRC)/thermo_models.f90 $(SRC)/volume_solver.f90 \
-          $(SRC)/fugacity.f90 $(SRC)/saturation.f90 $(SRC)/gca_tools.f90 $(SRC)/linalg.f90 $(SRC)/flash_lv.f90 \
+          $(SRC)/fugacity.f90 $(SRC)/saturation.f90 $(SRC)/gca_tools.f90 $(SRC)/gca_database.f90 $(SRC)/linalg.f90 $(SRC)/flash_lv.f90 \
           $(SRC)/multiphase_types.f90 $(SRC)/pure_solids.f90 $(SRC)/rr_multiphase.f90 $(SRC)/phase_split.f90 \
           $(SRC)/stability.f90 $(SRC)/multiflash.f90 $(SRC)/ideal_gas.f90 $(SRC)/enthalpy.f90 $(SRC)/flash_spec.f90 \
           $(SRC)/capi.f90
@@ -34,9 +34,16 @@ test_capi.$(X): test_capi.c gcaeos.h $(LIBFILE)
 test_threads.$(X): test_threads.c gcaeos.h $(LIBFILE)
 	$(CC) $(CFLAGS) test_threads.c $(call clib,gcaeos) $(call cexe,test_threads.$(X))
 
+test_db.$(X): test_db.c gcaeos.h $(LIBFILE)
+	$(CC) $(CFLAGS) test_db.c $(call clib,gcaeos) $(call cexe,test_db.$(X))
+
 # test_threads: 8 threads at once, each with its own instances (created twice), TP flashes and the dew
 # and bubble points of their products; results identical to the sequential run
-test: test_capi.$(X) test_threads.$(X)
+# test_db: the same system from a compound database (written by tools/legacy_to_db.py, compounds named
+# by CAS and by name in other case): flashes and properties identical to those from the input file
+test: test_capi.$(X) test_threads.$(X) test_db.$(X)
+	$(PYTHON) ../tools/legacy_to_db.py CO2_EtOH_H2O_cas.txt > compounds_test.csv
+	./test_db.$(X) CO2_EtOH_H2O_cas.txt compounds_test.csv $(DATA) "124-38-9; ETHANOL;h2o" 0.4 0.05 0.55
 	./test_threads.$(X) CO2_EtOH_H2O_cas.txt $(DATA) 8 0.4 0.05 0.55
 	./test_capi.$(X) CO2_EtOH_H2O_cas.txt $(DATA) 313.15 2e6 0.4 0.05 0.55
 	./test_capi.$(X) $(IN)/MeOH_HC_eteres.txt $(DATA) 330 101325 0 0.4711 0 0 0 0 0.5289

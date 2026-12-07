@@ -104,16 +104,19 @@ endsubroutine gca_fit_dc
 !	or the group databases, -2 more compounds or groups than the dimensions (no stop).
 !	data_dir (optional): directory of the group databases FOR010.DAT ... FOR015.DAT (with its final
 !	separator; default: the current directory).
+!	fit_omega (optional, default .true.): .false. fits d_c only to (Tsat, Psat), never to the point
+!	from omega (the compound database, whose d_c is already fitted, gives omega as a property).
 !
-subroutine gca_load_legacy (model, NC, inputFile, outputFile, info, data_dir)
+subroutine gca_load_legacy (model, NC, inputFile, outputFile, info, data_dir, fit_omega)
 
 	type(thermo_model), intent(inout) :: model
 	integer, intent(in)               :: NC, inputFile, outputFile
 	integer, intent(out)              :: info
 	character(*), intent(in), optional :: data_dir
+	logical, intent(in), optional     :: fit_omega
 
 	integer  :: i, inf
-	real(pr) :: T, P
+	real(pr) :: T, P, om_min
 
 	model%id = MODEL_GCA
 	model%gca%data_dir = ''
@@ -123,8 +126,12 @@ subroutine gca_load_legacy (model, NC, inputFile, outputFile, info, data_dir)
 	  info = -info
 	  return
 	endif
+	om_min = 1.D-8
+	if (present(fit_omega)) then
+	  if (.not. fit_omega) om_min = huge(1.0_pr)
+	endif
 	do i = 1, NC
-	  if (model%gca%Tsat(i) > 1.D-1 .or. model%gca%omega(i) > 1.D-8) then
+	  if (model%gca%Tsat(i) > 1.D-1 .or. model%gca%omega(i) > om_min) then
 	    T = model%gca%Tsat(i)
 	    P = model%gca%Psat(i)
 	    if (model%gca%Tsat(i) < 1.D-7) then

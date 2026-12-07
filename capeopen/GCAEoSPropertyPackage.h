@@ -11,11 +11,16 @@
 //   - CapeStringImpl / CapeArrayRealImpl are local containers passed to the material object;
 //   - errors are reported by throwing COBIA::cape_open_error (COBIA turns it into a CAPE-OPEN error).
 //
-// Configuration: Edit() asks for an input file of the GC3/TPF format (GCTHREE.DAT: "model NC solid",
-// the GCA data with an optional CAS number after each compound name, and the solid block); the group
-// databases FOR010.DAT ... FOR015.DAT are taken from the folder of that file if FOR010.DAT is there,
-// else from the folder "data" next to this module. The path and the content of the input file are
-// saved with the simulation (ICapePersist): a simulation opened elsewhere uses the saved content.
+// Configuration (Edit), two sources of the model:
+//   - the compound database (gcaeos_dialog.h): the user chooses the compounds (CAS or name) of a database
+//     file (by default data\compounds.csv next to this module); the lines of the chosen compounds are
+//     saved with the simulation, which then gives the same results even if the database changes (Edit
+//     reads the database again);
+//   - an input file of the GC3/TPF format (GCTHREE.DAT: "model NC solid", the GCA data with an optional
+//     CAS number after each compound name, and the solid block); its path and content are saved with
+//     the simulation (ICapePersist): a simulation opened elsewhere uses the saved content.
+// The group databases FOR010.DAT ... FOR015.DAT are taken from the folder of the database or input file
+// if FOR010.DAT is there, else from the folder "data" next to this module.
 // Without a configuration, the environment variable GCAEOS_INPUT may give the input file (tests).
 //
 // Phases: Vapor, Liquid, Liquid2 (fluids). Units: SI (K, Pa, J/mol, m3/mol), mole basis.
@@ -29,6 +34,7 @@
 #include <sstream>
 #include <commdlg.h>
 #include "gcaeos_dll.h"
+#include "gcaeos_dialog.h"
 
 class GCAEoSPropertyPackage :
 	public COBIA::CapeOpenObject<GCAEoSPropertyPackage>,
@@ -47,6 +53,10 @@ class GCAEoSPropertyPackage :
 	// Configuration and model instance (gcaeos.dll)
 	std::wstring inputPath, dataDir;     // input file and folder of the group databases
 	std::string inputText;               // content of the input file (saved with the simulation)
+	bool fromDatabase = false;           // source of the model: compound database (true) or input file
+	std::wstring dbPath;                 // compound database
+	std::vector<std::wstring> dbKeys;    // compounds of the model (CAS, or name if without CAS)
+	std::string dbText;                  // their lines of the database (saved with the simulation)
 	void *model = nullptr;               // gcaeos instance
 	int nc = 0;
 	std::vector<std::wstring> compIds, casNos;
@@ -85,19 +95,133 @@ class GCAEoSPropertyPackage :
 	// simulation), the environment variable GCAEOS_INPUT may give the input file (tests, batch use).
 	void checkModel() {
 		if (!model) {
-			wchar_t buf[2048];
+			wchar_t buf[2048], keys[2048];
 			DWORD n = GetEnvironmentVariableW(L"GCAEOS_INPUT", buf, 2048);
 			if (n > 0 && n < 2048) {
 				inputPath = buf;
 				inputText.clear();
+				fromDatabase = false;
 				loadModel();
 			}
+			// or GCAEOS_DB (database file) and GCAEOS_COMPOUNDS (CAS numbers or names separated by ";")
+			n = GetEnvironmentVariableW(L"GCAEOS_DB", buf, 2048);
+			DWORD m = GetEnvironmentVariableW(L"GCAEOS_COMPOUNDS", keys, 2048);
+			if (!model && n > 0 && n < 2048 && m > 0 && m < 2048) {
+				dbPath = buf;
+				dbKeys.clear();
+				std::wstring k = keys;
+				for (size_t a = 0; a <= k.size();) {
+					size_t b = k.find(L';', a);
+					if (b == std::wstring::npos) b = k.size();
+					if (b > a) dbKeys.push_back(k.substr(a, b - a));
+					a = b + 1;
+				}
+				fromDatabase = true;
+				loadFromDatabase(false);
+			}
 		}
-		if (!model) fail(L"GCA-EoS: the property package is not configured (use Edit to choose the input file)");
+		if (!model) fail(L"GCA-EoS: the property package is not configured (use Edit to choose the compounds)");
+	}
+
+	// Loads the model from its source: the saved lines of the compound database, or the input file
+	void loadModel() {
+		if (fromDatabase) loadFromDatabase(true);
+		else loadFromFile();
+	}
+
+	// Folder of the group databases: that of the file if FOR010.DAT is there, else data\ next to this module
+	static std::wstring groupFolder(const std::wstring &file) {
+		std::wstring folder = file.substr(0, file.find_last_of(L"\\/") + 1);
+		return (GetFileAttributesW((folder + L"FOR010.DAT").c_str()) != INVALID_FILE_ATTRIBUTES) ? folder
+		       : GCAEoSLib::get().folder + L"data\\";
+	}
+
+	// Loads the model with the compounds dbKeys of the compound database: from dbPath (and keeps their lines
+	// in dbText), or from the saved dbText (a saved simulation, or dbPath missing)
+	void loadFromDatabase(bool fromSaved) {
+		GCAEoSLib &lib = GCAEoSLib::get();
+		if (model) { lib.destroy(model); model = nullptr; nc = 0; }
+		std::wstring path = dbPath, temp;
+		if (fromSaved || GetFileAttributesW(dbPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
+			if (dbText.empty()) fail(L"GCA-EoS: compound database not found: " + dbPath);
+			wchar_t dir[MAX_PATH], tmp[MAX_PATH];
+			GetTempPathW(MAX_PATH, dir);
+			GetTempFileNameW(dir, L"gca", 0, tmp);
+			temp = path = tmp;
+			std::ofstream(path, std::ios::binary) << dbText;
+		} else {
+			dbText = selectedLines(dbPath, dbKeys);
+		}
+		std::string keys;
+		for (auto &k : dbKeys) keys += (keys.empty() ? "" : ";") + narrow(k);
+		void *h = nullptr;
+		int bad = 0;
+		int info = lib.create_db(narrow(path).c_str(), narrow(groupFolder(dbPath)).c_str(), keys.c_str(), &h, &bad);
+		if (!temp.empty()) DeleteFileW(temp.c_str());
+		if (info != 0) {
+			std::wstring who = (bad >= 1 && bad <= (int)dbKeys.size()) ? dbKeys[bad - 1] : L"?";
+			if (info == -2) fail(L"GCA-EoS: the compound database could not be read: " + dbPath);
+			if (info == -7) fail(L"GCA-EoS: compound " + who + L" is not in the database " + dbPath);
+			fail(L"GCA-EoS: the model could not be built (code " + std::to_wstring(info) + L"; compound " + who +
+			     L": invalid data, its d_c could not be fitted to its saturation point, or the group databases are missing)");
+		}
+		model = h;
+		readCompounds();
+	}
+
+	// Header and lines of the compounds keys of a database file (the first line of each, as gca_load_db),
+	// to save with the simulation. Names compared without case (ASCII), as gca_load_db.
+	static std::string selectedLines(const std::wstring &file, const std::vector<std::wstring> &keys) {
+		std::ifstream f(file, std::ios::binary);
+		std::string line, header, out;
+		int iCas = -1, iName = -1;
+		std::vector<std::string> k8;
+		for (auto &k : keys) k8.push_back(narrow(k));
+		std::vector<bool> done(keys.size(), false);
+		auto up = [](std::string s) { for (auto &c : s) if (c >= 'a' && c <= 'z') c = (char)(c - 32); return s; };
+		while (std::getline(f, line)) {
+			if (!line.empty() && line.back() == '\r') line.pop_back();
+			if (header.empty() && line.size() >= 3 && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line = line.substr(3);
+			std::string t = trim(line.c_str());
+			if (t.empty() || t[0] == '#') continue;
+			std::vector<std::string> fl = csvSplit(t);
+			if (header.empty()) {
+				header = t;
+				for (int i = 0; i < (int)fl.size(); i++) {
+					if (up(fl[i]) == "CAS") iCas = i;
+					if (up(fl[i]) == "NAME") iName = i;
+				}
+				continue;
+			}
+			std::string cas = (iCas >= 0 && iCas < (int)fl.size()) ? fl[iCas] : "";
+			std::string nm = (iName >= 0 && iName < (int)fl.size()) ? up(fl[iName]) : "";
+			bool keep = false;
+			for (size_t j = 0; j < k8.size(); j++)
+				if (!done[j] && ((!cas.empty() && k8[j] == cas) || up(k8[j]) == nm)) { done[j] = true; keep = true; }
+			if (keep) out += t + "\n";
+		}
+		return "# Compounds of " + narrow(file) + " saved with the simulation\n" + header + "\n" + out;
+	}
+
+	// Fields of a line of comma-separated values (double quotes around fields with commas), trimmed
+	static std::vector<std::string> csvSplit(const std::string &s) {
+		std::vector<std::string> f(1);
+		bool q = false;
+		for (size_t i = 0; i < s.size(); i++) {
+			char c = s[i];
+			if (q) {
+				if (c == '"') { if (i + 1 < s.size() && s[i + 1] == '"') { f.back() += '"'; i++; } else q = false; }
+				else f.back() += c;
+			} else if (c == '"') q = true;
+			else if (c == ',') f.emplace_back();
+			else f.back() += c;
+		}
+		for (auto &x : f) x = trim(x.c_str());
+		return f;
 	}
 
 	// Loads the model from inputPath (or, if it does not exist, from the saved inputText)
-	void loadModel() {
+	void loadFromFile() {
 		GCAEoSLib &lib = GCAEoSLib::get();
 		if (model) { lib.destroy(model); model = nullptr; nc = 0; }
 		std::wstring path = inputPath;
@@ -113,13 +237,17 @@ class GCAEoSPropertyPackage :
 			ss << f.rdbuf();
 			inputText = ss.str();
 		}
-		std::wstring folder = path.substr(0, path.find_last_of(L"\\/") + 1);
-		dataDir = (GetFileAttributesW((folder + L"FOR010.DAT").c_str()) != INVALID_FILE_ATTRIBUTES) ? folder
-		          : lib.folder + L"data\\";
+		dataDir = groupFolder(path);
 		void *h = nullptr;
 		int info = lib.create(narrow(path).c_str(), narrow(dataDir).c_str(), &h);
 		if (info != 0) fail(L"GCA-EoS: the input file could not be read (code " + std::to_wstring(info) + L"): " + path);
 		model = h;
+		readCompounds();
+	}
+
+	// Compounds of the loaded model and their constants
+	void readCompounds() {
+		GCAEoSLib &lib = GCAEoSLib::get();
 		nc = lib.num_compounds(model);
 		compIds.assign(nc, L""); casNos.assign(nc, L"");
 		mw.assign(nc, 0); tc.assign(nc, 0); pc.assign(nc, 0); omega.assign(nc, 0);
@@ -210,8 +338,38 @@ public:
 		if (model) { GCAEoSLib::get().destroy(model); model = nullptr; nc = 0; }
 	}
 
-	// Choice of the input file
+	// Configuration: compounds of the database (dialog), or an input file
 	CAPEOPEN_1_2::CapeEditResult Edit(/*in*/ COBIA::CapeWindowId parent) {
+		CompoundDialog dlg;
+		dlg.dbPath = dbPath.empty() ? GCAEoSLib::get().folder + L"data\\compounds.csv" : dbPath;
+		if (fromDatabase) dlg.keys = dbKeys;
+		else for (int i = 0; i < nc; i++) dlg.keys.push_back(casNos[i].empty() ? compIds[i] : casNos[i]);   // from an input file
+		int r = dlg.run((HWND)parent);
+		if (r == CompoundDialog::CANCEL) return CAPEOPEN_1_2::CAPE_NOT_MODIFIED;
+		if (r == CompoundDialog::INPUT_FILE) return editInputFile(parent);
+		bool oldFrom = fromDatabase;
+		std::wstring oldPath = dbPath;
+		std::vector<std::wstring> oldKeys = dbKeys;
+		std::string oldText = dbText;
+		fromDatabase = true;
+		dbPath = dlg.dbPath;
+		dbKeys = dlg.keys;
+		try {
+			loadFromDatabase(false);
+		} catch (...) {
+			fromDatabase = oldFrom; dbPath = oldPath; dbKeys = oldKeys; dbText = oldText;
+			try { if (fromDatabase ? !dbText.empty() : !(inputPath.empty() && inputText.empty())) loadModel(); } catch (...) {}
+			throw;
+		}
+		dirty = true;
+		std::wstring msg = L"GCA-EoS: " + std::to_wstring(nc) + L" compounds from the database\n" + dbPath + L"\n\n";
+		for (int i = 0; i < nc; i++) msg += compIds[i] + (casNos[i].empty() ? L"" : L"  (" + casNos[i] + L")") + L"\n";
+		MessageBoxW((HWND)parent, msg.c_str(), L"GCA-EoS", MB_OK | MB_ICONINFORMATION);
+		return CAPEOPEN_1_2::CAPE_MODIFIED;
+	}
+
+	// Choice of an input file of the GC3/TPF format
+	CAPEOPEN_1_2::CapeEditResult editInputFile(COBIA::CapeWindowId parent) {
 		wchar_t file[MAX_PATH] = L"";
 		if (!inputPath.empty()) wcsncpy_s(file, inputPath.c_str(), MAX_PATH - 1);
 		OPENFILENAMEW ofn = {};
@@ -224,14 +382,17 @@ public:
 		ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
 		if (!GetOpenFileNameW(&ofn)) return CAPEOPEN_1_2::CAPE_NOT_MODIFIED;
 		std::wstring old = inputPath;
+		std::string oldText = inputText;
 		inputPath = file;
 		inputText.clear();
 		try {
-			loadModel();
+			loadFromFile();
 		} catch (...) {
-			inputPath = old;
+			inputPath = old; inputText = oldText;
+			try { if (fromDatabase ? !dbText.empty() : !(inputPath.empty() && inputText.empty())) loadModel(); } catch (...) {}
 			throw;
 		}
+		fromDatabase = false;
 		dirty = true;
 		std::wstring msg = L"GCA-EoS: " + std::to_wstring(nc) + L" compounds loaded from\n" + inputPath + L"\n\n";
 		for (int i = 0; i < nc; i++) msg += compIds[i] + (casNos[i].empty() ? L"" : L"  (" + casNos[i] + L")") + L"\n";
@@ -616,6 +777,12 @@ public:
 		writer.Add(COBIA::CapeStringImpl(L"description"), COBIA::CapeStringImpl(description.c_str()));
 		writer.Add(COBIA::CapeStringImpl(L"inputPath"), COBIA::CapeStringImpl(inputPath.c_str()));
 		writer.Add(COBIA::CapeStringImpl(L"inputText"), COBIA::CapeStringImpl(widen(inputText).c_str()));
+		std::wstring keys;
+		for (auto &k : dbKeys) keys += (keys.empty() ? L"" : L";") + k;
+		writer.Add(COBIA::CapeStringImpl(L"source"), COBIA::CapeStringImpl(fromDatabase ? L"database" : L"file"));
+		writer.Add(COBIA::CapeStringImpl(L"dbPath"), COBIA::CapeStringImpl(dbPath.c_str()));
+		writer.Add(COBIA::CapeStringImpl(L"dbKeys"), COBIA::CapeStringImpl(keys.c_str()));
+		writer.Add(COBIA::CapeStringImpl(L"dbText"), COBIA::CapeStringImpl(widen(dbText).c_str()));
 		if (clearDirty) dirty = false;
 	}
 
@@ -625,7 +792,26 @@ public:
 		reader.GetString(COBIA::CapeStringImpl(L"description"), s); description = s.c_str();
 		reader.GetString(COBIA::CapeStringImpl(L"inputPath"), s); inputPath = s.c_str();
 		reader.GetString(COBIA::CapeStringImpl(L"inputText"), s); inputText = narrow(s.c_str());
-		if (!inputPath.empty() || !inputText.empty()) loadModel();
+		// (simulations saved before the compound database have no "source")
+		fromDatabase = false;
+		try {
+			reader.GetString(COBIA::CapeStringImpl(L"source"), s);
+			fromDatabase = std::wstring(s.c_str()) == L"database";
+			reader.GetString(COBIA::CapeStringImpl(L"dbPath"), s); dbPath = s.c_str();
+			reader.GetString(COBIA::CapeStringImpl(L"dbKeys"), s);
+			dbKeys.clear();
+			std::wstring k = s.c_str();
+			for (size_t a = 0; a <= k.size();) {
+				size_t b = k.find(L';', a);
+				if (b == std::wstring::npos) b = k.size();
+				if (b > a) dbKeys.push_back(k.substr(a, b - a));
+				a = b + 1;
+			}
+			reader.GetString(COBIA::CapeStringImpl(L"dbText"), s); dbText = narrow(s.c_str());
+		} catch (...) {
+			fromDatabase = false;
+		}
+		if (fromDatabase ? !dbText.empty() : (!inputPath.empty() || !inputText.empty())) loadModel();
 		dirty = false;
 	}
 

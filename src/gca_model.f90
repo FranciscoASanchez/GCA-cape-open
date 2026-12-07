@@ -21,7 +21,8 @@ module gca_model
 	implicit none
 
 	private
-	public :: pr, NCM, NGM, NSM, NGAM, gca_data, gca_work, gca_work_reset, gca_read, gca_read_legacy, gca_Ar, gca_covolume, gca_invalidate_cache, gca_subset
+	public :: pr, NCM, NGM, NSM, NGAM, gca_data, gca_work, gca_work_reset, gca_read, gca_read_legacy, gca_Ar, gca_covolume, gca_invalidate_cache, gca_subset, &
+	          cas_in_line
 
 	integer, parameter  :: pr = c_double
 	integer, parameter  :: NCM = 30, NGM = 30, NGAM = 14      ! NSM comes from the association module
@@ -39,7 +40,9 @@ module gca_model
 !	  Peneloux correction [cm3/mol] and ideal-gas Cp coefficients (Passut-Danner)
 	  real(pr), dimension(NCM)      :: MW, Pen
 	  real(pr)                      :: CpCoef(7,NCM)
-	  character(10), dimension(NCM) :: cName
+!	  Name (the first word of the name line of the input; up to 40 characters, the compound database
+!	  gives longer names with spaces)
+	  character(40), dimension(NCM) :: cName
 !	  CAS number (optional, after the name in the input of TPF/GC3; blank if not given)
 	  character(12), dimension(NCM) :: CAS = ''
 !	  Directory of the group databases FOR010.DAT ... FOR015.DAT (prefix of the file names, with its
