@@ -7,6 +7,11 @@
  * (gcaeos_num_compounds), C indices from 0. Matrices are stored by columns:
  * a[i + NC*j] is element (i, j).
  *
+ * Volume translation (Peneloux): Z, V, ln phi (and its derivatives in T and P) and H include the
+ * translation c_i of the input file (cm3/mol, after M): V = V_EoS + sum x_i c_i, ln phi_i gains
+ * c_i P/(R T), H gains P sum x_i c_i (and the H given to gcaeos_flash_ph is taken the same way);
+ * S, Cp and the phase equilibrium do not change.
+ *
  * Instances: gcaeos_create returns an opaque handle that holds the model and the memories of its
  * flashes (no global state). Use one instance per thread; free it with gcaeos_destroy.
  *

@@ -68,6 +68,20 @@ module gcaeos_capi
 contains
 
 !-------------------------------------------------------------------------------
+!	Volume translation (Peneloux) of the reported properties: V = V_EoS + sum_i x_i c_i, with c_i the
+!	constant of the input file (cm3/mol, after M; same sign convention as the Z of GC3 and TPF). With
+!	constant c_i, G = G_EoS + P sum_i n_i c_i, so ln phi_i gains c_i P/(R T) (all phases alike: the
+!	equilibrium does not change), H gains P sum_i x_i c_i, and S and Cp do not change. The algorithms work
+!	with the untranslated EoS; the translation is applied only at this interface.
+!	pen_term(i) = c_i P/(R T), dimensionless (P in Pa, T in K).
+	function pen_term (inst, NC, T, P) result (cPRT)
+		type(gcaeos_instance), intent(in) :: inst
+		integer, intent(in)  :: NC
+		real(pr), intent(in) :: T, P
+		real(pr) :: cPRT(NC)
+		cPRT = inst%model%gca%Pen(:NC)*1E-6_pr*P/(R_J*T)
+	endfunction pen_term
+
 !	Instance from the address given to C (null if the handle is null)
 	function get_instance (handle) result (inst)
 		type(c_ptr), intent(in) :: handle
@@ -248,7 +262,7 @@ contains
 		type(gcaeos_instance), pointer :: inst
 		integer  :: NC, lab(2), IC, k, iTyp
 		real(pr) :: y(NCM), Pb, Zr(2), lp(NCM), dT(NCM), dP(NCM), dn(NCM,NCM), cZ, Hgi(NCM), Sgi(NCM), sbar(NCM)
-		real(pr) :: lny(NCM)
+		real(pr) :: lny(NCM), pt(NCM)
 
 		inst => get_instance(handle)
 		gcaeos_phase_properties = GCAEOS_ERR_HANDLE
@@ -282,15 +296,19 @@ contains
 		  root = iTyp
 		  if (phase /= 0 .and. IC == -1) root = 2*iTyp
 		endif
-		if (present(Zph)) Zph = cZ
-		if (present(V)) V = cZ*R_L*T/Pb/1000
-		if (present(lnphi)) lnphi(:NC) = lp(:NC)
-		if (present(dlnphi_dT)) dlnphi_dT(:NC) = dT(:NC)
-		if (present(dlnphi_dP)) dlnphi_dP(:NC) = dP(:NC)/PA_PER_BAR
+!		Peneloux translation of Z, V, ln phi and its derivatives in T and P, and H (see pen_term); the
+!		residual properties of the EoS (S, Cp, H through dT) are taken before it
+		pt(:NC) = pen_term(inst, NC, T, P)
+		if (present(Zph)) Zph = cZ + dot_product(y(:NC), pt(:NC))
+		if (present(V)) V = cZ*R_L*T/Pb/1000 + dot_product(y(:NC), inst%model%gca%Pen(:NC))*1E-6_pr
+		if (present(lnphi)) lnphi(:NC) = lp(:NC) + pt(:NC)
+		if (present(dlnphi_dT)) dlnphi_dT(:NC) = dT(:NC) - pt(:NC)/T
+		if (present(dlnphi_dP)) dlnphi_dP(:NC) = dP(:NC)/PA_PER_BAR + pt(:NC)/P
 		if (present(dlnphi_dn)) dlnphi_dn(:NC*NC) = reshape(dn(:NC,:NC), [NC*NC])
 		if (present(H) .or. present(Cp)) then
 		  call ideal_gas_h (NC, T, inst%model%gca%MW(:NC), inst%model%gca%CpCoef(:,:NC), Hgi(:NC))
-		  if (present(H)) H = dot_product(y(:NC), Hgi(:NC)) - R_J*T**2*dot_product(y(:NC), dT(:NC))
+		  if (present(H)) H = dot_product(y(:NC), Hgi(:NC)) - R_J*T**2*dot_product(y(:NC), dT(:NC)) &
+		                      + P*dot_product(y(:NC), inst%model%gca%Pen(:NC))*1E-6_pr
 		endif
 		if (present(S)) then
 		  call ideal_gas_s (NC, T, inst%model%gca%MW(:NC), inst%model%gca%CpCoef(:,:NC), Sgi(:NC))
@@ -364,7 +382,7 @@ contains
 		else
 		  call flash_tp_multi (inst%model, inst%NC, T, P/PA_PER_BAR, z(:inst%NC), ps, info, inst%op, mem = inst%mem)
 		endif
-		gcaeos_flash_tp = put_result(inst%NC, ps, info, max_phases, nphases, kind, beta, x, Zph)
+		gcaeos_flash_tp = put_result(inst, ps, info, T, P, max_phases, nphases, kind, beta, x, Zph)
 	endfunction gcaeos_flash_tp
 
 !	int gcaeos_flash_ph (void *handle, double P, const double *z, double H, double *T, int max_phases,
@@ -414,7 +432,7 @@ contains
 		type(gcaeos_instance), pointer :: inst
 		type(phase_set) :: ps
 		integer  :: info
-		real(pr) :: Tw
+		real(pr) :: Tw, HE
 		nphases = 0
 		inst => get_instance(handle)
 		flash_state_c = GCAEOS_ERR_HANDLE
@@ -424,11 +442,14 @@ contains
 		Tw = T
 		if (.not. (Tw > 0)) Tw = 300
 		if (spec == 'H') then
+!		  H of the EoS: the Peneloux term P sum_i z_i c_i does not depend on T nor on the split (see pen_term)
+		  HE = X
+		  if (sum(z(:inst%NC)) > 0) HE = X - P*dot_product(z(:inst%NC), inst%model%gca%Pen(:inst%NC))*1E-6_pr/sum(z(:inst%NC))
 		  if (inst%has_solid) then
-		    call flash_ph (inst%model, inst%NC, P/PA_PER_BAR, z(:inst%NC), X, inst%model%gca%MW(:inst%NC), inst%model%gca%CpCoef(:,:inst%NC), &
+		    call flash_ph (inst%model, inst%NC, P/PA_PER_BAR, z(:inst%NC), HE, inst%model%gca%MW(:inst%NC), inst%model%gca%CpCoef(:,:inst%NC), &
 		                   Tw, ps, info, inst%op, inst%sol, inst%mem)
 		  else
-		    call flash_ph (inst%model, inst%NC, P/PA_PER_BAR, z(:inst%NC), X, inst%model%gca%MW(:inst%NC), inst%model%gca%CpCoef(:,:inst%NC), &
+		    call flash_ph (inst%model, inst%NC, P/PA_PER_BAR, z(:inst%NC), HE, inst%model%gca%MW(:inst%NC), inst%model%gca%CpCoef(:,:inst%NC), &
 		                   Tw, ps, info, inst%op, mem = inst%mem)
 		  endif
 		else
@@ -441,17 +462,23 @@ contains
 		  endif
 		endif
 		T = Tw
-		flash_state_c = put_result(inst%NC, ps, info, max_phases, nphases, kind, beta, xo, Zph)
+		flash_state_c = put_result(inst, ps, info, Tw, P, max_phases, nphases, kind, beta, xo, Zph)
 	endfunction flash_state_c
 
-!	Result of a multiphase flash in the arrays of the caller
-	integer function put_result (NC, ps, info, max_phases, nphases, kind, beta, x, Zph)
-		integer, intent(in) :: NC, info, max_phases
+!	Result of a multiphase flash in the arrays of the caller (Z of the fluid phases with the Peneloux
+!	translation; T [K], P [Pa] of the result)
+	integer function put_result (inst, ps, info, T, P, max_phases, nphases, kind, beta, x, Zph)
+		type(gcaeos_instance), intent(in) :: inst
+		integer, intent(in) :: info, max_phases
 		type(phase_set), intent(in) :: ps
+		real(pr), intent(in) :: T, P
 		integer(c_int), intent(out) :: nphases, kind(*)
 		real(c_double), intent(out) :: beta(*), x(*)
 		real(c_double), intent(out), optional :: Zph(*)
-		integer :: k
+		integer  :: k, NC
+		real(pr) :: pt(NCM)
+		NC = inst%NC
+		pt(:NC) = pen_term(inst, NC, T, P)
 		put_result = info
 		nphases = 0
 		if (ps%NF > max_phases) then
@@ -463,7 +490,7 @@ contains
 		  kind(k) = ps%kind(k)
 		  beta(k) = ps%beta(k)
 		  x((k-1)*NC+1:k*NC) = ps%y(:NC,k)
-		  if (present(Zph)) Zph(k) = ps%Z(k)
+		  if (present(Zph)) Zph(k) = ps%Z(k) + dot_product(ps%y(:NC,k), pt(:NC))
 		  if (present(Zph) .and. ps%kind(k) == KIND_SOLID) Zph(k) = 0
 		enddo
 	endfunction put_result
@@ -511,7 +538,7 @@ contains
 		real(c_double), intent(out), optional :: Zl, Zv
 		type(gcaeos_instance), pointer :: inst
 		integer  :: info, NC
-		real(pr) :: Tw, Pw, zn(NCM), K(NCM), Zf(2)
+		real(pr) :: Tw, Pw, zn(NCM), K(NCM), Zf(2), pt(NCM)
 		inst => get_instance(handle)
 		flash_vf_c = GCAEOS_ERR_HANDLE
 		if (.not. associated(inst)) return
@@ -534,8 +561,9 @@ contains
 		endif
 		call flash_beta (inst%model, NC, spec, Tw, Pw, zn(:NC), vf, K(:NC), x(:NC), y(:NC), Zf, info, mem = inst%mem_lv)
 		T = Tw; P = Pw*PA_PER_BAR
-		if (present(Zv)) Zv = Zf(1)
-		if (present(Zl)) Zl = Zf(2)
+		pt(:NC) = pen_term(inst, NC, T, P)              ! Peneloux translation of Z
+		if (present(Zv)) Zv = Zf(1) + dot_product(y(:NC), pt(:NC))
+		if (present(Zl)) Zl = Zf(2) + dot_product(x(:NC), pt(:NC))
 !		Trivial solution (both phases with the same composition: e.g. a bubble point asked above the
 !		cricondenbar of the mixture): not a solution of the vapour-fraction flash
 		if (info == 0 .and. maxval(abs(log(max(K(:NC), tiny(1.0_pr)))), mask = zn(:NC) > 0) < 1E-4_pr) info = 1
@@ -585,8 +613,9 @@ contains
 		x(:NC) = zi(:NC); y(:NC) = zi(:NC)
 		Zr = 0
 		call lnphi_TP (inst%model, NC, Tb, Ps, zi(:NC), 0, 0, Zr, lab, IC, lp(:NC))
-		if (present(Zv)) Zv = Zr(1)
-		if (present(Zl)) Zl = Zr(2)
+		lp(:NC) = pen_term(inst, NC, Tb, P)           ! Peneloux translation of Z
+		if (present(Zv)) Zv = Zr(1) + lp(i)
+		if (present(Zl)) Zl = Zr(2) + lp(i)
 		info = 0
 	contains
 !		ln(psat(T)/P) (huge if psat_pure fails)
