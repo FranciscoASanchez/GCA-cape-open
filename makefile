@@ -35,6 +35,7 @@ pruebas:
 	$(MAKE) -C test/barrido memoria
 	$(MAKE) -C test/barrido sensibilidad
 	$(MAKE) -C test/ph
+	$(MAKE) -C test/db
 	$(MAKE) -C capi test
 
 clean:
@@ -45,6 +46,7 @@ clean:
 	$(MAKE) -C test/gc3 clean
 	$(MAKE) -C test/barrido clean
 	$(MAKE) -C test/ph clean
+	$(MAKE) -C test/db clean
 	$(MAKE) -C capi clean
 
 .PHONY: all tpf gc3 pruebas clean
