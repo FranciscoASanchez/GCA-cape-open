@@ -42,3 +42,7 @@ test/db/build/
 pure-properties/propios/
 Nueva carpeta/
 conversaci*_previa.md
+
+# Compound database build (tools/build_compounds.py): private intermediate files (have DIPPR NBP)
+pure-properties/build/
+tools/build/
