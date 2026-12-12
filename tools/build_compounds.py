@@ -135,12 +135,32 @@ def fix_cas(x):
 
 
 # Compounds left out by decision of the author
-EXCLUDE_NAMES = {'MALEIC ACID': 'unsaturated acids not modeled yet',
-                 'TETRAMETHYLETHYLENEDIAMINE': 'group configuration of the sheet to be checked (CH3NH x2 is a '
-                                               'secondary-amine group; TMEDA is a tertiary diamine)'}
+EXCLUDE_NAMES = {'MALEIC ACID': 'unsaturated acids not modeled yet'}
 
-# Errors of the sheet in the group configuration (checked by hand)
-GROUP_FIX = {'TRIETHYLENETETRAMINE': {'assoc': [(23, 2), (24, 2)]}}   # sheet: 4:2 (sec. alcohol) for -NH-
+# Errors of the sheet in the group configuration (checked by hand; the published (Tc, d_c) pair of each
+# compound reproduces its saturation point with the corrected configuration)
+GROUP_FIX = {
+    'TRIETHYLENETETRAMINE': {'assoc': [(23, 2), (24, 2)]},             # sheet: 4:2 (sec. alcohol) for -NH-
+    # sheet: 2 CH3NH (secondary amine); symmetric tertiary configuration 4 CH3 + 2 CH2N (thesis pair: NBP +0.7 %)
+    'TETRAMETHYLETHYLENEDIAMINE': {'groups': [(1, 4), (76, 2)], 'assoc': [(25, 2)]},
+    # sheet: 2 CH3 + CH2 + CHCH3 + CH3N (branched); 3 CH3 + 2 CH2 + CH2N (thesis pair: NBP +0.3 %)
+    'N,N-DIMETHYL-N-BUTYLAMINE': {'groups': [(1, 3), (2, 2), (76, 1)]},
+    # 3-methylfuran: a(CHOCH) + aCH + aCCH3 (Gonzalez Prieto et al. 2015); sheet: that of 2-methylfuran
+    '3-METHYLFURAN': {'groups': [(163, 1), (166, 1), (175, 1)]},
+    # one aCH too many in the sheet (7 and 6 carbon atoms)
+    '2,3-DIMETHYLFURAN': {'groups': [(1, 1), (163, 1), (166, 1), (176, 1)]},
+    'FURFURYL ALCOHOL': {'groups': [(23, 1), (163, 2), (176, 1)]},
+}
+
+# Compounds whose own-paper source does not apply to the current group databases: d_c fitted to the NBP
+OWN_NOT_APPLICABLE = {
+    # Eq. (2.73) of Sanchez (2013), g_c = 0.09927761 R^2 Tc^2/(q^2 Pc) with Mathews Tc and Pc: 980214 with the
+    # q of Fornari, 1028812 with that of Wolff; the g* of Fornari (+10 %) is closer than Wolff's (+17 %). Both
+    # are GC-EOS parameterizations; in the GCA-EOS, NH3 only cross-associates (no self-association)
+    '7664-41-7': 'NH3 attractive group parameters of Fornari (2007), Fluid Phase Equilib. 262, 187 (GC-EOS; '
+                 'q 1.004, g* 1081000); the Wolff et al. (1992) pair (Tc 405.65 K, d_c 3.216) belongs to their own '
+                 'GC-EOS parameters (q 0.980, g* 1207000)',
+}
 
 # Compounds of the sheet without formula or CAS ("EXTRA NUESTROS")
 EXTRA = {'2-METHYLFURAN': ('C5H6O', '534-22-5'), '3-METHYLFURAN': ('C5H6O', '930-27-8'),
@@ -259,7 +279,9 @@ def compounds():
             continue
         if nt.get('covered') == 'yes' and not (ck and ck.get('Tc_K')) and not molecular:
             status.append('Tc_article_pending')
-        if nt.get('articles') and nt.get('covered') != 'yes':
+        if cas in OWN_NOT_APPLICABLE:
+            c['notes'] = OWN_NOT_APPLICABLE[cas] + ('. ' + note if note else '')
+        elif nt.get('articles') and nt.get('covered') != 'yes':
             status.append('own_paper_pending')
         if ck and ck.get('Pc_MPa'):
             c['Pc_atm'], c['Pc_source'] = float(ck['Pc_MPa']) / 0.101325, ck['source']
