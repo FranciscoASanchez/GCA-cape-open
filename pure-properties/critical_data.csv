@@ -1,0 +1,894 @@
+# Experimental critical constants with their reference. Built by tools/critical/make_critical.py
+# from the articles (reviews) and critical_data_manual.csv. Pc in MPa.
+CAS,name,Tc_K,Tc_unc_K,Pc_MPa,Pc_unc_MPa,source,line
+26171-83-5,"(()-1,2-butanediol",680.0,5.0,5.2,0.5,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: (()-1,2-butanediol 90.122 680 (5) 5.2 (0.5) 0.297 (0.01) 303 0.279"
+98-06-6,"(1,1-dimethylethyl)benzene",648.0,1.0,2.95,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: (1,1-dimethylethyl)benzene 134.222 648 1 2.95 0.05 0.280 0.005 479.4 0.262"
+3178-22-1,"(1,1-DIMETHYLETHYL)CYCLOHEXANE (tert-Butylcyclohexane)",648.0,2.0,2.77,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 648 ± 2 2.77 ± 0.05 0.278 ± 0.01
+98-82-8,"(1-METHYLETHYL)BENZENE (Isopropylbenzene, Cumene)",631.0,0.5,3.209,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 631.0 ± 0.5 3.209 ± 0.04 0.282 ± 0.005
+696-29-7,(1-METHYLETHYL)CYCLOHEXANE (Isopropylcyclohexane),632.0,0.5,2.95,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 632.0 ± 0.5 2.95 ± 0.05 0.260 ± 0.005
+135-98-8,(1-METHYLPROPYL)BENZENE (sec-Butylbenzene),652.8,0.4,3.027,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 652.8 ± 0.4 3.027 ± 0.04 0.278 ± 0.005
+1678-98-4,(2-methylpropyl)cyclohexane,642.0,2.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: (2-methylpropyl)cyclohexane 140.270 642.0 2
+156-60-5,"(E)-1,2-DICHLOROETHENE (1,2- trans-dichloroethene)",515.5,0.6,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 515.5 ( 0.6
+6876-23-9,"(E)-1,2-dimethylcyclohexane",596.3,0.5,3.08,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: (E)-1,2-dimethylcyclohexane 112.216 596.3 0.5 3.08 0.05 0.258 0.005 434.9 0.333"
+29118-24-9,"(E)-1,3,3,3-TETRAFLUOROPROPENE (HFO-1234ze(E))",382.4,0.02,3.64,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 382.4 ± 0.02 3.640 ± 0.020 0.486 ± 0.003
+2207-04-7,"(E)-1,4-DIMETHYLCYCLOHEXANE (trans-1,4-Dimethylcyclohexane)",587.0,1.0,3.06,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 587 ± 1 3.06 ± 0.1 0.267 ± 0.005
+624-64-6,(E)-2-BUTENE (trans-2-Butene),428.6,0.1,4.07,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 428.6 ± 0.1 4.07 ± 0.04 0.236 ± 0.003
+14686-13-6,(E)-2-heptene,542.8,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: (E)-2-heptene 98.189 542.8 1
+4050-45-7,(E)-2-hexene,509.0,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: (E)-2-hexene 84.162 509.0 1
+13389-42-9,(E)-2-octene,569.8,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: (E)-2-octene 112.216 569.8 1
+13269-52-8,(E)-3-hexene,507.4,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: (E)-3-hexene 84.162 507.4 1
+14850-23-8,(E)-4-octene,566.3,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: (E)-4-octene 112.216 566.3 1
+623-70-1,(E)-ETHYL 2-BUTENOATE (Ethyl trans-2-Butenoate),593.8,0.5,3.67,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 593.8 ± 0.5 3.67 ± 0.04
+434-64-0,(TRIFLUOROMETHYL)PENTAFLUOROBENZENE (octafluorotoluene),534.4,0.1,2.7,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 534.4 ( 0.1 2.70 ( 0.01 0.552 ( 0.003
+156-59-2,"(Z)-1,2-DICHLOROETHENE (1,2-cis-dichloroethene)",536.0,2.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 536 ( 2
+2207-01-4,"(Z)-1,2-dimethylcyclohexane",607.3,0.5,3.35,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: (Z)-1,2-dimethylcyclohexane 112.216 607.3 0.5 3.35 0.05 0.276 0.005 406.6 0.270"
+638-04-0,"(Z)-1,3-DIMETHYLCYCLOHEXANE (cis-1,3-Dimethylcyclohexane)",587.0,0.5,3.03,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 587.0 ± 0.5 3.03 ± 0.05 0.265 ± 0.005
+624-29-3,"(Z)-1,4-dimethylcyclohexane",603.2,0.2,3.16,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: (Z)-1,4-dimethylcyclohexane 112.216 603.2 0.2 3.16 0.02 0.258 0.002 434.9 0.274"
+590-18-1,(Z)-2-BUTENE (cis-2-Butene),435.65,0.1,4.215,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 435.65 ± 0.10 4.215 ± 0.010 0.239 ± 0.002
+6443-92-1,(Z)-2-heptene,548.5,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: (Z)-2-heptene 98.189 548.5 1
+7688-21-3,(Z)-2-hexene,513.4,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: (Z)-2-hexene 84.162 513.4 1
+7642-09-3,(Z)-3-hexene,510.2,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: (Z)-3-hexene 84.162 510.2 1
+691-38-3,(Z)-4-methyl-2-pentene,496.3,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: (Z)-4-methyl-2-pentene 84.162 496.3 1
+112-62-9,(Z)-9-methyl 2-octadecenoate,777.0,8.0,1.21,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: (Z)-9-methyl 2-octadecenoate 296.495 777 8 1.21 0.04
+627-20-3,(Z)-PENT-2-ENE (cis-Pent-2-ene),475.0,1.0,3.69,0.1,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 475 ( 1 3.69 ( 0.10
+355-42-0,.042 g; C6F14; CASRN 355-42-0,451.0,1.0,1.85,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 451 ( 1 1.85 ( 0.02 0.62 ( 0.01
+2367-82-0,.074 g; C6H2F4; CASRN 2367-82-0,535.2,0.1,3.75,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 535.2 ( 0.1 3.75 ( 0.01
+327-54-8,.074 g; C6H2F4; CASRN 327-54-8,543.3,0.1,3.8,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 543.3 ( 0.1 3.80 ( 0.01
+551-62-2,.074 g; C6H2F4; CASRN 551-62-2,550.8,0.1,3.79,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 550.8 ( 0.1 3.79 ( 0.01 0.480 ( 0.003
+375-17-7,"1,1,1,2,2,3,3,4,4-NONAFLUOROBUTANE (R-329p)",413.0,1.0,2.4,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 413 ( 1 2.4 ( 0.1 0.60 ( 0.02
+662-35-1,"1,1,1,2,2,3,3,4-OCTAFLUOROBUTANE (R-338mccq)",431.95,0.05,2.73,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 431.95 ( 0.05 2.73 ( 0.02 0.572 ( 0.006
+754-34-7,"1,1,1,2,2,3,3-HEPTAFLUORO-1-IODOPROPANE (R-217I1)",457.0,1.0,2.8,0.2,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 457 ( 1 2.8 ( 0.2
+662-00-0,"1,1,1,2,2,3,3-HEPTAFLUOROBUTANE (R-347s)",417.0,1.0,2.6,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 417 ( 1 2.6 ( 0.1 0.53 ( 0.02
+2252-84-8,"1,1,1,2,2,3,3-HEPTAFLUOROPROPANE (R-227ca)",380.0,1.0,2.9,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 380 ( 1 2.9 ( 0.1 0.59 ( 0.02
+677-56-5,"1,1,1,2,2,3-HEXAFLUOROPROPANE (R-236cb)",403.0,1.0,3.1,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 403 ( 1 3.1 ( 0.1 0.55 ( 0.02
+1814-88-6,"1,1,1,2,2-PENTAFLUOROPROPANE (R-245cb)",380.4,0.1,3.14,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 380.4 ( 0.1 3.14 ( 0.01 0.49 ( 0.02
+431-89-0,"1,1,1,2,3,3,3-HEPTAFLUOROPROPANE (R227ea)",374.96,,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 374.96 0.05 2.930 ± 0.005 0.595 ± 0.005
+375-51-9,"1,1,1,2,3,3,4,4,4-NONAFLUORO-2-IODOBUTANE",489.0,1.0,2.4,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 489 ( 1 2.4 ( 0.1
+431-63-0,"1,1,1,2,3,3-HEXAFLUOROPROPANE (R-236ea)",412.44,0.02,3.42,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 412.44 ± 0.02 3.42 ± 0.04 0.565 ± 0.003
+75995-72-1,"1,1,1,2,3,4,4,4-OCTAFLUOROBUTANE (R-338mee)",422.0,1.0,2.5,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 422 ( 1 2.5 ( 0.1 0.58 ( 0.02
+2070-70-4,"1,1,1,2,3,4,5,5,5-NONAFLUORO-4-TRIFLUOROMETHYL-2-PENTENE",439.0,0.5,1.97,0.06,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 439.0 ( 0.5 1.97 ( 0.06
+811-97-2,"1,1,1,2-TETRAFLUOROETHANE (R134a)",374.14,0.05,4.05,0.006,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 374.14 ± 0.05 4.050 ± 0.006 0.510 ± 0.004
+690-39-1,"1,1,1,3,3,3-HEXAFLUOROPROPANE (R-236fa)",398.07,0.08,3.184,0.008,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 398.07 ( 0.08 3.184 ( 0.008 0.549 ( 0.008
+406-58-6,"1,1,1,3,3-PENTAFLUOROBUTANE (R365mfc)",459.9,0.2,3.2,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 459.9 ± 0.2 3.20 ± 0.01
+460-73-1,"1,1,1,3,3-PENTAFLUOROPROPANE (R245fa)",427.1,0.1,3.655,0.004,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 427.10 ± 0.10 3.655 ± 0.004 0.520 ± 0.004
+71-55-6,"1,1,1-TRICHLOROETHANE (methylchloroform)",550.0,5.0,4.3,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 550 ( 5 4.30 ( 0.1
+420-46-2,"1,1,1-TRIFLUOROETHANE (R-143a)",345.86,0.02,3.768,0.006,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 345.86 ± 0.02 3.768 ± 0.006 0.434 ± 0.003
+377-36-6,"1,1,2,2,3,3,4,4-OCTAFLUOROBUTANE (R-338pcc)",460.0,1.0,2.8,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 460 ( 1 2.8 ( 0.1 0.58 ( 0.02
+680-00-2,"1,1,2,2,3,3-HEXAFLUOROPROPANE (R-236ca)",428.0,1.0,3.4,0.2,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 428 ( 1 3.4 ( 0.2 0.56 ( 0.02
+679-86-7,"1,1,2,2,3-PENTAFLUOROPROPANE (R-245ca)",447.57,0.05,3.93,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 447.57 ( 0.05 3.93 ( 0.02 0.524 ( 0.006
+359-35-3,"1,1,2,2-TETRAFLUOROETHANE (R-134)",391.75,0.05,4.61,0.535,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 391.75 ( 0.05 4.61e 0.535 ( 0.005
+40723-63-5,"1,1,2,2-TETRAFLUOROPROPANE (R-254cb)",419.0,1.0,3.8,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 419 ( 1 3.8 ( 0.1 0.47 ( 0.02
+76-13-1,"1,1,2-TRICHLORO-1,2,2-TRIFLUOROETHANE (R-113)",487.2,0.1,3.41,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 487.2 ( 0.1 3.41 ( 0.01 0.570 ( 0.007
+430-66-0,"1,1,2-TRIFLUOROETHANE (R-143)",429.8,0.5,5.24,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 429.8 ( 0.5 5.24 (0.02 0.469 ( 0.005
+542-10-9,"1,1-diacetoxyethane",618.2,2.0,2.97,0.06,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,1-diacetoxyethane 146.142 618.2 2 2.97 0.06"
+374-07-2,"1,1-DICHLORO-1,2,2,2-TETRAFLUOROETHANE (R-114a)",418.7,0.5,3.3,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 418.7 ( 0.5 3.30 ( 0.02 0.58 ( 0.02
+1717-00-6,"1,1-DICHLORO-1-FLUOROETHANE (R-141b)",477.5,0.4,4.2,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 477.5 ( 0.4 4.20 ( 0.02 0.460 ( 0.005
+75-34-3,"1,1-DICHLOROETHANE (ethylidene chloride)",523.4,0.4,5.06,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 523.4 ( 0.4 5.06 ( 0.02 0.42 ( 0.02
+105-57-7,"1,1-DIETHOXYETHANE (Acetal)",540.0,3.0,3.22,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 540 ( 3 3.22 ( 0.10
+75-37-6,"1,1-DIFLUOROETHANE (Ethylidene Fluoride, R-152a)",386.43,0.04,4.52,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 386.43 ± 0.04 4.52 ± 0.01 0.368 ± 0.002
+75-38-7,"1,1-DIFLUOROETHENE (vinylidene fluoride)",303.0,0.3,4.45,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 303.0 ( 0.3 4.45 ( 0.02 0.41 ( 0.01
+540-88-5,"1,1-dimethylethyl ethanoate",541.2,2.0,3.04,0.06,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,1-dimethylethyl ethanoate 116.160 541.2 2 3.04 0.06"
+637-92-3,"1,1-dimethylethyl ethyl ether",509.4,1.0,2.934,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 1,1-dimethylethyl ethyl ether 102.177 509.4 (1) 2.934 (0.05) 0.259 (0.02) 395 0.274"
+919-94-8,"1,1-dimethylpropyl ethyl ether",546.0,1.0,2.935,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 1,1-dimethylpropyl ethyl ether 116.203 546 (1) 2.935 (0.10) 0.251 (0.02) 463 0.299"
+646-25-3,"1,10-DECANEDIAMINE",736.0,7.0,2.4,0.1,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 736 ( 7 2.4 ( 0.1
+112-47-0,"1,10-decanediol",770.0,12.0,2.2,0.09,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,10-decanediol 174.284 770 12 2.20 0.09"
+2783-17-7,"1,12-DODECANEDIAMINE",767.0,8.0,2.0,0.1,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 767 ( 8 2.0 ( 0.1
+5675-51-4,"1,12-dodecanediol",798.0,12.0,1.93,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,12-dodecanediol 202.338 798 12 1.93 0.08"
+1636-39-1,"1,1′-bicyclopentyl",690.0,2.0,3.3,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,1′-bicyclopentyl 138.254 690 2 3.3 0.1 0.27 0.02 512.1 0.295"
+119-64-2,"1,2,3,4-TETRAHYDRONAPHTHALENE (Tetralin)",720.0,1.0,3.65,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 720 ± 1 3.65 ± 0.1 0.324 ± 0.010
+56-81-5,"1,2,3-propanetriol",850.0,30.0,7.5,3.0,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 1,2,3-propanetriol 92.095 850 (30) 7.5 (3)"
+1489-53-8,"1,2,3-TRIFLUOROBENZENE",560.3,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 560.3 ( 0.5
+526-73-8,"1,2,3-trimethylbenzene",664.5,0.5,3.454,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 664.5, pc 3.454"
+635-11-0,"1,2,4,5-tetrakis(1-methylethyl)benzene",703.0,2.0,1.6,0.3,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,2,4,5-tetrakis(1-methylethyl)benzene 246.438 703 2 1.6 0.3 0.27 0.03 912.7 0.250"
+95-93-2,"1,2,4,5-tetramethylbenzene",676,,2.9,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 676, pc 2.9"
+367-23-7,"1,2,4-TRIFLUOROBENZENE",551.1,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 551.1 ( 0.5
+95-63-6,"1,2,4-trimethylbenzene",649.1,0.5,3.232,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 649.1, pc 3.232"
+120-80-9,"1,2-benzenediol",800,,6.24,,"VonNiederhausern, Wilson, Giles (2006), J. Chem. Eng. Data 51, 1986, Table 5 (Tc extrapolated, pc estimated equal to that of 1,3-benzenediol)","1,2-benzenediol 800 773 6.24 5.43"
+124-73-2,"1,2-DIBROMO-1,1,2,2-TETRAFLUOROETHANE (R-114B2)",487.8,0.2,3.4,0.04,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 487.8 ( 0.2 3.40 ( 0.04 0.75 ( 0.02
+354-51-8,"1,2-DIBROMO-2-CHLORO-1,1,2-TRIFLUOROETHANE (R-113B2)",561.0,2.0,3.45,0.25,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 561 ( 2 3.45* ( 0.25 0.75 ( 0.01
+661-97-2,"1,2-DICHLORO-1,1,2,3,3,3-HEXAFLUOROPROPANE (R-216)",452.0,0.3,2.7,1.0,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 452.0 ( 0.3 2.7 ( 1 0.57 ( 0.02
+354-23-4,"1,2-DICHLORO-1,1,2-TRIFLUOROETHANE (R-123a)",461.6,0.2,0.55,0.015,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 461.6 ( 0.2 0.550 ( 0.015
+431-86-7,"1,2-DICHLORO-1,1,3,3,3-PENTAFLUOROPROPANE (R-225da)",479.0,1.0,3.0,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 479 ( 1 3.0 ( 0.1 0.59 ( 0.02
+95-50-1,"1,2-DICHLOROBENZENE",729.0,5.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 729 ( 5
+107-06-2,"1,2-DICHLOROETHANE (ethylene dichloride)",561.5,0.5,5.38,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 561.5 ( 0.5 5.38 ( 0.02 0.44 ( 0.03
+78-87-5,"1,2-DICHLOROPROPANE",579.0,2.0,4.7,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 579 ( 2 4.7 ( 0.1 0.39 ( 0.02
+629-14-1,"1,2-diethoxyethane",542.0,3.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 1,2-diethoxyethane 118.176 542 (3)"
+367-11-3,"1,2-DIFLUOROBENZENE",566.0,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 566.0 ( 0.5
+110-71-4,"1,2-DIMETHOXYETHANE (Ethylene Glycol Dimethyl Ether)",537.0,3.0,3.88,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 537 ± 3 3.88 ± 0.1 0.292 ± 0.008
+7778-85-0,"1,2-dimethoxypropane",543.0,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 1,2-dimethoxypropane 104.149 543.0 (1)"
+95-47-6,"1,2-DIMETHYLBENZENE (o-Xylene)",630.3,0.5,3.732,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 630.3 ± 0.5 3.732 ± 0.04 0.287 ± 0.004
+558-30-5,"1,2-epoxy-2-methylpropane",500.0,2.0,4.35,0.09,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,2-epoxy-2-methylpropane 72.107 500 2 4.35 0.09"
+107-15-3,"1,2-ETHANEDIAMINE (ethylenediamine)",613.1,0.3,6.71,0.01,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 613.1 ( 0.3 6.71 ( 0.01
+107-21-1,"1,2-ETHANEDIOL (Ethylene Glycol)",720.0,10.0,8.0,2.0,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 720 ( 10 8 ( 2
+57-55-6,"1,2-PROPANEDIOL (Propylene Glycol)",676.4,0.6,6.0,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 676.4 ± 0.6 6.00 ± 0.01 0.31 ± 0.03
+319-88-0,"1,3,5-TRICHLOROTRIFLUOROBENZENE",684.8,0.5,3.27,0.05,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 684.8 ( 0.5 3.27 ( 0.05 0.526 ( 0.002
+102-25-0,"1,3,5-triethylbenzene",679.0,1.0,2.435,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,3,5-triethylbenzene 162.276 679 1 2.435 0.10 0.260 0.010 624.1 0.269"
+372-38-3,"1,3,5-TRIFLUOROBENZENE",530.9,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 530.9 ( 0.5
+108-67-8,"1,3,5-trimethylbenzene",637.3,0.5,3.127,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 637.3, pc 3.127"
+707-35-7,"1,3,5-trimethyltricyclo[3.3.1.1(3,7)]decane",702.0,2.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,3,5-trimethyltricyclo[3.3.1.1(3,7)]decane 178.319 702 2"
+1460-02-2,"1,3,5-tris(1,1-dimethylethyl)benzene",700.5,2.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,3,5-tris(1,1-dimethylethyl)benzene 246.438 700.5 2"
+108-46-3,"1,3-benzenediol",836.0,2.0,6.24,0.12,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,3-benzenediol 110.112 836 2 6.24 0.12"
+15181-11-0,"1,3-bis(1,1-dimethylethyl)-5-methylbenzene",695.5,2.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,3-bis(1,1-dimethylethyl)-5-methylbenzene 204.357 695.5 2"
+1014-60-4,"1,3-bis(1,1-dimethylethyl)benzene",687.6,2.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,3-bis(1,1-dimethylethyl)benzene 190.330 687.6 2"
+107-88-0,"1,3-BUTANEDIOL (1,3-Butylene Glycol)",690.0,8.0,5.0,0.3,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 690 ± 8 5.0 ± 0.3 0.30 ± 0.02
+507-55-1,"1,3-DICHLORO-1,2,2,3,3-PENTAFLUOROPROPANE (R-225cb)",484.9,0.5,0.557,0.008,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 484.9 ( 0.5 0.557 ( 0.008
+541-73-1,"1,3-DICHLOROBENZENE",685.7,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 685.7 ( 0.5
+142-28-9,"1,3-DICHLOROPROPANE",614.0,3.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 614 ( 3
+372-18-9,"1,3-DIFLUOROBENZENE",548.4,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 548.4 ( 0.5
+108-38-3,"1,3-DIMETHYLBENZENE (m-Xylene)",617.0,0.5,3.541,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 617.0 ± 0.5 3.541 ± 0.04 0.283 ± 0.004
+575-41-7,"1,3-dimethylnaphthalene",772.0,8.0,2.74,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,3-dimethylnaphthalene 156.228 772 8 2.74 0.08"
+702-79-4,"1,3-DIMETHYLTRICYCLO[3.3.1.1(3,7)]DECANE (1,3-Dimethyladamantane)",707.0,2.0,3.0,0.2,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 707 ± 2 3.0 ± 0.2 0.29 ± 0.02
+92-06-8,"1,3-DIPHENYLBENZENE (m-Terphenyl)",882.0,10.0,2.2,0.3,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 882 ± 10 2.2 ± 0.3 0.32 ± 0.04
+109-76-2,"1,3-PROPANEDIAMINE",632.0,6.0,5.6,0.2,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 632 ( 6 5.6 ( 0.2
+504-63-2,"1,3-PROPANEDIOL (Trimethylene Glycol)",720.0,3.0,6.4,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 720 ± 3 6.4 ± 0.1
+1012-72-2,"1,4-Bis(1,1-DIMETHYLETHYL)BENZENE",708.0,2.0,2.3,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 708 ± 2 2.300 ± 0.100 0.260 ± 0.010
+100-18-5,"1,4-Bis(1-METHYLETHYL)BENZENE",676.0,2.0,2.35,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 676 ± 2 2.35 ± 0.10 0.263 ± 0.010
+110-60-1,"1,4-BUTANEDIAMINE",651.0,7.0,4.5,0.2,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 651 ( 7 4.5 ( 0.2
+110-63-4,"1,4-BUTANEDIOL (Tetramethylene Glycol)",725.0,2.0,5.8,0.4,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 725 ± 2 5.8 ± 0.4
+335-48-8,"1,4-DIBROMOOCTAFLUOROBUTANE (R-318b2)",533.0,1.0,2.4,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 533 ( 1 2.4 ( 0.1
+106-46-7,"1,4-dichlorobenzene",669.0,15.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,4-dichlorobenzene 184.865 669 15"
+105-05-5,"1,4-diethylbenzene",657.9,0.5,2.803,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 657.9, pc 2.803"
+540-36-3,"1,4-DIFLUOROBENZENE",556.7,0.5,4.4,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 556.7 ( 0.5 4.4 ( 0.1
+106-42-3,"1,4-DIMETHYLBENZENE (p-Xylene)",616.2,0.2,3.511,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 616.2 ± 0.2 3.511 ± 0.04 0.281 ± 0.004
+571-58-4,"1,4-dimethylnaphthalene",778.0,8.0,2.79,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,4-dimethylnaphthalene 156.228 778 8 2.79 0.08"
+123-91-1,"1,4-DIOXANE (p-Dioxane)",588.0,1.0,5.21,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 588 ( 1 5.21 ( 0.1 0.37 ( 0.02
+111-29-5,"1,5-pentanediol",731.0,11.0,4.0,0.16,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,5-pentanediol 90.122 731 11 4.00 0.16"
+124-09-4,"1,6-HEXANEDIAMINE",685.0,7.0,3.6,0.1,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 685 ( 7 3.6 ( 0.1
+629-11-8,"1,6-HEXANEDIOL (Hexamethylene Glycol)",740.0,3.0,4.0,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 740 ± 3 4.0 ± 0.1
+373-44-4,"1,8-OCTANEDIAMINE",712.0,7.0,2.8,0.1,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 712 ( 7 2.8 ( 0.1
+629-41-4,"1,8-octanediol",752.0,11.0,2.7,0.14,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,8-octanediol 146.230 752 11 2.70 0.14"
+646-24-2,"1,9-NONANEDIAMINE",726.0,7.0,2.6,0.1,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 726 ( 7 2.6 ( 0.1
+3937-56-2,"1,9-nonanediol",760.0,11.0,2.4,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1,9-nonanediol 160.257 760 11 2.40 0.10"
+57018-52-7,"1-(1,1-dimethylethoxy)-2-propanol",600.7,2.0,2.72,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 1-(1,1-dimethylethoxy)-2-propanol 132.203 600.7 2 2.72 0.05"
+1271-55-2,1-acetylferrocene,847.0,13.0,3.28,0.13,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-acetylferrocene 228.072 847 13 3.28 0.13
+1072-85-1,1-BROMO-2-FLUOROBENZENE,669.6,0.6,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 669.6 ( 0.6
+1073-06-9,1-BROMO-3-FLUOROBENZENE,652.0,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 652.0 ( 0.5
+460-00-4,1-BROMO-4-FLUOROBENZENE,654.8,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 654.8 ( 0.5
+106-94-5,1-BROMOPROPANE (n-propyl bromide),536.9,0.5,4.8,0.05,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 536.9 ( 0.5 4.80 ( 0.05
+109-73-9,1-BUTANAMINE (butylamine),531.9,0.5,4.2,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 531.9 ( 0.5 4.20 ( 0.05
+109-79-5,1-BUTANETHIOL (N-Butyl Mercaptan),570.0,1.0,4.0,0.2,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 570 ( 1 4.0 ( 0.2 0.278 ( 0.010
+71-36-3,1-BUTANOL,563.1,0.1,4.41,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 563.1 ± 0.1 4.41 ± 0.01 0.270 ± 0.002
+106-98-9,1-BUTENE,419.4,0.2,4.015,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 419.4 ± 0.2 4.015 ± 0.02 0.235 ± 0.007
+5131-66-8,1-butoxy-2-propanol,625.0,1.0,2.7,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 1-butoxy-2-propanol 132.203 625 (1) 2.7 (0.05)
+359-58-0,"1-CHLORO-1,1,2,3,3,3-HEXAFLUOROPROPANE (R-226ea)",432.0,1.0,3.0,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 432 ( 1 3.0 ( 0.1 0.58 ( 0.02
+75-68-3,"1-CHLORO-1,1-DIFLUOROETHANE (R-142b)",410.28,0.05,4.05,0.005,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 410.28 ( 0.05 4.050 ( 0.005 0.444 ( 0.003
+75-88-7,"1-CHLORO-2,2,2-TRIFLUOROETHANE (R-133a)",425.0,0.1,4.01,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 425.0 ( 0.1 4.01 ( 0.02 0.522 ( 0.006
+1435-44-5,"1-CHLORO-2,4-DIFLUOROBENZENE",609.6,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 609.6 ( 0.5
+2367-91-1,"1-CHLORO-2,5-DIFLUOROBENZENE",612.5,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 612.5 ( 0.5
+348-51-6,1-CHLORO-2-FLUOROBENZENE,633.8,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 633.8 ( 0.5
+696-02-6,"1-CHLORO-3,4-DIFLUOROBENZENE",609.2,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 609.2 ( 0.5
+1435-43-4,"1-CHLORO-3,5-DIFLUOROBENZENE",592.0,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 592.0 ( 0.5
+625-98-9,1-CHLORO-3-FLUOROBENZENE,615.9,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 615.9 ( 0.5
+352-33-0,1-CHLORO-4-FLUOROBENZENE,620.1,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 620.1 ( 0.5
+109-69-3,1-CHLOROBUTANE,539.2,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 539.2 ( 0.5
+629-06-1,1-CHLOROHEPTANE,614.0,8.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 614 ( 8
+544-10-5,1-CHLOROHEXANE,599.0,4.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 599 ( 4
+111-85-3,1-CHLOROOCTANE,643.0,2.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 643 ( 2
+543-59-9,1-CHLOROPENTANE,571.0,1.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 571 ( 1
+540-54-5,1-CHLOROPROPANE (n-propyl chloride),503.4,0.4,4.57,0.05,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 503.4 ( 0.4 4.57 ( 0.05 0.297 ( 0.005
+112-30-1,1-DECANOL,687.3,1.0,2.315,0.05,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 687.3 f 1 2.315 f 0.05 0.244 f 0.005
+661-19-8,1-docosanol,827.0,8.0,1.07,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-docosanol 326.609 827 8 1.07 0.03
+112-55-0,1-dodecanethiol,734.0,2.0,1.81,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-dodecanethiol 202.400 734 2 1.81 0.04
+112-53-8,1-DODECANOL,719.4,1.5,1.994,0.05,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 719.4 f 1.5 1.994 f 0.05
+629-96-9,1-eicosanol,808.0,8.0,1.15,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-eicosanol 298.555 808 8 1.15 0.03
+3452-07-1,1-eicosene,772.0,10.0,1.14,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-eicosene 280.540 772 10 1.14 0.1
+95-52-3,1-FLUORO-2-METHYLBENZENE,591.2,0.4,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 591.2 ( 0.4
+352-70-5,1-FLUORO-3-METHYLBENZENE,591.8,0.4,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 591.8 ( 0.4
+352-32-9,1-FLUORO-4-METHYLBENZENE,592.1,0.4,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 592.1 ( 0.4
+1454-85-9,1-heptadecanol,780.0,8.0,1.35,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-heptadecanol 256.474 780 8 1.35 0.04
+6765-39-5,1-heptadecene,734.0,7.0,1.34,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-heptadecene 238.459 734 7 1.34 0.03
+111-70-6,1-HEPTANOL,632.6,0.6,3.058,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 632.6 ± 0.6 3.058 ± 0.02 0.267 ± 0.005
+592-76-7,1-HEPTENE,537.3,0.4,2.92,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 537.3 ± 0.4 2.92 ± 0.04 0.24 ± 0.01
+36653-82-4,1-hexadecanol,770.0,8.0,1.46,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-hexadecanol 242.447 770 8 1.46 0.04
+26952-14-7,1-hexadecene,718.0,7.0,1.39,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-hexadecene 224.432 718 7 1.39 0.03
+111-26-2,1-HEXANAMINE (hexylamine),592.3,0.8,,,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 592.3 ( 0.8
+111-27-3,1-HEXANOL,610.3,0.5,3.417,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 610.3 ± 0.5 3.417 ± 0.02 0.264 ± 0.005
+592-41-6,1-HEXENE,504.0,0.3,3.21,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 504.0 ± 0.3 3.21 ± 0.03 0.237 ± 0.005
+6738-23-4,"1-methoxy-2,4-dimethylbenzene",682.0,3.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 1-methoxy-2,4-dimethylbenzene 136.194 682 (3)"
+1706-11-2,"1-methoxy-2,5-dimethylbenzene",677.3,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 1-methoxy-2,5-dimethylbenzene 136.194 677.3 (1)"
+107-98-2,1-methoxy-2-propanol,579.8,0.5,4.11,0.02,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 1-methoxy-2-propanol 90.122 579.8 (0.5) 4.11 (0.02)
+108-65-6,1-METHOXY-2-PROPYL ETHANOATE (1-Methoxy-2-Propyl Acetate),597.8,1.0,3.01,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 597.8 ( 1 3.01 ( 0.05 0.306 ( 0.005
+452-76-6,"1-METHYL-2,4-DIFLUOROBENZENE",581.4,0.4,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 581.4 ( 0.4
+452-67-5,"1-METHYL-2,5-DIFLUOROBENZENE",587.7,0.4,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 587.7 ( 0.4
+443-84-5,"1-METHYL-2,6-DIFLUOROBENZENE",581.8,0.4,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 581.8 ( 0.4
+2927-34-6,"1-METHYL-3,4-DIFLUOROBENZENE",598.5,0.4,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 598.5 ( 0.4
+622-96-8,1-methyl-4-ethylbenzene,640.2,1.0,3.23,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 640.2, pc 3.23"
+108-21-4,1-METHYLETHYL ETHANOATE (Isopropyl Acetate),531.0,1.0,3.31,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 531.0 ( 1 3.31 ( 0.05 0.297 ( 0.005
+625-55-8,1-METHYLETHYL METHANOATE (Isopropyl Formate),520.0,3.0,3.9,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 520 ± 3 3.9 ± 0.1
+90-12-0,1-METHYLNAPHTHALENE,772.0,1.0,3.57,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 772 ± 1 3.57 ± 0.10
+105-46-4,1-methylpropyl ethanoate,571.0,2.0,3.01,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 1-methylpropyl ethanoate 116.160 571 (2) 3.01 (0.1)
+120-94-5,1-methylpyrrolidine,548.6,0.5,4.0,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-methylpyrrolidine 85.150 548.6 0.5 4.00 0.02 0.282 0.005 302.0 0.265
+18435-45-5,1-nonadecene,755.0,8.0,1.19,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-nonadecene 266.513 755 8 1.19 0.02
+143-08-8,1-NONANOL,670.7,1.0,2.528,0.05,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 670.7 f 1 2.528 f 0.05 0.252 f 0.005
+112-92-5,1-octadecanol,790.0,8.0,1.28,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-octadecanol 270.501 790 8 1.28 0.04
+27070-58-2,1-octadecene,748.0,7.0,1.3,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-octadecene 252.486 748 7 1.30 0.03
+111-86-4,1-OCTANAMINE (octylamine),641.0,2.0,2.6,0.1,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 641 ( 2 2.6 ( 0.1 0.25 ( 0.05
+111-88-6,1-OCTANETHIOL (N-Octyl Mercaptan),667.0,7.0,,,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 667 ( 7 0.29 ( 0.02
+111-87-5,1-OCTANOL,652.5,0.5,2.777,0.03,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 652.5 i 0.5 2.777 i 0.03 0.262 f 0.005
+629-76-5,1-pentadecanol,757.0,8.0,1.6,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-pentadecanol 228.420 757 8 1.60 0.05
+13360-61-7,1-pentadecene,705.0,7.0,1.54,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-pentadecene 210.405 705 7 1.54 0.03
+71-41-0,1-PENTANOL,588.1,0.5,3.897,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 588.1 ± 0.5 3.897 ± 0.02 0.270 ± 0.003
+98-85-1,1-phenylethanol,700.0,5.0,3.8,0.2,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 1-phenylethanol 122.167 700 (5) 3.8 (0.2)
+107-10-8,1-PROPANAMINE (propylamine),499.0,1.0,4.74,0.06,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 499 ( 1 4.74 ( 0.06
+107-03-9,1-PROPANETHIOL (N-Propyl Mercaptan),537.0,1.0,4.6,0.2,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 537 ( 1 4.6 ( 0.2 0.266 ( 0.020
+71-23-8,1-PROPANOL,536.8,0.3,5.175,0.007,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 536.8 ± 0.3 5.175 ± 0.007 0.276 ± 0.003
+1569-01-3,1-propoxy-2-propanol,605.0,1.0,3.0,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 1-propoxy-2-propanol 118.176 605 (1) 3.0 (0.05)
+51422-54-9,1-tert-butoxy-2-ethoxyethane,585.0,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 1-tert-butoxy-2-ethoxyethane 146.230 585 (1)
+66728-50-5,1-tert-butoxy-2-methoxyethane,574.0,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 1-tert-butoxy-2-methoxyethane 132.203 574 (1)
+112-72-1,1-tetradecanol,743.0,7.0,1.67,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-tetradecanol 214.393 743 7 1.67 0.05
+26952-13-6,1-tetradecene,691.0,7.0,1.59,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-tetradecene 196.378 691 7 1.59 0.03
+112-70-9,1-tridecanol,732.0,7.0,1.79,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-tridecanol 200.366 732 7 1.79 0.05
+2437-56-1,1-tridecene,673.0,7.0,1.73,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 1-tridecene 182.351 673 7 1.73 0.03
+112-42-5,1-UNDECANOL,703.6,1.5,2.147,0.05,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 703.6 i 1.5 2.147 i 0.05 0.240 f 0.005
+994-49-0,10 91-chr/tra 693.0(2 ; CASRN 994-49-01,698.5698,1.0,0.578,0.2688,"Ambrose, Tsonopoulos, Nikitin (2009), J. Chem. Eng. Data 54, 669 (part 11)","82-mcl/nev86-a (619.2) 1.164* 6 Flaningam619.2* 0.305* 1, 7 Pollnow617.4*(0.3 1.035*(0.02 0.288*(0.006 1, 7 McLure and Neville72-you-277-mcl/nev86-a (628.4) 0.996*627.6* 0.275* 1, 7 Pollnow629.0* 0.945* 1 Young(629.0) 0.25586-a (623.35) 1.022 6 Flaningam(0.005 7 McLure and Neville623.4* 0.275 1, 7 Pollnow86-a (653.2) 0.877* 6 Flaningam653.2* 0.8035*(653.2) 0.254(0.005 7 McLure and Neville86-ale 2070 cm86-a (671.8) 0.763* 6 Flaningam2023.5 cm671.8* 0.677* 1 Young672.0* 0.760* 0.258* 3 Aleksandrova671.0* 0.648* 0.2635*86-ale 2331 cm86-a (688.9) 0.677*688.9* 0.624 1 Young689.7* 0.679* 0.2605 3 Aleksandrovarecommended values 698.5698.1* 0.578* 0.2688(1.0 0.57(0.05 0.270(0.010"
+375-83-7,1H-PENTADECAFLUOROHEPTANE (1H-perfluoroheptane),496.0,1.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 496 ( 1
+355-37-3,1H-TRIDECAFLUOROHEXANE (1H-perfluorohexane),472.0,0.4,2.0,0.07,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 472.0 ( 0.4 2.00 ( 0.07
+375-61-1,1H-UNDECAFLUOROPENTANE,444.0,2.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 444 ( 2
+877-43-0,"2, 6-dimethylquinoline",786.0,2.0,3.48,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 2, 6-dimethylquinoline 157.216 786 2 3.48 0.05 0.308 0.003 510.4 0.272"
+13475-81-5,"2,2,3,3-TETRAMETHYLHEXANE",623.0,0.5,2.51,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 623.0 ( 0.5 2.51 ( 0.04
+7154-79-2,"2,2,3,3-TETRAMETHYLPENTANE",607.5,0.5,2.74,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 607.5 ( 0.5 2.74 ( 0.04
+1186-53-4,"2,2,3,4-TETRAMETHYLPENTANE",592.6,0.5,2.6,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 592.6 ( 0.5 2.60 ( 0.04
+464-06-2,"2,2,3-TRIMETHYLBUTANE",531.1,0.3,2.95,0.05,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 531.1 ( 0.3 2.95 ( 0.05 0.252 ( 0.004
+564-02-3,"2,2,3-TRIMETHYLPENTANE",563.5,0.5,2.73,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 563.5 ( 0.5 2.73 ( 0.04 0.262 ( 0.004
+1070-87-7,"2,2,4,4-TETRAMETHYLPENTANE",574.6,0.5,2.49,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 574.6 ( 0.5 2.49 ( 0.04
+540-84-1,"2,2,4-TRIMETHYLPENTANE",544.0,0.3,2.57,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 544.0 ± 0.3 2.57 ± 0.02 0.244 ± 0.002
+1071-81-4,"2,2,5,5-TETRAMETHYLHEXANE",581.4,0.5,2.19,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 581.4 ( 0.5 2.19 ( 0.04
+3522-94-9,"2,2,5-TRIMETHYLHEXANE",569.8,2.0,,,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended value 569.8 ( 2.0
+126-84-1,"2,2-diethoxypropane",510.7,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 2,2-diethoxypropane 132.203 510.7 (1)"
+77-76-9,"2,2-dimethoxypropane",510.0,2.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 2,2-dimethoxypropane 104.149 510 (2)"
+126-30-7,"2,2-dimethyl-1,3-propanediol",687.0,10.0,4.2,0.2,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 2,2-dimethyl-1,3-propanediol 90.122 687 10 4.20 0.2"
+75-83-2,"2,2-DIMETHYLBUTANE",489.0,0.3,3.1,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 489.0 ± 0.3 3.10 ± 0.02 0.241 ± 0.004
+1071-26-7,"2,2-DIMETHYLHEPTANE",576.7,0.5,2.35,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 576.7 ( 0.5 2.35 ( 0.04
+590-73-8,"2,2-DIMETHYLHEXANE",549.8,0.5,2.53,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 549.8 ( 0.5 2.53 ( 0.04 0.239 ( 0.004
+590-35-2,"2,2-DIMETHYLPENTANE",520.5,0.5,2.77,0.05,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 520.5 ( 0.5 2.77 ( 0.05 0.241 ( 0.004
+463-82-1,"2,2-DIMETHYLPROPANE",433.8,0.1,3.196,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 433.8 ± 0.1 3.196 ± 0.01 0.235 ± 0.003
+102-71-6,"2,2′,2′′-nitrilo-tris-ethanol",772.0,10.0,2.7,0.5,"Ambrose, Tsonopoulos, Nikitin (2009), J. Chem. Eng. Data 54, 669 (part 11)","Table 1: 2,2′,2′′-nitrilo-tris-ethanol 149.188 772 (10) 2.7 (0.5)"
+111-42-2,"2,2′-imino-bis-ethanol",737.0,10.0,4.3,0.5,"Ambrose, Tsonopoulos, Nikitin (2009), J. Chem. Eng. Data 54, 669 (part 11)","Table 1: 2,2′-imino-bis-ethanol 105.136 737 (10) 4.3 (0.5)"
+754-12-1,"2,3,3,3-TETRAFLUORO-1-PROPENE (HFO-1234yf)",367.85,0.06,3.381,0.004,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 367.85 ± 0.06 3.381 ± 0.004 0.476 ± 0.002
+16747-38-9,"2,3,3,4-TETRAMETHYLPENTANE",607.5,0.5,2.72,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 607.5 ( 0.5 2.72 ( 0.04
+560-21-4,"2,3,3-TRIMETHYLPENTANE",573.5,0.5,2.82,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 573.5 ( 0.5 2.82 ( 0.04 0.251 ( 0.004
+565-75-3,"2,3,4-TRIMETHYLPENTANE",566.4,0.5,2.73,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 566.4 ( 0.5 2.73 ( 0.04 0.248 ( 0.004
+422-48-0,"2,3-DICHLORO-1,1,1,2,3-PENTAFLUOROPROPANE (R-225ba)",486.0,1.0,3.1,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 486 ( 1 3.1 ( 0.1 0.59 ( 0.02
+146916-90-7,"2,3-DICHLORO-1,1,1,3-TETRAFLUOROPROPANE (R-234da)",516.0,1.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 516 ( 1
+338-75-0,"2,3-DICHLORO-1,1,1-TRIFLUOROPROPANE (R-243db)",525.0,1.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 525 ( 1
+563-78-0,"2,3-dimethyl-1-butene",497.7,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 2,3-dimethyl-1-butene 84.162 497.7 1"
+3404-72-6,"2,3-dimethyl-1-pentene",533.6,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 2,3-dimethyl-1-pentene 98.189 533.6 1"
+563-79-1,"2,3-dimethyl-2-butene",521.0,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 2,3-dimethyl-2-butene 84.162 521.0 1"
+79-29-8,"2,3-DIMETHYLBUTANE",500.0,0.2,3.15,0.02,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 500.0 ( 0.2 3.15 ( 0.02 0.239 ( 0.004
+584-94-1,"2,3-DIMETHYLHEXANE",563.5,0.5,2.63,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 563.5 ( 0.5 2.63 ( 0.04 0.244 ( 0.004
+565-59-3,"2,3-DIMETHYLPENTANE",537.3,0.5,2.91,0.05,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 537.3 ( 0.5 2.91 ( 0.05 0.255 ( 0.004
+526-75-0,"2,3-dimethylphenol",722.8,0.5,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 2,3-dimethylphenol 122.167 722.8 (0.5)"
+583-61-9,"2,3-DIMETHYLPYRIDINE (2,3-lutidine)",655.5,0.3,4.1,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 655.5 ( 0.3 4.10 ( 0.05 0.30 ( 0.01
+107-39-1,"2,4,4-trimethyl-1-pentene",550.7,2.0,2.73,0.06,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 2,4,4-trimethyl-1-pentene 112.216 550.7 2.0 2.73 0.06"
+589-43-5,"2,4-DIMETHYLHEXANE",553.5,0.5,2.56,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 553.5 ( 0.5 2.56 ( 0.04 0.242 ( 0.004
+105-67-9,"2,4-dimethylphenol",707.6,0.4,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 2,4-dimethylphenol 122.167 707.6 (0.4)"
+108-47-4,"2,4-DIMETHYLPYRIDINE (2,4-lutidine)",647.0,1.0,3.95,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 647 ( 1 3.95 ( 0.05 0.30 ( 0.01
+592-13-2,"2,5-DIMETHYLHEXANE",550.0,0.5,2.49,0.02,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 550.0 ( 0.5 2.49 ( 0.02 0.237 ( 0.002
+95-87-4,"2,5-dimethylphenol",706.9,0.2,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 2,5-dimethylphenol 122.167 706.9 (0.2)"
+589-93-5,"2,5-DIMETHYLPYRIDINE (2,5-lutidine)",644.3,0.3,3.85,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 644.3 ( 0.3 3.85 ( 0.05 0.30 ( 0.01
+111-01-3,"2,6,10,15,19,23-HEXAMETHYLTETRACOSANE (Squalane)",810.0,15.0,0.728,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 810 ± 15 0.728 ± 0.03
+576-26-1,"2,6-dimethylphenol",701.0,0.2,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 2,6-dimethylphenol 122.167 701.0 (0.2)"
+108-48-5,"2,6-DIMETHYLPYRIDINE (2,6-lutidine)",624.0,0.3,3.85,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 624.0 ( 0.3 3.85 ( 0.05 0.30 ( 0.01
+582-16-1,"2,7-dimethylnaphthalene",775,2,3.23,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 775, pc 3.23"
+929-06-6,2-(2-aminoethoxy)-ethanol,721.0,2.0,4.8,0.1,"Ambrose, Tsonopoulos, Nikitin (2009), J. Chem. Eng. Data 54, 669 (part 11)",Table 1: 2-(2-aminoethoxy)-ethanol 105.136 721 (2) 4.80 (0.10)
+112-34-5,2-(2-butoxyethoxy)ethanol,692.0,2.0,2.79,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-(2-butoxyethoxy)ethanol 162.229 692 (2) 2.79 (0.1)
+124-17-4,2-(2-BUTOXYETHOXY)ETHYL ETHANOATE (Diethylene Glycol Monobutyl Ether Acetate),692.0,6.0,2.35,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 692 ± 6 2.35 ± 0.1
+111-90-0,2-(2-ethoxyethoxy)ethanol,670.0,5.0,3.17,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-(2-ethoxyethoxy)ethanol 134.175 670 (5) 3.17 (0.1)
+112-15-2,2-(2-ETHOXYETHOXY)ETHYL ETHANOATE (Diethylene Glycol Monoethyl Ether Acetate),668.0,5.0,2.63,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 668 ± 5 2.63 ± 0.10
+111-77-3,2-(2-methoxyethoxy)ethanol,672.0,2.0,3.67,0.2,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-(2-methoxyethoxy)ethanol 120.148 672 (2) 3.67 (0.2)
+6881-94-3,"2-(2-PROPOXYETHOXY)ETHANOL (Diethylene Glycol Monopropyl Ether, Propyl Carbitol)",680.0,2.0,3.0,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 680 ( 2 3.00 ( 0.05 0.303 ( 0.005
+111-41-1,2-[(2-aminoethyl)amino]ethanol,739.0,2.0,4.65,0.1,"Ambrose, Tsonopoulos, Nikitin (2009), J. Chem. Eng. Data 54, 669 (part 11)",Table 1: 2-[(2-aminoethyl)amino]ethanol 104.151 739 (2) 4.65 (0.10)
+90-41-5,2-AMINOBIPHENYL,838.0,3.0,3.93,0.2,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 838 ( 3 3.93 ( 0.20 0.29 ( 0.02
+141-43-5,2-aminoethanol,675.0,5.0,7.6,0.5,"Ambrose, Tsonopoulos, Nikitin (2009), J. Chem. Eng. Data 54, 669 (part 11)",Table 1: 2-aminoethanol 61.083 675 (5) 7.6 (0.5)
+392-83-6,2-BROMO(TRIFLUOROMETHYL)BENZENE,656.5,0.4,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 656.5 ( 0.4
+13952-84-6,2-BUTANAMINE (sec-butylamine),514.0,1.0,5.0,0.5,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 514 ( 1 5.0 ( 0.5
+78-92-2,2-BUTANOL,536.2,0.3,4.202,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 536.2 ± 0.3 4.202 ± 0.02 0.276 ± 0.004
+78-93-3,2-BUTANONE (Methyl Ethyl Ketone),536.7,0.1,4.207,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 536.7 ± 0.1 4.207 ± 0.01 0.270 ± 0.025
+111-76-2,"2-BUTOXYETHANOL (Ethylene Glycol Monobutyl Ether, Butyl Cellosolve)",634.0,1.0,3.27,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 634 ( 1 3.27 ( 0.05 0.279 ( 0.005
+112-07-2,2-BUTOXYETHYL ETHANOATE (2-Butoxyethyl Acetate),640.7,1.0,2.694,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 640.7 ( 1 2.694 ( 0.05 0.292 ( 0.005
+119-67-5,2-carboxybenzaldehyde,864.0,9.0,4.8,0.15,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 2-carboxybenzaldehyde 150.133 864 9 4.80 0.15
+431-87-8,"2-CHLORO-1,1,1,3,3,3-HEXAFLUOROPROPANE (R-226da)",432.0,1.0,3.0,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 432 ( 1 3.0 ( 0.1 0.59 ( 0.02
+359-10-4,"2-CHLORO-1,1-DIFLUOROETHENE",400.0,0.7,4.46,0.08,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 400 ( 0.7 4.46 ( 0.08 0.50 ( 0.03
+594-36-5,2-CHLORO-2-METHYLBUTANE,509.1,0.6,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 509.1 ( 0.6
+507-20-0,2-CHLORO-2-METHYLPROPANE,500.0,12.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 500 ( 12
+78-86-4,2-CHLOROBUTANE,518.6,0.6,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 518.6 ( 0.6
+75-29-6,2-CHLOROPROPANE,482.4,0.4,4.26,0.05,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 482.4 ( 0.4 4.26 ( 0.05 0.325 ( 0.003
+90-42-6,2-cyclohexylcyclohexanone,787.0,35.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-cyclohexylcyclohexanone 180.290 787 (35)
+1120-06-5,2-DECANOL,668.6,1.0,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 668.6 f 1 0.245 f 0.005
+693-54-9,2-decanone,671.8,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-decanone 156.268 671.8 (1) 0.250 (0.010) 625
+111-15-9,"2-ETHOXYETHYL ETHANOATE (Ethylene Glycol Ethyl Ether Acetate, Cellosolve Acetate)",608.0,1.0,3.17,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 608.0 ( 1 3.17 ( 0.05 0.298 ( 0.005
+112-36-7,2-ethoxyethyl ether,612.0,10.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-ethoxyethyl ether 162.229 612 (10)
+104-76-7,2-ETHYL-1-HEXANOL,640.6,1.0,2.8,0.1,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 640.6 i 1 2.8 f 0.1
+149-57-5,2-ETHYLHEXANOIC ACID,674.0,2.0,2.78,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 674 ( 2 2.78 ( 0.1 0.273 ( 0.005
+103-09-3,2-ethylhexyl ethanoate,642.0,2.0,2.09,0.2,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-ethylhexyl ethanoate 172.268 642 (2) 2.09 (0.2) 0.253 (0.02) 681 0.267
+939-27-5,2-ethylnaphthalene,763.0,8.0,2.79,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 2-ethylnaphthalene 156.228 763 8 2.79 0.08
+90-00-6,2-ethylphenol,703.0,0.4,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-ethylphenol 122.167 703.0 (0.4)
+123-82-0,2-HEPTANAMINE (heptylamine),598.0,0.6,,,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 598.0 ( 0.6
+543-49-7,2-HEPTANOL,608.3,0.6,3.021,0.02,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 608.3 i 0.6 3.021 f 0.02 0.263 f 0.015
+110-43-0,2-HEPTANONE (Methyl Pentyl Ketone),611.4,0.5,2.97,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 611.4 ( 0.5 2.97 ( 0.10 0.262 ( 0.005
+626-93-7,2-HEXANOL,585.9,0.5,3.31,0.02,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 585.9 f 0.5 3.31 f 0.02 0.266 f 0.005
+591-78-6,2-HEXANONE (Butyl Methyl Ketone),587.1,0.8,3.3,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 587.1 ( 0.8 3.30 ( 0.05 0.266 ( 0.005
+89-83-8,2-isopropyl-5-methylphenol,698.0,10.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-isopropyl-5-methylphenol 150.221 698 (10)
+994-05-8,2-METHOXY-2-METHYLBUTANE,535.0,1.0,3.2,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 535 ± 1 3.20 ± 0.05 0.27 ± 0.02
+1634-04-4,2-METHOXY-2-METHYLPROPANE (tert-Butyl Methyl Ether),497.1,0.2,3.43,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 497.1 ± 0.2 3.43 ± 0.01
+109-86-4,2-methoxyethanol,597.6,0.2,5.28,0.02,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-methoxyethanol 76.095 597.6 (0.2) 5.28 (0.02) 0.289 (0.005) 263 0.279
+110-49-6,2-methoxyethyl ethanoate,603.0,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-methoxyethyl ethanoate 118.133 603.0 (1)
+111-96-6,2-methoxyethyl ether,617.0,5.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-methoxyethyl ether 134.175 617 (5)
+578-58-5,2-methoxymethylbenzene,662.0,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-methoxymethylbenzene 122.167 662.0 (1)
+2163-42-0,"2-methyl-1,3-propanediol",708.0,2.0,5.4,0.4,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 2-methyl-1,3-propanediol 90.122 708 2 5.4 0.4"
+137-32-6,2-METHYL-1-BUTANOL,575.4,0.5,3.94,0.02,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 575.4 f 0.5 3.94 f 0.02
+15870-10-7,2-methyl-1-heptene,567.5,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 2-methyl-1-heptene 112.216 567.5 1
+6094-02-6,2-methyl-1-hexene,541.8,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 2-methyl-1-hexene 98.189 541.8 1
+105-30-6,2-METHYL-1-PENTANOL,604.4,0.5,3.45,0.02,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 604.4 f 0.5 3.45 f 0.02
+763-29-1,2-methyl-1-pentene,521.0,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 2-methyl-1-pentene 84.162 521.0 1
+78-83-1,2-METHYL-1-PROPANOL,547.8,0.3,4.295,0.02,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 547.8 i 0.3 4.295 f 0.02 0.271 f 0.005
+115-11-7,2-METHYL-1-PROPENE (Isobutene),418.0,0.1,4.005,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 418.0 ± 0.1 4.005 ± 0.010 0.234 ± 0.001
+75-85-4,2-METHYL-2-BUTANOL,543.7,0.5,3.71,0.02,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 543.7 f 0.5 3.71 f 0.02
+627-97-4,2-methyl-2-heptene,568.9,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 2-methyl-2-heptene 112.216 568.9 1
+590-36-3,2-METHYL-2-PENTANOL,559.5,0.7,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 559.5 f 0.7
+625-27-4,2-methyl-2-pentene,509.3,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 2-methyl-2-pentene 84.162 509.3 1
+75-64-9,2-METHYL-2-PROPANAMINE (tert-butylamine),483.7,0.5,3.85,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 483.7 ( 0.5 3.85 ( 0.05 0.25 ( 0.02
+75-65-0,2-METHYL-2-PROPANOL,506.2,0.3,3.972,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 506.2 ± 0.3 3.972 ± 0.02 0.270 ± 0.005
+609-26-7,2-METHYL-3-ETHYLPENTANE,567.1,0.5,2.7,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 567.1 ( 0.5 2.70 ( 0.04 0.258 ( 0.004
+13019-20-0,2-methyl-3-heptanone,614.9,0.5,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-methyl-3-heptanone 128.214 614.9 (0.5)
+7379-12-6,2-methyl-3-hexanone,593.3,0.5,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-methyl-3-hexanone 114.188 593.3 (0.5)
+565-67-3,2-METHYL-3-PENTANOL molar mass 102.177 g,576.0,0.5,3.46,0.02,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 576.0 f 0.5 3.46 f 0.02
+110-96-3,2-METHYL-N-(2-METHYLPROPYL)-1-PROPANAMINE (diisobutylamine),584.4,0.5,3.2,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 584.4 ( 0.5 3.20 ( 0.05
+95-53-4,"2-METHYLBENZENAMINE (o-toluidine, o-methylaniline)",717.0,3.0,4.7,0.1,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 717 ( 3 4.7 ( 0.1 0.31 ( 0.01
+513-35-9,2-METHYLBUT-2-ENE ((cid,470.0,1.0,3.42,0.1,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 470 ( 1 3.42 ( 0.10
+96-17-3,2-methylbutanal,532.0,8.0,3.71,0.2,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 2-methylbutanal 86.134 532 8 3.71 0.2
+78-78-4,2-METHYLBUTANE,460.4,0.5,3.41,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 460.4 ± 0.5 3.41 ± 0.03 0.236 ± 0.002
+1120-72-5,2-methylcyclopentanone,631.0,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-methylcyclopentanone 98.145 631 (1)
+534-22-5,2-methylfuran,528.0,2.0,4.7,0.2,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-methylfuran 82.102 528 (2) 4.7 (0.2) 0.333 (0.02) 247 0.264
+592-27-8,2-METHYLHEPTANE,559.7,0.1,2.5,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 559.7 ± 0.1 2.50 ± 0.02 0.234 ± 0.002
+591-76-4,2-METHYLHEXANE,530.4,0.2,2.74,0.02,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 530.4 ( 0.2 2.74 ( 0.02 0.238 ( 0.004
+91-57-6,2-METHYLNAPHTHALENE,761.0,1.0,3.3,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 761 ± 1 3.30 ± 0.10 0.308 ± 0.002
+3221-61-2,2-METHYLOCTANE,582.8,0.1,2.31,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 582.8 ± 0.1 2.31 ± 0.02
+107-83-5,2-METHYLPENTANE,497.7,0.2,3.04,0.02,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 497.7 ( 0.2 3.04 ( 0.02 0.234 ( 0.004
+95-48-7,2-METHYLPHENOL (o-Cresol),697.6,0.3,4.17,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 697.6 ( 0.3 4.17 ( 0.05
+78-84-2,2-methylpropanal,544.0,10.0,5.1,0.5,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-methylpropanal 72.107 544 (10) 5.1 (0.5)
+75-28-5,2-METHYLPROPANE (Isobutane),407.81,0.05,3.633,0.005,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 407.81 ± 0.05 3.633 ± 0.005 0.226 ± 0.005
+79-31-2,2-METHYLPROPANOIC ACID (Isobutyric Acid),605.0,2.0,3.7,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 605.0 ( 2 3.70 ( 0.1 0.304 ( 0.01
+97-85-8,2-methylpropyl 2-methylpropanoate,602.0,5.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-methylpropyl 2-methylpropanoate 144.214 602 (5)
+589-59-3,2-methylpropyl 3-methylbutanoate,621.0,8.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-methylpropyl 3-methylbutanoate 158.241 621 (8)
+539-90-2,2-methylpropyl butanoate,611.0,5.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-methylpropyl butanoate 144.214 611 (5)
+110-19-0,2-METHYLPROPYL ETHANOATE (Isobutyl Acetate),561.0,2.0,2.99,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 561 ( 2 2.99 ( 0.1 0.290 ( 0.01
+542-55-2,2-METHYLPROPYL METHANOATE (Isobutyl Formate),552.0,1.0,3.88,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 552 ± 1 3.88 ± 0.05 0.29 ± 0.01
+540-42-1,2-METHYLPROPYL PROPANOATE (Isobutyl Propionate),584.0,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended value 584 ( 1
+109-08-0,2-METHYLPYRAZINE,634.0,2.0,5.01,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 634 ( 2 5.01 ( 0.05 0.33 ( 0.02
+109-06-8,2-METHYLPYRIDINE (2-picoline),621.0,1.0,4.62,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 621 ( 1 4.62 ( 0.05 0.31 ( 0.01
+91-63-4,2-METHYLQUINOLINE,778.0,3.0,4.0,0.2,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 778 ( 3 4.0 ( 0.2 0.32 ( 0.02
+96-47-9,2-methyltetrahydrofuran,537.0,2.0,3.76,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-methyltetrahydrofuran 86.134 537 (2) 3.76 (0.1) 0.322 (0.02) 267 0.225
+628-99-9,2-NONANOL,649.6,1.0,2.53,0.05,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 649.6 ?C 1 2.53 f 0.05 0.251 f 0.005
+821-55-6,2-NONANONE (Methyl Heptyl Ketone),652.2,0.5,2.48,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 652.2 ( 0.5 2.48 ( 0.05 0.254 ( 0.005
+123-96-6,2-OCTANOL,629.6,0.5,2.754,0.05,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 629.6 i 0.5 2.754 i 0.05 0.251 i 0.005
+111-13-7,2-octanone,632.7,0.4,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-octanone 128.214 632.7 (0.4) 0.258 (0.005) 497
+6032-29-7,2-PENTANOL,560.3,0.5,3.675,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 560.3 ± 0.5 3.675 ± 0.02 0.268 ± 0.015
+107-87-9,2-PENTANONE (Methyl n-Propyl Ketone),561.1,0.2,3.683,0.02,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 561.1 ( 0.2 3.683 ( 0.02 0.268 ( 0.005
+60-12-8,2-PHENYL-1-ETHANOL,724.0,2.0,3.95,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 724 ± 2 3.95 ± 0.08
+75-31-0,2-PROPANAMINE (isopropylamine),472.2,0.5,4.55,0.04,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 472.2 ( 0.5 4.55 ( 0.04 0.27 ( 0.01
+67-63-0,2-PROPANOL,508.3,0.3,4.764,0.2,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 508.3 ± 0.3 4.764 ± 0.2 0.271 ± 0.004
+67-64-1,2-PROPANONE (acetone),508.1,0.1,4.7,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 508.1 ± 0.1 4.70 ± 0.01 0.273 ± 0.005
+107-18-6,2-PROPEN-1-OL,543.0,5.0,5.7,0.2,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 543 ± 5 5.70 ± 0.2
+2807-30-9,"2-PROPOXYETHANOL (Ethylene Glycol Monopropyl Ether, Propyl Cellosolve)",615.0,1.0,3.65,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 615 ( 1 3.65 ( 0.05 0.286 ( 0.005
+2345-27-9,2-tetradecanone,728.0,9.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-tetradecanone 212.376 728 (9) 0.237 (0.010) 896
+593-08-8,2-tridecanone,717.0,6.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-tridecanone 198.349 717 (6) 0.242 (0.010) 820
+112-12-9,2-undecanone,688.0,2.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 2-undecanone 170.295 688 (2) 0.246 (0.010) 692
+677-21-4,"3,3,3-TRIFLUORO-1-PROPENE(R1234zf)",377.8,0.8,3.65,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 377.8 ± 0.8 3.65 ± 0.08 0.46 ± 0.01
+7154-80-5,"3,3,5-TRIMETHYLHEPTANE",609.5,0.5,2.32,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 609.5 ( 0.5 2.32 ( 0.04
+558-37-2,"3,3-dimethyl-1-butene",477.4,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 3,3-dimethyl-1-butene 84.162 477.4 1"
+75-97-8,"3,3-dimethyl-2-butanone",570.9,1.0,3.43,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 3,3-dimethyl-2-butanone 100.161 570.9 (1) 3.43 (0.05) 0.262 (0.005) 382 0.276"
+563-16-6,"3,3-DIMETHYLHEXANE",562.0,0.5,2.65,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 562.0 ( 0.5 2.65 ( 0.04 0.258 ( 0.004
+562-49-2,"3,3-DIMETHYLPENTANE",536.4,0.5,2.95,0.05,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 536.4 ( 0.5 2.95 ( 0.05 0.242 ( 0.004
+583-48-2,"3,4-DIMETHYLHEXANE",568.8,0.5,2.69,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 568.8 ( 0.5 2.69 ( 0.04 0.245 ( 0.004
+95-65-8,"3,4-dimethylphenol",729.8,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 3,4-dimethylphenol 122.167 729.8 (1)"
+583-58-4,"3,4-DIMETHYLPYRIDINE (3,4-lutidine)",683.7,0.3,4.2,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 683.7 ( 0.3 4.20 ( 0.05 0.30 ( 0.01
+108-68-9,"3,5-dimethylphenol",715.6,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 3,5-dimethylphenol 122.167 715.6 (1)"
+591-22-0,"3,5-DIMETHYLPYRIDINE (3,5-lutidine)",667.7,0.3,4.05,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 667.7 ( 0.3 4.05 ( 0.05 0.30 ( 0.01
+112-60-7,"3,6,9-trioxa-1,11-undecanediol",800.0,30.0,3.2,1.0,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)","Table 1: 3,6,9-trioxa-1,11-undecanediol 194.228 800 (30) 3.2 (1)"
+112-27-6,"3,6-DIOXA-1,8-OCTANEDIOL (Triethylene Glycol)",780.0,30.0,3.3,1.0,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 780 ( 30 3.3 ( 1
+401-78-5,3-BROMO(TRIFLUOROMETHYL)BENZENE,627.1,0.4,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 627.1 ( 0.4
+422-02-6,"3-CHLORO-1,1,1,2,2-PENTAFLUOROPROPANE (R-235cb)",444.0,1.0,3.1,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 444 ( 1 3.1 ( 0.1 0.55 ( 0.02
+679-85-6,"3-CHLORO-1,1,2,2-TETRAFLUOROPROPANE (R-244ca)",494.0,1.0,3.7,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 494 ( 1 3.7 ( 0.1 0.53 ( 0.02
+107-05-1,3-CHLORO-1-PROPENE (allyl chloride),514.0,3.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 514 ( 3
+918-84-3,3-CHLORO-3-METHYLPENTANE,528.0,4.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 528 ( 4
+1565-81-7,3-DECANOL,666.1,1.0,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 666.1 f 1 0.246 f 0.005
+928-80-3,3-decanone,667.6,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-decanone 156.268 667.6 (1) 0.249 (0.010) 628
+1534-27-6,3-dodecanone,701.0,2.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-dodecanone 184.322 701 (2) 0.245 (0.010) 752
+557-31-3,3-ethoxy-1-propene,518.0,10.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-ethoxy-1-propene 86.134 518 (10)
+619-99-8,3-ETHYLHEXANE,565.5,0.5,2.61,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 565.5 ( 0.5 2.61 ( 0.04 0.251 ( 0.004
+617-78-7,3-ETHYLPENTANE,540.6,0.4,2.89,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 540.6 ( 0.4 2.89 ( 0.04 0.241 ( 0.004
+620-17-7,3-ethylphenol,716.4,0.2,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-ethylphenol 122.167 716.4 (0.2)
+589-82-2,3-HEPTANOL,605.4,,6.0,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 605.4 6 0.5 0.268 f 0.015
+106-35-4,3-heptanone,606.6,0.4,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-heptanone 114.188 606.6 (0.4) 0.264 (0.005) 433
+623-37-0,3-HEXANOL,582.4,0.5,3.33,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 582.4 ± 0.5 3.33 ± 0.02 0.271 ± 0.005
+589-38-8,3-HEXANONE (Ethyl Propyl Ketone),583.0,0.4,3.32,0.02,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 583.0 ( 0.4 3.320 ( 0.02 0.265 ( 0.005
+100-84-5,3-methoxymethylbenzene,665.3,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-methoxymethylbenzene 122.167 665.3 (1)
+541-31-1,3-METHYL-1-BUTANETHIOL (Isopentyl Mercaptan),594.0,10.0,,,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended value 594 ( 10
+123-51-3,3-METHYL-1-BUTANOL,577.2,0.5,3.93,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 577.2 ± 0.5 3.93 ± 0.02
+598-75-4,3-METHYL-2-BUTANOL,556.1,0.5,3.87,0.02,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 556.1 f 0.5 3.87 f 0.02
+563-80-4,3-METHYL-2-BUTANONE (Methyl Isopropyl Ketone),553.0,0.5,3.8,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 553.0 ( 0.5 3.80 ( 0.05 0.28 ( 0.03
+1067-08-9,3-METHYL-3-ETHYLPENTANE,576.5,0.5,2.81,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 576.5 ( 0.5 2.81 ( 0.04 0.251 ( 0.004
+77-74-7,3-METHYL-3-PENTANOL,575.6,0.6,3.52,0.02,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 575.6 f 0.6 3.52 f 0.02
+108-44-1,"3-METHYLBENZENAMINE (m-toluidine, m-methylaniline)",709.0,15.0,4.2,1.0,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 709 ( 15 4.2 ( 1.0
+563-45-1,3-METHYLBUT-1-ENE,452.7,0.3,3.53,0.03,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 452.7 ( 0.3 3.53 ( 0.03 0.230 ( 0.010
+503-74-2,3-METHYLBUTANOIC ACID (Isovaleric Acid),629.0,2.0,3.4,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 629 ( 2 3.40 ( 0.1
+106-27-4,3-methylbutyl butanoate,619.0,5.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-methylbutyl butanoate 158.241 619 (5)
+123-92-2,3-METHYLBUTYL ETHANOATE (Isopentyl Acetate),586.1,1.0,2.76,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 586.1 ( 1 2.76 ( 0.05
+110-45-2,3-methylbutyl methanoate,578.0,8.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-methylbutyl methanoate 116.160 578 (8)
+105-68-0,3-methylbutyl propanoate,611.0,5.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-methylbutyl propanoate 144.214 611 (5)
+589-81-1,3-METHYLHEPTANE,563.6,0.5,2.55,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 563.6 ( 0.5 2.55 ( 0.04 0.246 ( 0.004
+589-34-4,3-METHYLHEXANE,535.2,0.4,2.81,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 535.2 ( 0.4 2.81 ( 0.04 0.248 ( 0.004
+96-14-0,3-METHYLPENTANE,504.6,0.2,3.12,0.02,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 504.6 ( 0.2 3.12 ( 0.02 0.234 ( 0.004
+108-39-4,3-METHYLPHENOL (m-Cresol),705.8,0.5,4.36,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 705.8 ( 0.5 4.36 ( 0.05
+108-99-6,3-METHYLPYRIDINE (3-picoline),644.6,0.3,4.65,0.1,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 644.6 ( 0.3 4.65 ( 0.10 0.31 ( 0.01
+624-51-1,3-NONANOL,648.0,1.0,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 648.0 i 1 0.250 f 0.005
+925-78-0,3-nonanone,648.1,0.4,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-nonanone 142.241 648.1 (0.4) 0.254 (0.005) 560
+589-98-0,3-OCTANOL,628.5,0.5,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 628.5 i 0.5 0.253 f 0.005
+106-68-3,3-octanone,627.7,0.4,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-octanone 128.214 627.7 (0.4) 0.258 (0.005) 497
+111-46-6,"3-OXA-1,5-PENTANEDIOL (Diethylene Glycol)",750.0,15.0,4.7,1.0,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 750 ± 15 4.7 ± 1
+584-02-1,3-PENTANOL,559.6,0.5,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 559.6 f 0.5 0.271 f 0.015
+96-22-0,3-PENTANONE (Diethyl Ketone),561.4,0.2,3.729,0.01,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 561.4 ( 0.2 3.729 ( 0.01 0.26 ( 0.03
+122-97-4,3-phenyl-1-propanol,732.0,7.0,3.46,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 3-phenyl-1-propanol 136.194 732 7 3.46 0.10
+501-52-0,3-phenylpropanoic acid,776.0,8.0,3.46,0.12,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 3-phenylpropanoic acid 150.177 776 8 3.46 0.12
+629-23-2,3-tetradecanone,727.0,6.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-tetradecanone 212.376 727 (6) 0.237 (0.010) 896
+1534-26-5,3-tridecanone,716.0,5.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-tridecanone 198.349 716 (5) 0.241 (0.010) 823
+2216-87-7,3-undecanone,685.0,2.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 3-undecanone 170.295 685 (2) 0.246 (0.010) 692
+762-62-9,"4,4-dimethyl-1-pentene",516.0,2.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 4,4-dimethyl-1-pentene 98.189 516 2"
+589-18-4,4-(methylphenyl)methanol,719.0,7.0,3.61,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 4-(methylphenyl)methanol 122.167 719 7 3.61 0.1
+402-43-7,4-BROMO(TRIFLUOROMETHYL)BENZENE,629.8,0.4,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 629.8 ( 0.4
+132186-30-2,"4-CHLORO-1,1,2,2,3,3-HEXAFLUOROCYCLOBUTANE (R-C326d)",470.0,1.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 470 ( 1
+2051-31-2,4-DECANOL,663.7,1.0,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 663.7 f 1 0.246 f 0.005
+624-16-8,4-decanone,662.9,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 4-decanone 156.268 662.9 (1) 0.249 (0.010) 628
+6137-26-4,4-dodecanone,697.0,2.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 4-dodecanone 184.322 697 (2) 0.243 (0.010) 759
+123-07-9,4-ethylphenol,716.4,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 4-ethylphenol 122.167 716.4 (1)
+589-55-9,4-HEPTANOL,602.6,,6.0,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 602.6 6 0.5 0.269 f 0.015
+123-19-3,4-heptanone,602.0,0.4,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 4-heptanone 114.188 602.0 (0.4) 0.263 (0.005) 434
+104-93-8,4-methoxymethylbenzene,666.0,2.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 4-methoxymethylbenzene 122.167 666 (2)
+626-89-1,4-METHYL-1-PENTANOL,603.5,0.7,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 603.5 f 0.7
+691-37-2,4-METHYL-1-PENTENE,494.0,2.0,3.29,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 494 ± 2 3.29 ±0.1 0.238 ± 0.01
+108-11-2,4-METHYL-2-PENTANOL,574.4,0.5,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 574.4 f 0.5
+108-10-1,4-METHYL-2-PENTANONE (Methyl Isobutyl Ketone),574.6,1.0,3.27,0.01,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 574.6 ( 1 3.270 ( 0.01
+14979-39-6,4-METHYL-3-HEPTANOL,623.5,0.5,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 623.5 f 0.5
+141-79-7,4-methyl-3-penten-2-one,605.0,2.0,4.0,0.2,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 4-methyl-3-penten-2-one 98.145 605 (2) 4.00 (0.2) 0.278 (0.02) 353 0.281
+104-87-0,4-methylbenzaldehyde,712.0,7.0,3.8,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 4-methylbenzaldehyde 120.151 712 7 3.80 0.1
+106-49-0,"4-METHYLBENZENAMINE (p-toluidine, p-methylaniline)",667.0,15.0,2.4,0.4,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 667 ( 15 2.4 ( 0.4
+104-85-8,4-METHYLBENZONITRILE (p-tolunitrile),723.0,15.0,,,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 723 ( 15
+589-53-7,4-METHYLHEPTANE,561.7,0.5,2.54,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 561.7 ( 0.5 2.54 ( 0.04 0.240 ( 0.004
+106-44-5,4-METHYLPHENOL (p-Cresol),704.6,0.4,4.07,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 704.6 ( 0.4 4.07 ( 0.05
+108-89-4,4-METHYLPYRIDINE (4-picoline),646.0,0.5,4.65,0.1,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 646.0 ( 0.5 4.65 ( 0.10 0.31 ( 0.01
+5932-79-6,4-NONANOL,645.1,1.0,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 645.1 f 1 0.251 f 0.005
+4485-09-0,4-nonanone,643.7,0.4,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 4-nonanone 142.241 643.7 (0.4) 0.254 (0.005) 560
+589-62-8,4-OCTANOL,625.1,0.5,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 625.1 i 0.5 0.253 i 0.005
+589-63-9,4-octanone,623.8,0.4,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 4-octanone 128.214 623.8 (0.4) 0.258 (0.005) 497
+25265-71-8,"4-oxa-1,7-heptanediol",705.0,3.0,3.4,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: 4-oxa-1,7-heptanediol 134.175 705 3 3.4 0.1"
+3360-41-6,4-phenyl-1-butanol,746.0,7.0,3.07,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 4-phenyl-1-butanol 150.221 746 7 3.07 0.1
+1821-12-1,4-phenylbutanoic acid,783.0,8.0,3.21,0.11,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 4-phenylbutanoic acid 164.204 783 8 3.21 0.11
+26496-20-8,4-tetradecanone,725.0,6.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 4-tetradecanone 212.376 725 (6) 0.236 (0.010) 900
+26215-90-7,4-tridecanone,712.0,6.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 4-tridecanone 198.349 712 (6) 0.241 (0.010) 823
+14476-37-0,4-undecanone,681.0,2.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 4-undecanone 170.295 681 (2) 0.246 (0.010) 692
+5205-34-5,5-DECANOL,663.2,1.0,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 663.2 f 1 0.245 i 0.005
+820-29-1,5-decanone,661.0,0.8,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 5-decanone 156.268 661.0 (0.8) 0.249 (0.010) 628
+19780-10-0,5-dodecanone,695.0,5.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 5-dodecanone 184.322 695 (5) 0.243 (0.010) 759
+109-49-9,5-hexene-2-one,593.0,1.0,4.6,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 5-hexene-2-one 98.145 593 1 4.6 0.1
+3524-73-0,5-methyl-1-hexene,528.7,1.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 5-methyl-1-hexene 98.189 528.7 1
+110-12-3,5-methyl-2-hexanone,604.1,0.5,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 5-methyl-2-hexanone 114.188 604.1 (0.5)
+18720-65-5,5-METHYL-3-HEPTANOL,621.2,0.5,,,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 621.2 f 0.5
+541-85-5,5-methyl-3-heptanone,619.0,0.5,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 5-methyl-3-heptanone 128.214 619.0 (0.5)
+502-56-7,5-NONANONE (Dibutyl Ketone),641.4,1.0,2.32,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 641.4 ( 1.0 2.32 ( 0.10 0.254 ( 0.005
+30692-16-1,5-tridecanone,710.0,8.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 5-tridecanone 198.349 710 (8) 0.240 (0.010) 826
+33083-83-9,5-undecanone,679.0,2.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 5-undecanone 170.295 679 (2) 0.246 (0.010) 692
+56-23-5,53.823 g; CCl4; CASRN 56-23-5,556.3,0.1,4.54,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 556.3 ( 0.1 4.54 ( 0.02 0.557 ( 0.004
+6064-27-3,6-dodecanone,694.0,2.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 6-dodecanone 184.322 694 (2) 0.242 (0.010) 762
+5581-75-9,6-phenylhexanoic acid,794.0,8.0,2.6,0.09,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 6-phenylhexanoic acid 192.258 794 8 2.60 0.09
+22026-12-6,6-tridecanone,709.0,5.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 6-tridecanone 198.349 709 (5) 0.240 (0.010) 826
+927-49-1,6-undecanone,678.0,2.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 6-undecanone 170.295 678 (2) 0.246 (0.010) 692
+40228-90-8,7-phenylheptanoic acid,798.0,8.0,2.47,0.09,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: 7-phenylheptanoic acid 206.285 798 8 2.47 0.09
+6137-34-4,7-tetradecanone,723.0,8.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 7-tetradecanone 212.376 723 (8) 0.235 (0.010) 904
+462-18-0,7-tridecanone,708.0,5.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: 7-tridecanone 198.349 708 (5) 0.239 (0.010) 830
+611-32-5,8-METHYLQUINOLINE,787.0,3.0,4.3,0.2,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 787 ( 3 4.3 ( 0.2 0.33 ( 0.02
+75-63-8,8.910 g; CBrF3; CASRN 75-63-8; R 13B1,340.1,0.05,3.96,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 340.10 ( 0.05 3.96 ( 0.02 0.75 ( 0.01
+75-71-8,; CCl2F2; CASRN 75-71-8,385.0,0.1,4.13,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 385.0 ( 0.1 4.13 ( 0.01 0.564 ( 0.005
+83-32-9,acenaphthene,820.0,8.0,3.7,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: acenaphthene 154.212 820 8 3.70 0.1
+98-86-2,ACETOPHENONE (Methyl Phenyl Ketone),709.6,1.0,4.01,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 709.6 ( 1 4.01 ( 0.1 0.31 ( 0.01
+7664-41-7,ammonia,405.6,,11.2775,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","405.6 K, 111.3 atm"
+120-12-7,anthracene,894.0,9.0,3.17,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: anthracene 178.234 894 9 3.17 0.1
+7440-37-1,argon,150.8,,4.87373,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","150.8 K, 48.1 atm"
+306-83-2,ass 152.931 g; C2HCl2F3; CASRN 306-83-2,456.85,0.04,3.67,0.007,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 456.85 ( 0.04 3.670 ( 0.007 0.553 ( 0.004
+353-59-3,ass 165.365 g; CBrClF2; CASRN 353-59-3,426.9,0.2,4.25,0.05,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 426.9 ( 0.2 4.25 ( 0.05 0.67 ( 0.03
+100-52-7,BENZALDEHYDE,693.0,7.0,4.41,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 693 ± 7 4.41 ± 0.1
+62-53-3,BENZENAMINE (aniline),705.0,2.0,5.63,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 705 ( 2 5.63 ( 0.05 0.32 ( 0.02
+71-43-2,BENZENE,562.05,0.07,4.895,0.006,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 562.05 ± 0.07 4.895 ± 0.006 0.305 ± 0.004
+95-15-8,BENZO[b]THIOPHENE (Thianaphthene),764.0,2.0,4.76,0.2,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 764 ( 2 4.76 ( 0.20 0.354 ( 0.007
+100-47-0,BENZONITRILE,700.0,15.0,4.2,0.5,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 700 ± 15 4.2 ± 0.5
+119-61-9,benzophenone,830.0,5.0,3.35,0.2,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: benzophenone 182.222 830 (5) 3.35 (0.2) 0.32 (0.01) 568 0.276
+1272-44-2,benzoylferrocene,886.0,13.0,1.59,0.06,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: benzoylferrocene 290.143 886 13 1.59 0.06
+92-52-4,biphenyl,773,3,3.38,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 773, pc 3.38"
+117-81-7,"bis(2-ethylhexyl)-1,2-benzenedicarboxylate",835.0,9.0,1.07,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: bis(2-ethylhexyl)-1,2-benzenedicarboxylate 390.564 835 9 1.07 0.04"
+102-54-5,bis(η-cyclopentadienyl) iron,785.0,8.0,3.61,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: bis(η-cyclopentadienyl) iron 186.035 785 8 3.61 0.10
+108-86-1,BROMOBENZENE,670.0,2.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 670 ( 2
+1511-62-2,BROMODIFLUOROMETHANE,412.0,0.2,5.13,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 412.0 ( 0.2 5.13 ( 0.02 0.78 ( 0.01
+74-96-4,BROMOETHANE (ethyl bromide),504.0,2.0,5.8,0.7,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 504 ( 2 5.8 ( 0.7 0.51 ( 0.01
+107-00-6,BUT-1-YNE (Ethylacetylene),440.0,2.0,4.6,0.2,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 440 ( 2 4.60 ( 0.20 0.26 ( 0.03
+106-99-0,"BUTA-1,3-DIENE",425.0,1.0,4.32,0.1,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 425 ( 1 4.32 ( 0.10 0.245 ( 0.010
+123-72-8,BUTANAL (Butyraldehyde),537.0,3.0,4.32,0.2,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 537 ± 3 4.32 ± 0.2 0.280 ± 0.005
+106-97-8,BUTANE,425.1,0.1,3.792,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 425.10 ± 0.1 3.792 ± 0.01 0.228 ± 0.003
+110-15-6,butanedioic acid,851.0,20.0,6.59,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: butanedioic acid 118.088 851 20 6.59 0.03
+109-74-0,BUTANENITRILE,585.4,0.5,3.88,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 585.4 ( 0.5 3.88 ( 0.05
+107-92-6,BUTANOIC ACID (Butyric Acid),615.2,1.0,4.06,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 615.2 ( 1 4.06 ( 0.1 0.302 ( 0.005
+111-34-2,butoxyethene,540.0,1.0,3.2,0.2,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: butoxyethene 100.161 540 (1) 3.20 (0.2) 0.261 (0.02) 384 0.274
+141-32-2,BUTYL 2-PROPENOATE (Butyl Acrylate),598.0,1.0,2.91,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 598 ± 1 2.91 ± 0.04
+136-60-7,butyl benzoate,725.0,7.0,2.4,0.07,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: butyl benzoate 178.231 725 7 2.40 0.07
+109-21-7,butyl butanoate,612.1,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: butyl butanoate 144.214 612.1 (1)
+123-86-4,BUTYL ETHANOATE (Butyl Acetate),575.6,0.5,3.14,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 575.6 ( 0.5 3.14 ( 0.05
+592-84-7,butyl methanoate,566.0,2.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: butyl methanoate 102.133 566 2
+628-28-4,BUTYL METHYL ETHER (1-Methoxybutane),512.7,0.1,3.37,0.03,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 512.7 ( 0.1 3.37 ( 0.03 0.268 ( 0.005
+590-01-2,butyl propanoate,594.5,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: butyl propanoate 130.187 594.5 (1)
+104-51-8,BUTYLBENZENE,660.5,0.5,2.89,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 660.5 ± 0.5 2.89 ± 0.04 0.270 ± 0.010
+1678-93-9,BUTYLCYCLOHEXANE,650.0,2.0,2.53,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 650 ± 2 2.53 ± 0.05 0.250 ± 0.010
+31904-29-7,Butylferrocene,784.0,12.0,2.18,0.09,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: Butylferrocene 242.143 784 12 2.18 0.09
+124-38-9,carbon dioxide,304.2,,7.37646,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","304.2 K, 72.8 atm"
+630-08-0,carbon monoxide,132.91,,3.49875,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","132.91 K, 34.53 atm"
+7782-50-5,chlorine,417,,7.7007,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","417 K, 76 atm"
+108-90-7,CHLOROBENZENE,633.0,1.0,4.53,0.03,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 633 ( 1 4.53 ( 0.03 0.366 ( 0.005
+542-18-7,CHLOROCYCLOHEXANE,586.0,2.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 586 ( 2
+75-45-6,CHLORODIFLUOROMETHANE (R-22),369.25,0.15,4.99,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 369.25 ± 0.15 4.99 ± 0.01 0.523 ± 0.005
+75-00-3,CHLOROETHANE (ethyl chloride),460.0,2.0,5.2,0.2,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 460 ( 2 5.2 ( 0.2
+75-01-4,CHLOROETHENE,429.0,1.0,5.3,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 429 ( 1 5.3 ( 0.1 0.34 ( 0.01
+74-87-3,"CHLOROMETHANE (methyl chloride, R-40)",416.25,0.08,6.68,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 416.25 ( 0.08 6.68 ( 0.02 0.36 ( 0.01
+344-07-0,CHLOROPENTAFLUOROBENZENE,570.8,0.1,3.23,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 570.8 ( 0.1 3.23 ( 0.01 0.539 ( 0.002
+76-15-3,CHLOROPENTAFLUOROETHANE (R-115),353.0,0.1,3.13,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 353.0 ( 0.1 3.13 ( 0.02 0.61 ( 0.01
+79-38-9,CHLOROTRIFLUOROETHENE,379.0,1.0,4.02,0.04,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 379 ( 1 4.02 ( 0.04 0.55 ( 0.02
+75-72-9,CHLOROTRIFLUOROMETHANE (R-13),301.95,0.05,3.88,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 301.95 ± 0.05 3.88 ± 0.01 0.580 ± 0.002
+110-16-7,cis-2-butenedioic acid,620.0,20.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: cis-2-butenedioic acid 116.073 620 (20)
+493-01-6,cis-BICYCLO[4.4.0]DECANE,703.6,3.0,3.2,0.2,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 703.6 ( 3 3.2 ( 0.2
+291-64-5,CYCLOHEPTANE,604.2,0.5,3.82,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 604.2 ( 0.5 3.82 ( 0.04 0.278 ( 0.005
+108-91-8,CYCLOHEXANAMINE (cyclohexylamine),626.8,0.4,,,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 626.8 ( 0.4
+110-82-7,CYCLOHEXANE,553.6,0.5,4.08,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 553.6 ± 0.5 4.08 ± 0.05 0.273 ± 0.002
+1569-69-3,CYCLOHEXANETHIOL (Cyclohexyl Mercaptan),684.0,25.0,,,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 684 ( 25 0.29 ( 0.02
+108-93-0,CYCLOHEXANOL,648.0,1.0,4.25,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 648 ± 1 4.25 ± 0.1 0.30 ± 0.01
+108-94-1,CYCLOHEXANONE,665.0,2.0,4.6,0.2,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 665 ( 2 4.6 ( 0.2
+110-83-8,CYCLOHEXENE,560.4,0.1,4.45,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 560.4 ± 0.1 4.45 ± 0.03 0.28 ± 0.01
+292-64-8,CYCLOOCTANE,647.4,0.5,3.56,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 647.4 ± 0.5 3.56 ± 0.04 0.274 ± 0.005
+287-92-3,CYCLOPENTANE,511.7,0.2,4.51,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 511.7 ± 0.2 4.51 ± 0.04 0.270 ± 0.004
+96-41-3,CYCLOPENTANOL,619.5,1.0,4.9,0.1,"Gude, Teja (1995), J. Chem. Eng. Data 40, 1025 (part 4)",recommended values 619.5 f 1.0 4.9 f 0.1
+120-92-3,cyclopentanone,624.0,3.0,4.6,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: cyclopentanone 84.118 624 (3) 4.60 (0.10)
+142-29-0,CYCLOPENTENE,506.5,0.5,4.8,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 506.5 ± 0.5 4.80 ± 0.05 0.278 ± 0.010
+75-19-4,CYCLOPROPANE,398.0,0.3,5.54,0.05,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 398.0 ( 0.3 5.54 ( 0.05 0.259 ( 0.004
+872-05-9,DEC-1-ENE,617.0,2.0,2.22,0.1,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 617 ( 2 2.22 ( 0.10 0.24 ( 0.01
+335-27-3,"DECAFLUORO-1,3-BIS(TRIFLUOROMETHYL)CYCLOHEXANE",512.0,1.0,1.87,0.06,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 512 ( 1 1.87 ( 0.06
+354-92-7,DECAFLUORO-2-METHYLPROPANE,395.4,0.5,2.42,0.05,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 395.4 ( 0.5 2.42 ( 0.05
+434-90-2,DECAFLUOROBIPHENYL,640.0,2.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 640 ( 2
+355-25-9,DECAFLUOROBUTANE (R610),386.33,0.05,2.302,0.006,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 386.33 ± 0.05 2.302 ± 0.006 0.63 ± 0.01
+355-75-9,DECAFLUOROCYCLOHEXENE (perfluorocyclohexene),461.8,0.5,2.52,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 461.8 ( 0.5 2.52 ( 0.02
+112-31-2,DECANAL (Decyl Aldehyde),674.0,3.0,2.6,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 674 ( 3 2.60 ( 0.1 0.261 ( 0.005
+124-18-5,DECANE,617.7,0.5,2.11,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 617.7 ± 0.5 2.11 ± 0.05 0.228 ± 0.005
+111-20-6,decanedioic acid,845.0,13.0,2.5,0.11,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: decanedioic acid 202.250 845 13 2.50 0.11
+334-48-5,DECANOIC ACID (Capric Acid),722.0,5.0,2.1,0.5,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 722 ( 5 2.10 ( 0.5 0.270 ( 0.005
+104-72-3,decylbenzene,752.0,8.0,1.72,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: decylbenzene 218.384 752 8 1.72 0.05
+544-02-5,"DI(3-METHYLBUTYL) SULFIDE (2,8-Dimethyl-5-thianonane)",664.0,15.0,,,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended value 664 ( 15
+592-88-1,"DI(3-PROPENYL) SULFIDE (4-Thia-1,5-heptadiene)",653.0,10.0,,,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended value 653 ( 10
+544-40-1,DI-n-BUTYL SULFIDE (5-Thianonane),650.0,2.0,2.48,0.1,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 650 ( 2 2.48 ( 0.10
+132-64-9,dibenzofuran,824.0,2.0,3.64,0.2,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: dibenzofuran 168.195 824 (2) 3.64 (0.2) 0.34 (0.02) 495 0.263
+132-65-0,DIBENZOTHIOPHENE,897.0,2.0,3.86,0.2,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 897 ( 2 3.86 ( 0.20 0.360 ( 0.007
+75-61-6,DIBROMODIFLUOROMETHANE (R-12B2),471.0,2.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 471 ( 2
+142-96-1,dibutyl ether,584.0,1.0,3.0,0.5,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: dibutyl ether 130.230 584 (1) 3.0 (0.5)
+84-74-2,"dibutyl-1,2-benzenedicarboxylate",797.0,9.0,1.66,0.06,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: dibutyl-1,2-benzenedicarboxylate 278.348 797 9 1.66 0.06"
+75-43-4,DICHLOROFLUOROMETHANE (R-21),451.51,0.06,5.19,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 451.51 ( 0.06 5.19 ( 0.01 0.53 ( 0.01
+75-09-2,"DICHLOROMETHANE (methylene chloride, R-30)",508.0,0.5,6.35,0.05,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 508.0 ( 0.5 6.35 ( 0.05
+2456-28-2,didecyl ether,768.0,8.0,1.03,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: didecyl ether 298.555 768 8 1.03 0.03
+84-77-5,"didecyl-1,2-benzenedicarboxylate",870.0,10.0,0.94,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: didecyl-1,2-benzenedicarboxylate 446.672 870 10 0.94 0.03"
+462-95-3,diethoxymethane,531.7,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: diethoxymethane 104.149 531.7 (1)
+123-25-1,DIETHYL BUTANEDIOATE (Diethyl Succinate),665.0,7.0,2.2,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 665 ± 7 2.20 ± 0.04
+110-81-6,"DIETHYL DISULFIDE (3,4-Dithiahexane)",642.0,10.0,,,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended value 642 ( 10
+95-92-1,DIETHYL ETHANEDIOATE (Diethyl Oxalate),646.0,2.0,3.1,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 646 ± 2 3.1 ± 0.1 0.33 ± 0.02
+60-29-7,DIETHYL ETHER (Ethoxyethane),466.8,0.1,3.63,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 466.8 ± 0.1 3.63 ± 0.02 0.261 ± 0.003
+141-28-6,diethyl hexanedioate,696.0,7.0,2.05,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: diethyl hexanedioate 202.250 696 7 2.05 0.04
+818-38-2,diethyl pentanedioate,683.0,7.0,2.11,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: diethyl pentanedioate 188.223 683 7 2.11 0.04
+105-53-3,diethyl propanedioate,652.0,7.0,2.67,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: diethyl propanedioate 160.169 652 7 2.67 0.08
+352-93-2,DIETHYL SULFIDE (3-Thiapentane),557.8,0.2,3.9,0.02,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 557.8 ( 0.2 3.90 ( 0.02 0.284 ( 0.005
+84-66-2,"diethyl-1,2-benzenedicarboxylate",776.0,9.0,2.26,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: diethyl-1,2-benzenedicarboxylate 222.240 776 9 2.26 0.08"
+75-10-5,DIFLUOROMETHANE (R-32),351.25,0.03,5.783,0.005,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 351.25 ± 0.03 5.783 ± 0.005 0.425 ± 0.004
+3648-21-3,"diheptyl-1,2-benzenedicarboxylate",830.0,9.0,1.24,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: diheptyl-1,2-benzenedicarboxylate 362.510 830 9 1.24 0.04"
+112-58-3,dihexyl ether,665.0,7.0,1.44,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: dihexyl ether 186.339 665 7 1.44 0.04
+84-75-3,"dihexyl-1,2-benzenedicarboxylate",817.0,9.0,1.34,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: dihexyl-1,2-benzenedicarboxylate 334.456 817 9 1.34 0.05"
+110-87-2,dihydropyran,562.0,2.0,4.56,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: dihydropyran 84.118 562 (2) 4.56 (0.1) 0.314 (0.02) 268 0.262
+108-20-3,DIISOPROPYL ETHER (1-Methyl-1-(1-methylethoxy)ethane),500.3,0.2,2.832,0.01,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 500.3 ( 0.2 2.832 ( 0.01 0.265 ( 0.01
+109-87-5,DIMETHOXYMETHANE (Methylal),491.0,1.0,3.96,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 491 ( 1 3.96 ( 0.10 0.357 ( 0.05
+106-65-0,dimethyl butanedioate,662.0,7.0,3.06,0.09,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: dimethyl butanedioate 146.142 662 7 3.06 0.09
+616-38-6,dimethyl carbonate,557.0,5.0,4.8,0.5,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: dimethyl carbonate 90.079 557 (5) 4.80 (0.5) 0.358 (0.05) 252 0.261
+106-79-6,dimethyl decanedioate,742.0,7.0,2.08,0.06,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: dimethyl decanedioate 230.304 742 7 2.08 0.06
+624-92-0,"DIMETHYL DISULFIDE (2,3-Dithiabutane)",608.0,3.0,5.07,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 608 ± 3 5.07 ± 0.10
+553-90-2,DIMETHYL ETHANEDIOATE (Dimethyl Oxalate),637.0,6.0,4.0,0.15,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 637 ± 6 4.00 ± 0.15
+115-10-6,DIMETHYL ETHER (Methoxymethane),400.3,0.1,5.34,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 400.3 ± 0.1 5.34 ± 0.02 0.274 ± 0.004
+1732-08-7,dimethyl heptanedioate,711.0,7.0,2.37,0.07,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: dimethyl heptanedioate 188.223 711 7 2.37 0.07
+627-93-0,dimethyl hexanedioate,692.0,7.0,2.5,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: dimethyl hexanedioate 174.196 692 7 2.50 0.08
+1732-09-8,dimethyl octanedioate,723.0,7.0,2.3,0.07,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: dimethyl octanedioate 202.250 723 7 2.30 0.07
+1119-40-0,dimethyl pentanedioate,682.0,7.0,2.77,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: dimethyl pentanedioate 160.169 682 7 2.77 0.08
+108-59-8,DIMETHYL PROPANEDIOATE (Dimethyl Malonate),646.0,4.0,3.56,0.15,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 646 ± 4 3.56 ± 0.15 0.35 ± 0.02
+75-18-3,DIMETHYL SULFIDE,503.0,1.0,5.53,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 503 ± 1 5.53 ± 0.10 0.305 ± 0.005
+131-11-3,"dimethyl-1,2-benzenedicarboxylate",772.0,9.0,2.77,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: dimethyl-1,2-benzenedicarboxylate 194.186 772 9 2.77 0.1"
+84-76-4,"dinonyl-1,2-benzenedicarboxylate",858.0,9.0,1.02,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: dinonyl-1,2-benzenedicarboxylate 418.618 858 9 1.02 0.04"
+629-82-3,dioctyl ether,723.0,7.0,1.19,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: dioctyl ether 242.447 723 7 1.19 0.04
+117-84-0,"dioctyl-1,2-benzenedicarboxylate",840.0,9.0,1.08,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: dioctyl-1,2-benzenedicarboxylate 390.564 840 9 1.08 0.04"
+101-84-8,DIPHENYL ETHER (Phenoxybenzene),767.0,2.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended value 767 ( 2 0.322 ( 0.01
+101-81-5,DIPHENYLMETHANE,770.0,10.0,2.9,0.3,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 770 ± 10 2.9 ± 0.3 0.30 ± 0.03
+111-43-3,DIPROPYL ETHER (1-Propoxypropane),531.0,1.0,3.03,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 531 ± 1 3.03 ± 0.05
+3648-20-2,"diundecyl-1,2-benzenedicarboxylate",886.0,10.0,0.89,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: diundecyl-1,2-benzenedicarboxylate 474.726 886 10 0.89 0.03"
+307-45-9,DOCOSAFLUORODECANE (perfluorodecane),542.0,3.0,1.45,0.05,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 542 ( 3 1.45 ( 0.05
+3424-57-5,docosamethyldecasiloxane,709.2,0.5,0.47,0.05,"Ambrose, Tsonopoulos, Nikitin (2009), J. Chem. Eng. Data 54, 669 (part 11)",Table 1: docosamethyldecasiloxane 755.609 709.2 (0.5) 0.47 (0.05)
+629-97-0,DOCOSANE,787.0,8.0,0.99,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 787 ± 8 0.99 ± 0.02
+112-85-6,docosanoic acid,837.0,8.0,1.11,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: docosanoic acid 340.592 837 8 1.11 0.04
+112-41-4,DODEC-1-ENE,658.0,2.0,1.93,0.2,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 658 ( 2 1.93 ( 0.20
+755-25-9,DODECAFLUORO-1-HEXENE (perfluorohexene),454.4,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 454.4 ( 0.5
+355-68-0,DODECAFLUOROCYCLOHEXANE (perfluorocyclohexane),457.3,0.2,2.24,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 457.3 ( 0.2 2.24 ( 0.01 0.654 ( 0.008
+678-26-2,DODECAFLUOROPENTANE (perfluoropentane),421.0,0.5,2.04,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 421.0 ( 0.5 2.04 ( 0.02 0.620 ( 0.008
+112-40-3,DODECANE,658.0,1.0,1.81,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 658 ± 1 1.81 ± 0.1 0.226 ± 0.01
+693-23-2,dodecanedioic acid,859.0,13.0,2.15,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: dodecanedioic acid 230.304 859 13 2.15 0.10
+143-07-7,dodecanoic acid,743.0,7.0,1.93,0.06,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: dodecanoic acid 200.322 743 7 1.93 0.06
+375-96-2,EICOSAFLUORONONANE (perfluorononane),524.0,3.0,1.56,0.05,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 524 ( 3 1.56 ( 0.05
+112-95-8,EICOSANE,768.0,8.0,1.08,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 768 ± 8 1.08 ± 0.02
+506-30-9,eicosanoic acid,820.0,8.0,1.2,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: eicosanoic acid 312.538 820 8 1.20 0.04
+75-07-0,ETHANAL (Acetaldehyde),466.0,2.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 466 ( 2 0.286 ( 0.005
+75-04-7,ETHANAMINE (ethylamine),456.0,1.0,5.6,0.3,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 456 ( 1 5.6 ( 0.3 0.25 ( 0.02
+74-84-0,ETHANE,305.32,0.04,4.872,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 305.32 ± 0.04 4.872 ± 0.01 0.2062 ± 0.002
+460-19-5,ETHANEDINITRILE (cyanogen),400.0,2.0,6.0,0.1,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 400 ( 2 6.0 ( 0.1
+75-05-8,ETHANENITRILE (acetonitrile),545.5,0.1,4.85,0.03,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 545.5 ( 0.1 4.85 ( 0.03 0.24 ( 0.05
+556-67-2,ethanethioic acid S-ethyl ester,590.6,0.2,4.08,0.1,"Ambrose, Tsonopoulos, Nikitin (2009), J. Chem. Eng. Data 54, 669 (part 11)",Table 1: ethanethioic acid S-ethyl ester 104.171 590.6 (0.2) 4.08 (0.1) 0.327 (0.006) 319 0.265
+75-08-1,ETHANETHIOL (Ethyl Mercaptan),499.0,2.0,5.49,0.2,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 499 ( 2 5.49 ( 0.20 0.300 ( 0.010
+64-19-7,ETHANOIC ACID (Acetic Acid),590.7,1.0,5.78,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 590.7 ± 1 5.78 ± 0.02 0.351 ± 0.005
+108-24-7,ETHANOIC ANHYDRIDE (Acetic Anhydride),606.0,10.0,4.0,0.5,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 606 ( 10 4.0 ( 0.5
+64-17-5,ETHANOL,513.9,0.1,6.14,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 513.9 ± 0.1 6.14 ± 0.02 0.275 ± 0.002
+74-85-1,ETHENE (Ethylene),282.34,0.02,5.041,0.004,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 282.34 ± 0.02 5.041 ± 0.004 0.214 ± 0.002
+108-05-4,ETHENYL ETHANOATE (Vinyl Acetate),519.2,0.1,4.16,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 519.2 ± 0.1 4.16 ± 0.02
+100-42-5,ETHENYLBENZENE(Styrene),637.0,2.0,3.95,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 637 ± 2 3.95 ± 0.05 0.295 ± 0.010
+109-92-2,ethoxyethene,475.0,4.0,4.07,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: ethoxyethene 72.107 475 (4) 4.07 (0.1)
+97-62-1,ETHYL 2-METHYLPROPANOATE (Ethyl Isobutyrate),554.0,5.0,3.1,0.3,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 554 ( 5 3.1 ( 0.3 0.28 ( 0.02
+763-69-9,ETHYL 3-ETHOXYPROPANOATE (Ethyl 3-Ethoxypropionate),621.0,1.0,2.66,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 621.0 ( 1 2.66 ( 0.05 0.319 ( 0.01
+108-64-5,ETHYL 3-METHYLBUTANOATE (Ethyl Isovalerate),582.4,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended value 582.4 ( 1
+93-89-0,ethyl benzoate,700.0,7.0,3.05,0.09,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: ethyl benzoate 150.177 700 7 3.05 0.09
+105-54-4,ETHYL BUTANOATE (Ethyl Butyrate),569.6,0.3,2.9,0.005,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 569.6 ± 0.3 2.90 ± 0.005 0.280 ± 0.02
+141-78-6,ETHYL ETHANOATE,523.3,0.1,3.84,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 523.3 ± 0.1 3.84 ± 0.01 0.308 ± 0.005
+106-30-9,ETHYL HEPTANOATE (Ethyl Enanthate),635.0,0.5,2.36,0.0,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 635.0 ± 0.5 2.36 ± 0 0.02
+123-66-0,ETHYL HEXANOATE (Ethyl Caproate),615.2,0.1,2.53,0.002,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 615.2 ± 0.1 2.53 ± 0.002
+109-94-4,ETHYL METHANOATE (Ethyl Formate),507.5,1.0,4.74,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 507.5 ± 1 4.74 ± 0.05 0.323 ± 0.005
+540-67-0,ETHYL METHYL ETHER (Methoxyethane),437.9,0.1,4.38,0.02,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 437.9 ( 0.1 4.38 ( 0.02 0.271 ( 0.005
+624-89-5,ETHYL METHYL SULFIDE (2-Thiabutane),533.0,1.0,4.25,0.4,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 533 ( 1 4.25 ( 0.4
+123-29-5,ETHYL NONANOATE (Ethyl Pelargonate),664.0,2.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended value 664 ( 2
+106-32-1,ETHYL OCTANOATE (Ethyl Caprylate),655.0,1.0,2.16,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 655 ± 1 2.16 ± 0.02
+539-82-2,ETHYL PENTANOATE (Ethyl Valerate),594.0,0.1,2.73,0.002,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 594.0 ± 0.1 2.73 ± 0.002
+103-73-1,ethyl phenyl ether,647.0,5.0,3.4,0.2,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: ethyl phenyl ether 122.167 647 (5) 3.4 (0.2)
+105-37-3,ETHYL PROPANOATE (Ethyl Propionate),546.3,0.4,3.39,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 546.3 ± 0.4 3.39 ± 0.02 0.30 ± 0.01
+628-32-0,ETHYL PROPYL ETHER (1-Ethoxypropane),500.2,0.1,3.37,0.01,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 500.2 ( 0.1 3.370 ( 0.01 0.260 ( 0.010
+3938-95-2,"ethyl-2,2-dimethyl propanoate",566.0,2.0,2.95,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)","Table 1: ethyl-2,2-dimethyl propanoate 130.187 566 2 2.95 0.1 0.28 0.01 465.0 0.291"
+100-41-4,ETHYLBENZENE,617.15,0.1,3.609,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 617.15 ± 0.1 3.609 ± 0.010 0.284 ± 0.004
+1678-91-7,ETHYLCYCLOHEXANE,606.5,0.5,3.13,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 606.5 ± 0.5 3.13 ± 0.05 0.259 ± 0.005
+1640-89-7,ETHYLCYCLOPENTANE,569.5,0.5,3.4,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 569.5 ( 0.5 3.40 ( 0.04 0.262 ( 0.004
+74-86-2,ETHYNE (Acetylene),308.3,0.1,6.138,0.01,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 308.3 ( 0.1 6.138 ( 0.010 0.232 ( 0.004
+86-73-7,fluorene,836.0,8.0,3.18,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: fluorene 166.223 836 8 3.18 0.1
+462-06-6,FLUOROBENZENE,560.1,0.2,4.55,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 560.1 ( 0.2 4.55 ( 0.01 0.358 ( 0.003
+353-36-6,FLUOROETHANE (R-161),375.3,0.5,5.04,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 375.3 ( 0.5 5.04 ( 0.02 0.302 ( 0.005
+75-02-5,FLUOROETHENE (R- 1141),328.5,0.3,5.2,0.07,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 328.5 ( 0.3 5.20 ( 0.07 0.32 ( 0.01
+593-53-3,"FLUOROMETHANE (methyl fluoride, R-41)",317.4,0.3,5.87,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 317.4 ( 0.3 5.87 ( 0.01 0.311 ( 0.008
+110-00-9,FURAN (Oxole),490.2,0.5,5.3,0.2,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 490.2 ( 0.5 5.3 ( 0.2cc 0.312 ( 0.02
+629-94-7,HENEICOSANE,779.0,10.0,1.04,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 779 ± 10 1.04 ± 0.05
+629-78-7,HEPTADECANE,736.0,2.0,1.34,0.2,"Ambrose, Tsonopoulos (1995), J. Chem. Eng. Data 40, 531 (part 2)",recommended values 736 f 2 1.34 f 0.2 0.218 f 0.02
+506-12-7,heptadecanoic acid,792.0,8.0,1.37,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: heptadecanoic acid 270.457 792 8 1.37 0.05
+111-71-7,HEPTANAL (Heptaldehyde),617.0,1.0,3.16,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 617 ( 1 3.16 ( 0.1 0.263 ( 0.005
+142-82-5,HEPTANE,540.2,0.3,2.74,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 540.2 ± 0.3 2.74 ± 0.03 0.234 ± 0.003
+111-16-0,heptanedioic acid,842.0,13.0,3.28,0.15,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: heptanedioic acid 160.169 842 13 3.28 0.15
+111-14-8,HEPTANOIC ACID (Enanthic Acid),678.0,3.0,3.16,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 678 ( 3 3.16 ( 0.1 0.278 ( 0.005
+1078-71-3,heptybenzene,708.0,7.0,2.14,0.06,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: heptybenzene 176.303 708 7 2.14 0.06
+112-23-2,heptyl methanoate,636.0,8.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: heptyl methanoate 144.214 636 8
+592-42-7,"HEXA-1,5-DIENE (Diallylene)",508.0,,,,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 508 ( ?
+7667-80-3,hexacontane,974.0,15.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: hexacontane 843.636 974 15 0.36 0.05
+630-01-3,HEXACOSANE,819.0,10.0,0.81,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 819 ± 10 0.81 ± 0.05
+335-57-9,HEXADECAFLUOROHEPTANE (perfluoroheptane),476.0,1.0,1.63,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 476 ( 1 1.63 ( 0.02 0.61 ( 0.01
+544-76-3,HEXADECANE,723.0,2.0,1.4,0.2,"Ambrose, Tsonopoulos (1995), J. Chem. Eng. Data 40, 531 (part 2)",recommended values 723 f 2 1.40 f 0.2 0.219 & 0.02
+57-10-3,hexadecanoic acid,785.0,8.0,1.49,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: hexadecanoic acid 256.430 785 8 1.49 0.05
+685-63-2,"HEXAFLUORO-1,3-BUTADIENE",412.8,0.5,3.19,0.03,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 412.8 ( 0.5 3.19 ( 0.03 0.505 ( 0.005
+392-56-3,HEXAFLUOROBENZENE,516.7,0.1,3.28,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 516.7 ± 0.1 3.28 ± 0.01 0.552 ± 0.003
+76-16-4,HEXAFLUOROETHANE (R-116),293.02,0.02,3.04,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 293.02 ± 0.02 3.04 ± 0.02 0.619 ± 0.01
+116-15-4,"HEXAFLUOROPROPENE (R1216) Molar Mass, 15",359.0,0.08,3.134,0.005,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 359.00 ± 0.08 3.134 ± 0.005 0.579 ± 0.002
+87-85-4,hexamethylbenzene,758,1,,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 758, pc -"
+66-25-1,HEXANAL (Caproaldehyde),592.0,2.0,3.46,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 592 ( 2 3.46 ( 0.1 0.265 ( 0.005
+110-54-3,HEXANE,507.6,0.2,3.027,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 507.6 ± 0.2 3.027 ± 0.02 0.234 ± 0.003
+124-04-9,hexanedioic acid,841.0,13.0,3.85,0.2,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: hexanedioic acid 146.142 841 13 3.85 0.20
+628-73-9,HEXANENITRILE,633.8,0.5,3.3,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 633.8 ( 0.5 3.30 ( 0.05
+142-62-1,HEXANOIC ACID (Caproic Acid),655.0,2.0,3.38,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 655 ± 2 3.38 ± 0.1 0.281 ± 0.005
+630-06-8,HEXATRIACONTANE,888.0,15.0,0.58,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 888 ± 15 0.58 ± 0.05
+6789-88-4,hexyl benzoate,748.0,7.0,1.98,0.06,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: hexyl benzoate 206.285 748 7 1.98 0.06
+142-92-7,hexyl ethanoate,618.4,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: hexyl ethanoate 144.214 618.4 (1)
+629-33-4,hexyl methanoate,614.0,8.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: hexyl methanoate 130.187 614 8
+1077-16-3,hexylbenzene,695.0,7.0,2.35,0.07,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: hexylbenzene 162.276 695 7 2.35 0.07
+1333-74-0,hydrogen (normal),33.2,,1.29696,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","33.2 K, 12.8 atm"
+7664-39-3,hydrogen fluoride,461,,6.4848,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","461 K, 64 atm"
+7783-06-4,hydrogen sulfide,373.2,,8.93687,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","373.2 K, 88.2 atm"
+496-11-7,indan,684.9,0.5,3.95,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 684.9, pc 3.95"
+538-93-2,isobutylbenzene,650,,3.05,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 650, pc 3.05"
+598-53-8,isopropyl methyl ether,464.4,0.1,3.762,0.01,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: isopropyl methyl ether 74.123 464.4 (0.1) 3.762 (0.01)
+119-65-3,ISOQUINOLINE,803.0,5.0,,,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 803 ( 5
+76-14-2,lar mass 170.921 g; C2Cl2F4; CASRN 76-14,418.8,0.06,3.255,0.005,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 418.80 ( 0.06 3.255 ( 0.005 0.578 ( 0.004
+123-76-2,levulinic acid,766,,,,"Nikitin et al. (2019), J. Chem. Thermodyn. 135, 233, Table 4 (Tc only)",Levulinic acid 518.7 1.004 766
+2837-89-0,mass 136.476 g; C2HClF4; CASRN 2837-89-0,395.4,0.1,3.62,0.03,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 395.4 ( 0.1 3.62 ( 0.03 0.560 ( 0.002
+74-89-5,METHANAMINE (methylamine),430.8,0.2,7.62,0.03,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 430.8 ( 0.2 7.62 ( 0.03 0.22 ( 0.01
+74-82-8,METHANE,190.564,0.015,4.599,0.003,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 190.564 ± 0.015 4.599 ± 0.003 0.1627 ± 0.0005
+74-90-8,"METHANENITRILE (hydrocyanic acid, hydrogen cyanide)",457.0,1.0,5.4,0.1,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 457 ( 1 5.4 ( 0.1 0.20 ( 0.03
+74-93-1,METHANETHIOL (Methyl Mercaptan),470.0,2.0,7.23,0.2,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 470 ( 2 7.23 ( 0.20 0.327 ( 0.010
+64-18-6,METHANOIC ACID (Formic Acid),588.0,10.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 588 ( 10
+67-56-1,METHANOL,512.5,0.2,8.084,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 512.5 ± 0.2 8.084 ± 0.02 0.273 ± 0.002
+119-36-8,methyl 2-hydroxybenzoate,709.0,30.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: methyl 2-hydroxybenzoate 152.150 709 (30)
+80-62-6,methyl 2-methyl-2-propenoate,540.3,0.5,3.87,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: methyl 2-methyl-2-propenoate 100.117 540.3 0.5 3.87 0.04
+547-63-7,METHYL 2-METHYLPROPANOATE (Methyl Isobutyrate),540.7,1.0,3.43,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 540.7 ( 1 3.43 ( 0.05 0.301 ( 0.01
+93-58-3,METHYL BENZOATE,700.0,5.0,3.6,0.2,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 700 ± 5 3.6 ± 0.2
+623-42-7,METHYL BUTANOATE (Methyl Butyrate),554.5,1.0,3.47,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 554.5 ( 1 3.47 ( 0.05 0.300 ( 0.01
+110-42-9,methyl decanoate,675.0,7.0,1.93,0.06,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: methyl decanoate 186.295 675 7 1.93 0.06
+111-82-0,METHYL DODECANOATE (Methyl Laurate),712.0,2.0,1.52,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 712 ± 2 1.52 ± 0.05
+79-20-9,METHYL ETHANOATE (Methyl Acetate),506.5,0.1,4.75,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 506.5 ( 0.1 4.750 ( 0.05 0.325 ( 0.005
+106-73-0,METHYL HEPTANOATE (Methyl Enanthate),628.0,1.0,2.53,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 628 ± 1 2.53 ± 0.08
+112-39-0,methyl hexadecanoate,760.0,8.0,1.17,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: methyl hexadecanoate 270.457 760 8 1.17 0.04
+106-70-7,methyl hexanoate,612.0,6.0,2.88,0.09,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: methyl hexanoate 130.187 612 6 2.88 0.09
+107-31-3,METHYL METHANOATE (Methyl Formate),487.2,1.0,6.0,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 487.2 ( 1 6.00 ( 0.05 0.349 ( 0.005
+1731-84-6,methyl nonanoate,665.0,7.0,2.06,0.06,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: methyl nonanoate 172.268 665 7 2.06 0.06
+112-61-8,methyl octadecanoate,785.0,8.0,1.08,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: methyl octadecanoate 298.511 785 8 1.08 0.04
+111-11-5,methyl octanoate,646.0,6.0,2.34,0.07,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: methyl octanoate 158.241 646 6 2.34 0.07
+624-24-8,METHYL PENTANOATE (Methyl Valerate),590.0,10.0,3.2,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 590 ( 10j 3.20 ( 0.05 0.275 ( 0.02
+628-80-8,METHYL PENTYL ETHER (1-Methoxypentane),546.5,0.1,3.042,0.01,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 546.5 ( 0.1 3.042 ( 0.01 0.261 ( 0.005
+100-66-3,METHYL PHENYL ETHER (Methoxybenzene; Anisole),646.5,1.0,4.24,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 646.5 ( 1 4.24 ( 0.05 0.317 ( 0.01
+554-12-1,METHYL PROPANOATE (Methyl Propionate),530.7,1.0,4.0,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 530.7 ( 1 4.00 ( 0.05 0.312 ( 0.01
+557-17-5,methyl propyl ether,476.2,0.1,3.801,0.01,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: methyl propyl ether 74.123 476.2 (0.1) 3.801 (0.01)
+124-10-7,methyl tetradecanoate,730.0,7.0,1.32,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: methyl tetradecanoate 242.403 730 7 1.32 0.04
+1731-86-8,methyl undecanoate,694.0,7.0,1.75,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: methyl undecanoate 200.322 694 7 1.75 0.05
+108-88-3,METHYLBENZENE (Toluene),591.75,0.15,4.108,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 591.75 ± 0.15 4.108 ± 0.010 0.292 ± 0.004
+108-87-2,METHYLCYCLOHEXANE,572.2,0.2,3.48,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 572.2 ± 0.2 3.48 ± 0.02 0.267 ± 0.002
+96-37-7,METHYLCYCLOPENTANE,532.7,0.2,3.79,0.04,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended values 532.7 ( 0.2 3.79 ( 0.04 0.264 ( 0.004
+2117-28-4,METHYLENEBIS(TRIMETHYL)SILANE (Hexamethyldisilmethylene),573.9,0.6,1.99,0.04,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 573.9 ( 0.6 1.99 ( 0.04
+75-56-9,"METHYLOXIRANE (1,2-Epoxypropane, Propylene Oxide)",485.0,3.0,5.2,0.3,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 485 ( 3 5.2 ( 0.3 0.305 ( 0.01
+771-56-2,METHYLPENTAFLUOROBENZENE,566.5,0.1,3.13,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 566.5 ( 0.1 3.13 ( 0.01 0.474 ( 0.003
+992-94-9,METHYLSILANE,352.4,,,,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended value 352.4 ( ?
+100-68-5,methylthiobenzene,706.0,2.0,4.05,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: methylthiobenzene 124.201 706 2 4.05 0.08
+428-59-1,"Molar Mass, 166.020 g; C F O; CASRN 428-",359.4,0.1,2.93,0.007,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 359.4 ± 0.1 2.930 ± 0.007 0.585 ± 0.008
+609-72-3,"N,N-2-TRIMETHYLBENZENAMINE (N,N-dimethyl-o-toluidine)",668.0,15.0,3.1,0.5,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 668 ( 15 3.1 ( 0.5
+121-44-8,"N,N-DIETHYLETHANAMINE (triethylamine)",535.6,0.3,3.03,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 535.6 ( 0.3 3.03 ( 0.05 0.26 ( 0.05
+121-69-7,"N,N-DIMETHYLBENZENAMINE (N,N-dimethylaniline)",688.0,10.0,3.6,0.4,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 688 ( 10 3.6 ( 0.4
+75-50-3,"N,N-DIMETHYLMETHANAMINE (trimethylamine)",433.0,1.0,4.08,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 433 ( 1 4.08 ( 0.05 0.23 ( 0.01
+102-69-2,"N,N-DIPROPYL-1-PROPANAMINE (tripropylamine)",637.9,0.5,,,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 637.9 ( 0.5
+108-18-9,N-(1-METHYLETHYL)-2-PROPANAMINE (diisopropylamine),523.1,0.5,3.02,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 523.1 ( 0.5 3.02 ( 0.05
+111-40-0,"N-(2-AMINOETHYL)-1,2-ETHANEDIAMINE (diethylenetriamine)",710.0,2.0,4.4,0.1,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 710 ( 2 4.4 ( 0.1
+111-92-2,N-BUTYL-1-BUTANAMINE (dibutylamine),607.5,0.5,3.11,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 607.5 ( 0.5 3.11 ( 0.05
+103-69-5,N-ETHYLBENZENAMINE (N-ethylaniline),700.0,30.0,,,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 700 ( 30
+109-89-7,N-ETHYLETHANAMINE (diethylamine),499.7,0.2,3.754,0.007,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 499.7 ( 0.2 3.754 ( 0.007 0.24 ( 0.01
+35161-70-7,N-ETHYLHEXANAMINE (N-methylhexylamine),592.0,2.0,,,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 592 ( 2
+627-35-0,N-METHYL-1-PROPANAMINE,550.0,2.0,3.1,0.2,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 550 ( 2 3.1 ( 0.2
+100-61-8,N-METHYLBENZENAMINE (N-methylaniline),702.0,2.0,5.2,0.2,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 702 ( 2 5.2 ( 0.2
+105-59-9,N-methyldiethanolamine,742.0,2.0,4.16,0.1,"Ambrose, Tsonopoulos, Nikitin (2009), J. Chem. Eng. Data 54, 669 (part 11)",Table 1: N-methyldiethanolamine 119.162 742 (2) 4.16 (0.10)
+124-40-3,N-METHYLMETHANAMINE (dimethylamine),437.2,0.2,5.34,0.01,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 437.2 ( 0.2 5.34 ( 0.01
+142-84-7,N-PROPYL-1-PROPANAMINE (dipropylamine),555.8,0.5,3.63,0.08,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 555.8 ( 0.5 3.63 ( 0.08
+91-20-3,NAPHTHALENE,748.4,0.5,4.05,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 748.4 ± 0.5 4.05 ± 0.05 0.315 ± 0.005
+7727-37-9,nitrogen,126.2,,3.39439,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","126.2 K, 33.5 atm"
+10024-97-2,nitrous oxide,309.56,,7.24474,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","309.56 K, 71.5 atm"
+124-11-8,NON-1-ENE,594.0,1.0,,,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 594.0 ( 1.0 0.24 ( 0.01
+629-92-5,NONADECANE,756.0,8.0,1.16,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 756 ± 8 1.16 ± 0.02
+1805-22-7,NONAFLUORO(TRIFLUOROMETHYL)CYCLOPENTANE,451.44,0.01,2.172,0.001,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 451.44 ( 0.01 2.172 ( 0.001
+124-19-6,NONANAL (Nonyl Aldehyde),659.0,2.0,2.68,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 659 ( 2 2.68 ( 0.1 0.262 ( 0.005
+111-84-2,NONANE,594.6,0.6,2.29,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 594.6 ± 0.6 2.29 ± 0.02 0.231 ± 0.005
+123-99-9,nonanedioic acid,844.0,13.0,2.72,0.12,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: nonanedioic acid 188.223 844 13 2.72 0.12
+112-05-0,nonanoic acid,712.0,4.0,2.35,0.3,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: nonanoic acid 158.241 712 (4) 2.35 (0.3)
+84-15-1,o-terphenyl,857,5,2.99,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 857, pc 2.99"
+111-66-0,OCT-1-ENE,567.0,0.8,2.68,0.08,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 567.0 ( 0.8 2.68 ( 0.08 0.24 ( 0.01
+630-02-4,OCTACOSANE,836.0,10.0,0.75,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 836 ± 10 0.75 ± 0.05
+306-94-5,OCTADECAFLUORODECALIN,565.0,1.0,1.78,0.06,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 565 ( 1 1.78 ( 0.06
+307-34-6,OCTADECAFLUOROOCTANE (Perfluorooctane),497.0,0.2,1.5,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 497.0 ± 0.2 1.50 ± 0.05 0.600 ± 0.005
+593-45-3,OCTADECANE,747.0,3.0,1.29,0.2,"Ambrose, Tsonopoulos (1995), J. Chem. Eng. Data 40, 531 (part 2)",recommended values 747 f 3 1.29 f 0.2 0.214 f 0.03
+57-11-4,octadecanoic acid,803.0,8.0,1.33,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: octadecanoic acid 284.484 803 8 1.33 0.04
+115-25-3,"OCTAFLUOROCYCLOBUTANE (perfluorocyclobutane, R-318)",388.45,0.05,2.781,0.005,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 388.45 ( 0.05 2.781 ( 0.005 0.617 ( 0.003
+313-72-4,OCTAFLUORONAPHTHALENE,673.0,1.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 673 ( 1
+76-19-7,OCTAFLUOROPROPANE (R-218),345.0,0.2,2.66,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 345.0 ± 0.2 2.66 ± 0.02 0.627 ± 0.005
+124-13-0,OCTANAL (Caprylic Aldehyde),639.0,2.0,2.96,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 639 ( 2 2.96 ( 0.1 0.263 ( 0.005
+111-65-9,OCTANE,568.7,0.3,2.49,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 568.7 ± 0.3 2.49 ± 0.02 0.232 ± 0.003
+505-48-6,octanedioic acid,843.0,13.0,2.97,0.13,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: octanedioic acid 174.196 843 13 2.97 0.13
+124-12-9,OCTANENITRILE,674.4,0.5,2.85,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 674.4 ( 0.5 2.85 ( 0.05
+124-07-2,OCTANOIC ACID (Caprylic Acid),693.0,2.0,2.87,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 693 ± 2 2.87 ± 0.1 0.278 ± 0.005
+112-32-3,octyl methanoate,654.0,8.0,,,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: octyl methanoate 158.241 654 8
+2189-60-8,octylbenzene,725.0,7.0,1.98,0.06,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: octylbenzene 190.330 725 7 1.98 0.06
+75-21-8,"OXIRANE (1,2-Epoxyethane, Ethylene Oxide)",469.0,2.0,7.2,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 469 ( 2 7.2 ( 0.1 0.31 ( 0.02
+7782-44-7,oxygen,154.58,,5.04295,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","154.58 K, 49.77 atm"
+99-87-6,p-cymene,652,,2.8,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 652, pc 2.8"
+92-94-4,p-terphenyl,908,10,2.99,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 908, pc 2.99"
+123-63-7,paraldehyde,534.43,8.0,4.04,0.2,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: paraldehyde 132.159 534.43 8 4.04 0.2
+109-67-1,PENT-1-ENE,464.8,0.5,3.56,0.05,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 464.8 ( 0.5 3.56 ( 0.05 0.235 ( 0.005
+629-62-9,PENTADECANE,708.0,2.0,1.48,0.2,"Ambrose, Tsonopoulos (1995), J. Chem. Eng. Data 40, 531 (part 2)",recommended values 708 f 2 1.48 f 0.2 0.220 f 0.02
+1002-84-2,pentadecanoic acid,777.0,8.0,1.57,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: pentadecanoic acid 242.403 777 8 1.57 0.05
+363-72-4,PENTAFLUOROBENZENE,531.0,0.1,3.53,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 531.0 ± 0.1 3.53 ± 0.03 0.518 ± 0.003
+354-33-6,PENTAFLUOROETHANE (R125),339.3,0.05,3.625,0.006,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 339.30 ± 0.05 3.625 ± 0.006 0.570 ± 0.004
+110-62-3,PENTANAL (Valeraldehyde),567.0,2.0,3.97,0.2,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 567 ( 2 3.97 ( 0.2 0.275 ( 0.005
+109-66-0,PENTANE,469.7,0.2,3.37,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 469.7 ± 0.2 3.370 ± 0.02 0.232 ± 0.003
+110-94-1,pentanedioic acid,840.0,13.0,4.27,0.3,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: pentanedioic acid 132.115 840 13 4.27 0.30
+110-59-8,PENTANENITRILE,610.3,0.5,3.58,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 610.3 ( 0.5 3.58 ( 0.05
+109-52-4,PENTANOIC ACID (Valeric Acid),637.2,1.0,3.63,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 637.2 ( 1 3.63 ( 0.05 0.295 ( 0.01
+2049-96-9,pentyl benzoate,736.0,7.0,2.19,0.07,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: pentyl benzoate 192.258 736 7 2.19 0.07
+628-63-7,PENTYL ETHANOATE (Pentyl Acetate),599.0,2.0,2.73,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 599 ( 2 2.73 ( 0.05 0.277 ( 0.02
+638-49-3,PENTYL METHANOATE (Pentyl Formate),587.0,8.0,3.46,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 587 ± 8 3.46 ± 0.05 0.28 ± 0.01
+538-68-1,pentylbenzene,675.0,7.0,2.58,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: pentylbenzene 148.249 675 7 2.58 0.08
+85-01-8,PHENANTHRENE,893.0,9.0,3.25,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 893 ± 9 3.25 ± 0.1
+108-95-2,PHENOL (Hydroxybenzene),694.2,0.2,5.93,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 694.2 ± 0.2 5.93 ± 0.05
+122-79-2,phenyl ethanoate,686.0,2.0,3.59,0.07,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: phenyl ethanoate 136.150 686 2 3.59 0.07
+103-82-2,phenylethanoic acid,766.0,8.0,3.95,0.14,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: phenylethanoic acid 136.150 766 8 3.95 0.14
+100-51-6,PHENYLMETHANOL,714.0,3.0,4.3,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 714 ± 3 4.3 ± 0.1
+110-85-0,PIPERAZINE,657.0,3.0,5.5,0.2,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 657 ± 3 5.5 ± 0.2 0.32 ± 0.03
+110-89-4,PIPERIDINE,594.1,0.3,,,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 594.1 ( 0.3
+107-11-9,PROP-2-ENE-1-AMINE (allylamine),540.0,0.5,4.83,0.06,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 540 ( 0.5 4.83 ( 0.06
+107-13-1,PROP-2-ENENITRILE (acrylonitrile),540.0,1.0,4.66,0.03,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 540 ( 1 4.66 ( 0.03
+463-49-0,PROPADIENE (Allene),394.0,5.25,,,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 394 ( ? 5.25 ( ?
+123-38-6,PROPANAL (Propionaldehyde),504.0,2.0,5.15,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 504 ± 2 5.15 ± 0.10 0.285 ± 0.005
+74-98-6,PROPANE,369.83,0.1,4.248,0.01,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 369.83 ± 0.1 4.248 ± 0.01 0.221 ± 0.003
+107-12-0,PROPANENITRILE,561.3,0.5,4.26,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 561.3 ( 0.5 4.26 ( 0.05 0.24 ( 0.01
+79-09-4,PROPANOIC ACID (Propionic Acid),598.5,1.0,4.67,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 598.5 ± 1 4.67 ± 0.05 0.318 ± 0.005
+115-07-1,PROPENE (Propylene),364.9,0.4,4.6,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 364.9 ± 0.4 4.60 ± 0.03 0.228 ± 0.005
+644-49-5,PROPYL 2-METHYLPROPANOATE (Propyl Isobutyrate),579.4,1.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended value 579.4 ( 1
+557-00-6,propyl 3-methylbutanoate,609.0,6.0,,,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: propyl 3-methylbutanoate 144.214 609 (6)
+2315-68-6,propyl benzoate,710.0,7.0,2.6,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: propyl benzoate 164.204 710 7 2.60 0.08
+105-66-8,PROPYL BUTANOATE (Propyl Butyrate),593.1,1.0,2.72,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 593.1 ( 1 2.72 ( 0.05
+109-60-4,PROPYL ETHANOATE (Propyl Acetate),549.7,0.1,3.36,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 549.7 ( 0.1 3.36 ( 0.05 0.296 ( 0.005
+110-74-7,PROPYL METHANOATE (Propyl Formate),538.0,1.0,4.06,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 538.0 ± 1 4.06 ± 0.05 0.309 ± 0.005
+106-36-5,PROPYL PROPANOATE (Propyl Propionate),570.0,1.0,3.06,0.05,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 570 ( 1 3.06 ( 0.05
+103-65-1,propylbenzene,638.35,0.1,3.200,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 638.35, pc 3.200"
+1678-92-8,PROPYLCYCLOHEXANE,631.0,1.0,2.86,0.1,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 631.0 ± 1 2.86 ± 0.10
+108-32-7,propylene carbonate,763.0,2.0,4.14,0.08,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: propylene carbonate 102.089 763 2 4.14 0.08
+74-99-7,"PROPYNE (Methylacetylene, allylene)",402.4,0.2,5.63,0.02,"Tsonopoulos, Ambrose (1996), J. Chem. Eng. Data 41, 645 (part 6)",recommended values 402.4 ( 0.2 5.63 ( 0.02 0.245 ( 0.005
+290-37-9,PYRAZINE,627.0,1.0,6.7,0.05,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 627 ( 1 6.70 ( 0.05 0.35 ( 0.01
+129-00-0,pyrene,974.0,10.0,3.03,0.09,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: pyrene 202.256 974 10 3.03 0.09
+110-86-1,PYRIDINE,620.0,0.4,5.65,0.02,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 620.0 ( 0.4 5.65* ( 0.02 0.32 ( 0.01
+109-97-7,PYRROLE,640.0,2.0,5.7,0.8,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 640 ( 2 5.7 ( 0.8
+123-75-1,PYRROLIDINE,569.0,1.0,5.7,0.2,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 569 ( 1 5.7 ( 0.2 0.29 ( 0.01
+91-22-5,QUINOLINE,782.0,2.0,,,"Marsh et al. (2006), J. Chem. Eng. Data 51, 305 (part 9)",recommended values 782 ( 2
+7446-09-5,sulfur dioxide,430.8,,7.8841,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","430.8 K, 77.81 atm"
+3087-39-6,tetra-tert-butoxytitanium,657.0,7.0,1.07,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetra-tert-butoxytitanium 340.327 657 7 1.07 0.03
+5593-70-4,tetrabutoxytitanium,719.0,7.0,1.02,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetrabutoxytitanium 340.327 719 7 1.02 0.03
+127-18-4,tetrachloroethene,611.0,5.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",Table 1: tetrachloroethene 165.833 611 (5)
+4181-95-7,tetracontane,904.0,15.0,0.52,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetracontane 563.096 904 15 0.52 0.05
+646-31-1,TETRACOSANE,800.0,8.0,0.87,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 800 ± 8 0.87 ± 0.02
+355-63-5,TETRADECAFLUORO-1-HEPTENE (perfluorohept-1-ene),478.2,0.5,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 478.2 ( 0.5
+354-96-1,"TETRADECAFLUORO-2,3-DIMETHYLBUTANE",463.0,2.0,1.87,0.05,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 463 ( 2 1.87 ( 0.05 0.64 ( 0.01
+355-04-4,TETRADECAFLUORO-2-METHYLPENTANE,455.0,1.0,1.91,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 455 ( 1 1.91 ( 0.01 0.65 ( 0.02
+865-71-4,TETRADECAFLUORO-3-METHYLPENTANE,450.0,2.0,1.69,0.04,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 450 ( 2 1.69 ( 0.04
+355-02-2,TETRADECAFLUOROMETHYLCYCLOHEXANE (perfluoromethylcyclohexane),485.9,0.2,2.019,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 485.9 ( 0.2 2.019 ( 0.01 0.614 ( 0.002
+629-59-4,TETRADECANE,693.0,2.0,1.57,0.2,"Ambrose, Tsonopoulos (1995), J. Chem. Eng. Data 40, 531 (part 2)",recommended values 693 f 2 1.57 E ! 0.2 0.222 & 0.02
+821-38-5,tetradecanedioic acid,862.0,13.0,1.9,0.09,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetradecanedioic acid 258.358 862 13 1.90 0.09
+544-63-8,tetradecanoic acid,763.0,8.0,1.64,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetradecanoic acid 228.376 763 8 1.64 0.05
+83877-93-4,tetradecoxytitanium,882.0,9.0,0.61,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetradecoxytitanium 676.975 882 9 0.61 0.02
+3087-36-3,tetraethoxytitanium,647.0,6.0,1.4,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetraethoxytitanium 228.111 647 6 1.40 0.04
+631-36-7,TETRAETHYLSILANE,605.0,2.0,2.5,0.2,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 605 ( 2 2.50 ( 0.20 0.246 ( 0.005
+116-14-3,"TETRAFLUOROETHENE (perfluoroethene, R 1114)",307.0,0.6,3.94,0.03,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 307.0 ( 0.6 3.94 ( 0.03 0.58 ( 0.01
+75-73-0,TETRAFLUOROMETHANE (R-14),227.5,0.2,3.68,0.05,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 227.5 ( 0.2 3.68 ( 0.05 0.62 ( 0.01
+22063-06-5,tetraheptoxytitanium,808.0,8.0,0.73,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetraheptoxytitanium 508.651 808 8 0.73 0.02
+7360-52-3,tetrahexoxytitanium,780.0,8.0,0.78,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetrahexoxytitanium 452.543 780 8 0.78 0.02
+109-99-9,"TETRAHYDROFURAN (Tetramethylene Oxide, Oxolane)",540.5,0.5,5.19,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",recommended values 540.5 ( 0.5 5.19 ( 0.1 0.322 ( 0.01
+142-68-7,tetrahydropyran,572.0,2.0,4.77,0.1,"Kudchadker, Ambrose, Tsonopoulos (2001), J. Chem. Eng. Data 46, 457 (part 7)",Table 1: tetrahydropyran 86.134 572 (2) 4.77 (0.1) 0.328 (0.01) 263 0.264
+110-01-0,TETRAHYDROTHIOPHENE,632.0,1.0,5.4,0.2,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended value 632 ( 1 5.4 ( 0.2
+1992-48-9,tetraisopropoxysilane,587.0,6.0,1.31,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetraisopropoxysilane 264.437 587 6 1.31 0.04
+546-68-9,tetraisopropoxytitanium,641.0,6.0,1.15,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetraisopropoxytitanium 284.219 641 6 1.15 0.04
+75-76-3,TETRAMETHYLSILANE,448.6,0.05,2.821,0.005,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 448.6 ( 0.05 2.821 ( 0.005 0.244 ( 0.001
+594-27-4,TETRAMETHYLSTANNANE,521.8,0.05,2.981,0.005,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 521.8 ( 0.05 2.981 ( 0.005
+6167-42-6,tetranonoxytitanium,855.0,9.0,0.63,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetranonoxytitanium 620.867 855 9 0.63 0.02
+3061-42-5,tetraoctoxytitanium,831.0,8.0,0.66,0.02,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetraoctoxytitanium 564.759 831 8 0.66 0.02
+10585-24-7,tetrapentoxytitanium,751.0,8.0,0.91,0.03,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetrapentoxytitanium 396.435 751 8 0.91 0.03
+3087-37-4,tetrapropoxytitanium,685.0,7.0,1.15,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetrapropoxytitanium 284.219 685 7 1.15 0.04
+7098-22-8,tetratetracontane,919.0,15.0,0.48,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tetratetracontane 619.204 919 15 0.48 0.05
+110-02-1,THIOPHENE,580.0,1.0,5.7,0.1,"Tsonopoulos, Ambrose (2001), J. Chem. Eng. Data 46, 480 (part 8)",recommended values 580 ( 1 5.70 ( 0.10 0.385 ( 0.015
+493-02-7,trans-BICYCLO[4.4.0]DECANE,687.0,3.0,,,"Daubert (1996), J. Chem. Eng. Data 41, 365 (part 5)",recommended value 687 ( 3
+638-68-6,TRIACONTANE,850.0,10.0,0.69,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 850 ± 10 0.69 ± 0.05
+75-69-4,TRICHLOROFLUOROMETHANE (R-11),471.1,0.1,4.48,0.02,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 471.1 ( 0.1 4.48 ( 0.02 0.555 ( 0.003
+67-66-3,"TRICHLOROMETHANE (chloroform, R-20)",536.2,0.2,5.33,0.05,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 536.2 (0.2 5.33 (0.05 0.49 (0.02
+638-67-5,TRICOSANE,791.0,10.0,0.92,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 791 ± 10 0.92 ± 0.05
+629-50-5,TRIDECANE,675.0,1.0,1.68,0.1,"Ambrose, Tsonopoulos (1995), J. Chem. Eng. Data 40, 531 (part 2)",recommended values 675 f 1 1.68 i 0.1 0.224 xk 0.01
+123-02-4,tridecylbenzene,790.0,8.0,1.54,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: tridecylbenzene 260.465 790 8 1.54 0.05
+2314-97-8,TRIFLUOROIODOMETHANE,396.0,1.0,3.95,0.1,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 396 ( 1 3.95 ( 0.10 0.87 ( 0.01
+75-46-7,"TRIFLUOROMETHANE (fluoroform, R-23)",299.0,0.08,4.8,0.01,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 299.00 ( 0.08 4.80 ( 0.01 0.520 ( 0.006
+308-24-7,UNDECAFLUOROCYCLOHEXANE (1H-perfluorocyclohexane),478.0,1.0,,,"Marsh et al. (2007), J. Chem. Eng. Data 52, 1509 (part 10)",recommended values 478 ( 1
+1120-21-4,UNDECANE,639.0,1.0,1.98,0.1,"Ambrose, Tsonopoulos (1995), J. Chem. Eng. Data 40, 531 (part 2)",recommended values 639 f 1 1.98 f 0.1 0.227 f 0.01
+112-37-8,undecanoic acid,728.0,7.0,2.13,0.06,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: undecanoic acid 186.295 728 7 2.13 0.06
+6742-54-7,undecylbenzene,763.0,8.0,1.64,0.05,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",Table 1: undecylbenzene 232.411 763 8 1.64 0.05
+7732-18-5,water,647.14,,22.0483,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","647.14 K, 217.6 atm"
+7440-63-3,xenon,289.733,,5.84037,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","289.733 K, 57.64 atm"
+96-48-0,γ-BUTYROLACTONE,731.3,0.04,5.11,0.04,"Ambrose et al. (2015), J. Chem. Eng. Data 60, doi:10.1021/acs.jced.5b00571 (part 12)",recommended values 731.3 ± 0.04 5.11 ± 0.04

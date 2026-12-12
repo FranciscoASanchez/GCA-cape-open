@@ -16,16 +16,21 @@ Sources (pure-properties/):
   Tc_cobertura_completa.ods: the author's notes per compound (column GCA_groups = "x": the group
       configuration is not valid, the compound is left out; notes such as "que lo ingrese el usuario":
       left out; references to the author's papers: kept in the notes, to be transcribed).
-  critical_data.csv (curated, in git; may be empty): experimental Tc and Pc with their reference.
+  critical_data.csv (tools/critical/make_critical.py, in git): experimental Tc and Pc with their reference.
   ../test/FOR010.DAT: T* of each attractive group; for a compound that is a single molecular group,
       Tc = T* (the critical temperature used in the original parameterization).
 
 Choice of Tc, the parameter of d(T) (decisions of the author, 2026-12-12):
-  1. critical_data.csv (articles of critical properties), if present;
-  2. molecular compounds (one attractive group, count 1): T* of the group;
-  3. Tc predicted with the GCA-EOS (Hoja1).
+  1. molecular compounds (one attractive group, count 1, T* != 600): T* of the group, except the inorganic
+     ones that Mathews (1972) gives (critical_data.csv);
+  2. critical_data.csv (articles of critical properties), if present;
+  3. Tc predicted with the GCA-EOS (Hoja1);
+  published (Tc, d_c) pairs (see apply_published) are kept as they are.
+Compounds left out: groups marked not valid in the ODS, notes of the author, groups without parameters
+or unpublished ((B)CCOO*: aromatic esters), acrylates and methacrylates, unsaturated acids.
 d_c is then fitted with that Tc to the normal boiling point (DIPPR 801 used as fitting datum, not
-redistributed); without NBP, the d_c of the sheet is kept. Pc: critical_data.csv, else the GCA
+redistributed); without NBP, the d_c of the sheet is kept. Pc (also for molecular compounds and published
+pairs): critical_data.csv, else the GCA
 prediction (Hoja1), else 7.337449944 Tc/d_c^3 (the estimate of d_c from Tc and Pc, inverted). omega:
 computed with the model (Psat at 0.7 Tc and Pc). MW: from the formula (IUPAC standard atomic weights).
 """
@@ -128,6 +133,9 @@ def fix_cas(x):
     return ''
 
 
+# Compounds left out by decision of the author
+EXCLUDE_NAMES = {'MALEIC ACID': 'unsaturated acids not modeled yet'}
+
 # Errors of the sheet in the group configuration (checked by hand)
 GROUP_FIX = {'TRIETHYLENETETRAMINE': {'assoc': [(23, 2), (24, 2)]}}   # sheet: 4:2 (sec. alcohol) for -NH-
 
@@ -216,6 +224,12 @@ def compounds():
             why = 'group id not in FOR010/FOR014'
         elif any(float(g10[g][2]) == 0 for g, _ in grp):
             why = 'group without parameters in FOR010 (g* = 0)'
+        elif any(g10[g][-1].startswith('(B)CCOO') for g, _ in grp):
+            why = 'unpublished group (aromatic ester) ' + ' '.join(g10[g][-1] for g, _ in grp if g10[g][-1].startswith('(B)CCOO'))
+        elif 'ACRYLATE' in key:
+            why = 'acrylate: no group for the ester bonded to C=C'
+        elif key in EXCLUDE_NAMES:
+            why = EXCLUDE_NAMES[key]
         mw = molar_mass(str(formula or ''))
         if why is None and mw is None:
             why = 'formula not parsed: %s' % formula
@@ -228,11 +242,13 @@ def compounds():
         ck = crit.get(cas) or crit.get(key)
         status = []
         molecular = len(grp) == 1 and grp[0][1] == 1 and float(g10[grp[0][0]][1]) != 600
-        if ck and ck.get('Tc_K'):
-            c['Tc_K'], c['Tc_source'] = float(ck['Tc_K']), ck['Tc_source']
-        elif molecular:
+        inorganic_ref = ck is not None and ck['source'].startswith('Mathews')
+        if molecular and not inorganic_ref:
+            # organic molecular groups (CH4, MeOH, ...) and inorganics not in Mathews: T* of the group
             g = g10[grp[0][0]]
             c['Tc_K'], c['Tc_source'] = float(g[1]), 'GCA group parameter T* (FOR010.DAT, %s)' % g[-1]
+        elif ck and ck.get('Tc_K'):
+            c['Tc_K'], c['Tc_source'] = float(ck['Tc_K']), ck['source']
         elif h:
             c['Tc_K'], c['Tc_source'] = float(h[2]), 'GCA-EOS prediction'
         else:
@@ -242,8 +258,8 @@ def compounds():
             status.append('Tc_article_pending')
         if nt.get('articles') and nt.get('covered') != 'yes':
             status.append('own_paper_pending')
-        if ck and ck.get('Pc_atm'):
-            c['Pc_atm'], c['Pc_source'] = float(ck['Pc_atm']), ck['Pc_source']
+        if ck and ck.get('Pc_MPa'):
+            c['Pc_atm'], c['Pc_source'] = float(ck['Pc_MPa']) / 0.101325, ck['source']
         elif h and num(h[3]):
             c['Pc_atm'], c['Pc_source'] = h[3] / 101325.0, 'GCA-EOS prediction'
         dc0 = r[4] if num(r[4]) and r[4] > 0 else (h[10] if h and num(h[10]) and h[10] > 0 else 0)
@@ -282,18 +298,32 @@ def check():
 
 
 def apply_published(comps):
+    """A d_c of the sheet that is not the one fitted to the NBP (with the Tc of the sheet) is a published
+    (Tc, d_c) pair, fitted to a vapor-pressure curve, if it still reproduces the NBP within PAIR_TOL with
+    the current group parameters: it is kept as it is. If not, it belongs to an older parameterization
+    (e.g. water 2.7944: Psat(NBP) = 2.8 atm) and d_c is fitted to the NBP like the rest."""
     fitted = {}
     for line in open(os.path.join(BUILD, 'fit_check.tsv'), encoding='utf-8'):
         f = line.rstrip('\n').split('\t')
         if f[1] == '0':
-            fitted[f[0].upper()] = float(f[2])
+            fitted[f[0].upper()] = (float(f[2]), float(f[5]))
     for c in comps:
-        d = fitted.get(c['name'].upper())
-        if d is not None and abs(d - c['dc_sheet']) > 2e-4 * c['dc_sheet']:
+        f = fitted.get(c['name'].upper())
+        if f is None or abs(f[0] - c['dc_sheet']) <= 2e-4 * c['dc_sheet']:
+            continue
+        dev = f[1]
+        if abs(dev) <= PAIR_TOL:
             c['Tc_K'], c['Tc_source'] = float(c['Tc_sheet']), 'published GCA parameterization (reference pending)'
-            c['dc0'], c['dc_source'] = c['dc_sheet'], 'published GCA parameterization (reference pending)'
+            c['dc0'], c['dc_source'] = c['dc_sheet'], ('published GCA parameterization (reference pending); '
+                                                        'Psat(NBP) %+.1f %%' % (100 * dev))
             c.pop('NBP', None)
             c['status'] = 'published_pair_pending'
+        else:
+            c['notes'] = ('d_c of the sheet (%s, Tc %s) does not reproduce the NBP with the current groups '
+                          '(Psat %+.0f %%): refitted. ' % (c['dc_sheet'], c['Tc_sheet'], 100 * dev)) + c['notes']
+
+
+PAIR_TOL = 0.05
 
 
 def prepare():

@@ -46,3 +46,5 @@ conversaci*_previa.md
 # Compound database build (tools/build_compounds.py): private intermediate files (have DIPPR NBP)
 pure-properties/build/
 tools/build/
+tools/critical/build/
+__pycache__/

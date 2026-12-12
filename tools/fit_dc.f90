@@ -4,10 +4,12 @@
 !	the line has them (with the Tc_K of the line). Then omega = -1 - log10(Psat(0.7 Tc)/Pc), with Tc_K and
 !	Pc_atm of the line, and Psat(Tsat) is recomputed as a check of the fit.
 !	Output (tab-separated): name, info (0 ok; else the error of the load or of psat_pure), d_c,
-!	omega, Psat(Tsat)/Psat_atm - 1 (0 without saturation point).
+!	omega, Psat(Tsat)/Psat_atm - 1 (0 without saturation point) and the same with the d_c given in the
+!	line instead of the fitted one (to tell whether a given d_c reproduces the saturation point).
 program fit_dc
 
 	use thermo_models, only: pr, thermo_model, atm2bar
+	use gca_model,     only: gca_invalidate_cache
 	use gca_database,  only: db_record, db_header, db_open, db_next, gca_load_db
 	use saturation,    only: psat_pure
 	implicit none
@@ -18,7 +20,7 @@ program fit_dc
 	character(512) :: db, dir, out
 	character(64)  :: key(1)
 	integer  :: u, uo, info, inf, bad, n, nfail
-	real(pr) :: P, omega, chk
+	real(pr) :: P, omega, chk, chk0, dc_fit
 
 	call get_command_argument (1, db)
 	call get_command_argument (2, dir)
@@ -33,7 +35,7 @@ program fit_dc
 	  n = n + 1
 	  key(1) = rec%CAS
 	  if (len_trim(key(1)) == 0) key(1) = rec%name
-	  omega = 0; chk = 0
+	  omega = 0; chk = 0; chk0 = 0
 	  if (inf /= 0) then
 	    info = 100
 	  else
@@ -49,6 +51,7 @@ program fit_dc
 	      omega = -1 - log10(P/(rec%Pc*atm2bar))
 	    endif
 	  endif
+	  dc_fit = model%gca%dc(1)
 	  if (info == 0 .and. rec%Tsat > 0) then
 	    P = rec%Psat*atm2bar
 	    call psat_pure (model, 1, 1, rec%Tsat, P, inf)
@@ -57,10 +60,19 @@ program fit_dc
 	    else
 	      chk = P/(rec%Psat*atm2bar) - 1
 	    endif
+	    if (rec%dc > 0) then
+!	      the same with the d_c of the line
+	      model%gca%dc(1) = rec%dc
+	      call gca_invalidate_cache (model%gca)
+	      P = rec%Psat*atm2bar
+	      call psat_pure (model, 1, 1, rec%Tsat, P, inf)
+	      chk0 = huge(1.0_pr)
+	      if (inf == 0) chk0 = P/(rec%Psat*atm2bar) - 1
+	    endif
 	  endif
 	  if (info /= 0) nfail = nfail + 1
-	  write (uo, '(A, A, I0, A, ES24.16, A, F10.6, A, ES10.2)') trim(rec%name), char(9), info, char(9), &
-	    model%gca%dc(1), char(9), omega, char(9), chk
+	  write (uo, '(A, A, I0, A, ES24.16, A, F10.6, 2(A, ES10.2))') trim(rec%name), char(9), info, char(9), &
+	    dc_fit, char(9), omega, char(9), chk, char(9), chk0
 	enddo
 	close (uo)
 	print '(I0, A, I0, A)', n, ' compounds, ', nfail, ' failed'
