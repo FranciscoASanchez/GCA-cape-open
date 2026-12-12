@@ -17,6 +17,7 @@ Sources (pure-properties/):
       configuration is not valid, the compound is left out; notes such as "que lo ingrese el usuario":
       left out; references to the author's papers: kept in the notes, to be transcribed).
   critical_data.csv (tools/critical/make_critical.py, in git): experimental Tc and Pc with their reference.
+  own_pairs.csv (in git): (Tc, d_c) pairs of the author's publications; they replace everything else.
   ../test/FOR010.DAT: T* of each attractive group; for a compound that is a single molecular group,
       Tc = T* (the critical temperature used in the original parameterization).
 
@@ -325,11 +326,32 @@ def apply_published(comps):
 
 PAIR_TOL = 0.05
 
+OWN = os.path.join(PP, 'own_pairs.csv')
+
+
+def apply_own(comps):
+    """(Tc, d_c) pairs of the author's publications (own_pairs.csv): they replace everything else."""
+    if not os.path.exists(OWN):
+        return
+    own = {}
+    with open(OWN, encoding='utf-8') as f:
+        for r in csv.DictReader(line for line in f if not line.startswith('#')):
+            own[r['CAS'].strip() or r['name'].strip().upper()] = r
+    for c in comps:
+        r = own.get(c['CAS']) or own.get(c['name'].upper())
+        if r is None:
+            continue
+        c['Tc_K'], c['Tc_source'] = float(r['Tc_K']), r['source']
+        c['dc0'], c['dc_source'] = float(r['dc']), r['source']
+        c.pop('NBP', None)
+        c['status'] = ''
+
 
 def prepare():
     os.makedirs(BUILD, exist_ok=True)
     comps, skipped = compounds()
     apply_published(comps)
+    apply_own(comps)
     keys = set()
     with open(os.path.join(BUILD, 'fit_db.csv'), 'w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)
@@ -350,6 +372,7 @@ def prepare():
 def merge():
     comps, _ = compounds()
     apply_published(comps)
+    apply_own(comps)
     fit = {}
     for line in open(os.path.join(BUILD, 'fit_out.tsv'), encoding='utf-8'):
         f = line.rstrip('\n').split('\t')
