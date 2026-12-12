@@ -135,7 +135,9 @@ def fix_cas(x):
 
 
 # Compounds left out by decision of the author
-EXCLUDE_NAMES = {'MALEIC ACID': 'unsaturated acids not modeled yet'}
+EXCLUDE_NAMES = {'MALEIC ACID': 'unsaturated acids not modeled yet',
+                 'TETRAMETHYLETHYLENEDIAMINE': 'group configuration of the sheet to be checked (CH3NH x2 is a '
+                                               'secondary-amine group; TMEDA is a tertiary diamine)'}
 
 # Errors of the sheet in the group configuration (checked by hand)
 GROUP_FIX = {'TRIETHYLENETETRAMINE': {'assoc': [(23, 2), (24, 2)]}}   # sheet: 4:2 (sec. alcohol) for -NH-

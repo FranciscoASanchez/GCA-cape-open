@@ -2,3 +2,15 @@
 # replace the other sources). Tc_K is the Tc of d(T); dc in cm/mol^(1/3).
 CAS,name,Tc_K,dc,source
 7732-18-5,water,647.13,2.5800,"Sanchez, He, Ghoniem, Pereda (2019), J. Supercrit. Fluids 146, 1, Table B4; also Menalla et al. (2026), J. Supercrit. Fluids 107209, Table S8"
+10024-97-2,nitrous oxide,309.57,3.1672,"Sanchez (2013), PhD thesis, Universidad Nacional del Sur, Table 2.4 (d_c from Tc and Pc)"
+7440-63-3,xenon,289.733,3.3287,"d_c from Tc and Pc as for N2O in Sanchez (2013), PhD thesis, Universidad Nacional del Sur; Tc and Pc: Mathews (1972)"
+7443-52-9,trans-2-methylcyclohexanol,617.0,5.158,"Soria, Sanchez, Pereda, Bottini (2014), Fluid Phase Equilib. 361, 116, Table 5"
+7443-55-2,trans-3-methylcyclohexanol,627.0,5.099,"Soria, Sanchez, Pereda, Bottini (2014), Fluid Phase Equilib. 361, 116, Table 5"
+7731-29-5,trans-4-methylcyclohexanol,622.0,5.124,"Soria, Sanchez, Pereda, Bottini (2014), Fluid Phase Equilib. 361, 116, Table 5"
+111-55-7,ethylene glycol diacetate,649.4,5.412,"Fortunatti-Montoya, Sanchez, Hegel, Pereda (2018), J. Supercrit. Fluids 132, 51, Table A5 (DAEG; Tc predicted by GCA-EOS)"
+102-76-1,glyceryl triacetate,724.0,6.380,"Fortunatti-Montoya, Sanchez, Hegel, Pereda (2018), J. Supercrit. Fluids 132, 51, Table A5 (TAG; Tc predicted by GCA-EOS)"
+927-62-8,"N,N-dimethyl-n-butylamine",538,5.2079,"Sanchez (2013), PhD thesis, Universidad Nacional del Sur, Table 5.4"
+78-81-9,isobutylamine,531.9,4.5504,"Sanchez (2013), PhD thesis, Universidad Nacional del Sur, Table 5.4"
+75-98-9,neopentanoic acid,603.7,4.6800,"Sanchez, Andreatta, Pereda (2023), Fluid Phase Equilib. 574, 113883, Table 6 (neovaleric acid)"
+141-82-2,malonic acid,833,4.087,"Sanchez, Andreatta, Pereda (2023), Fluid Phase Equilib. 574, 113883, Table 10 (Tc predicted by GCA-EOS)"
+90-05-1,guaiacol,698.7,5.1117,"Ille, Sanchez, Dahmen, Pereda (2019), Ind. Eng. Chem. Res. 58, 7318, Table 7 (Tc predicted by GCA-EOS)"
