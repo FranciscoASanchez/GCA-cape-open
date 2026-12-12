@@ -36,3 +36,9 @@ pure-properties/coeficientes_gas_ideal_passut_danner*.csv
 .~lock.*#
 capeopen/bin/
 capi/compounds_test.csv
+
+# Local test data and private material
+test/db/build/
+pure-properties/propios/
+Nueva carpeta/
+conversaci*_previa.md
