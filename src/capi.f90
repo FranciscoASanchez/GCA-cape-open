@@ -39,7 +39,7 @@ module gcaeos_capi
 	implicit none
 
 	private
-	public :: gcaeos_create_db, gcaeos_db_list, gcaeos_has_cp
+	public :: gcaeos_create_db, gcaeos_export_db, gcaeos_db_list, gcaeos_has_cp
 	public :: gcaeos_create, gcaeos_destroy, gcaeos_version, gcaeos_num_compounds, gcaeos_compound, gcaeos_phase_properties, &
 	          gcaeos_flash_tp, gcaeos_flash_ph, gcaeos_flash_ps, gcaeos_flash_tvf, gcaeos_flash_pvf
 
@@ -183,35 +183,14 @@ contains
 		type(c_ptr), intent(out)           :: handle
 		integer(c_int), intent(out), optional :: bad
 		type(gcaeos_instance), pointer :: inst
-		character(64) :: keys(NCM)
-		character     :: ch
-		integer :: NC, i, k, info, ib
+		character(64) :: keys(NCM + 1)
+		integer :: NC, info, ib
 
 		handle = c_null_ptr
 		if (present(bad)) bad = 0
-!		Keys: split at ";" and line ends (also of a string longer than 512 characters)
-		NC = 1; keys = ''; k = 0; i = 1
-		do
-		  ch = compounds(i)
-		  if (ch == c_null_char) exit
-		  if (ch == ';' .or. ch == achar(10) .or. ch == achar(13)) then
-		    if (len_trim(keys(NC)) > 0) then
-		      if (NC == NCM) then
-		        gcaeos_create_db = GCAEOS_ERR_DATA
-		        return
-		      endif
-		      NC = NC + 1
-		    endif
-		    k = 0
-		  elseif (k < len(keys(1))) then
-		    if (.not. (k == 0 .and. (ch == ' ' .or. ch == achar(9)))) then
-		      k = k + 1
-		      keys(NC)(k:k) = ch
-		    endif
-		  endif
-		  i = i + 1
-		enddo
-		if (len_trim(keys(NC)) == 0) NC = NC - 1
+		call split_keys (compounds, NC, keys)
+		gcaeos_create_db = GCAEOS_ERR_DATA
+		if (NC > NCM) return
 		gcaeos_create_db = GCAEOS_ERR_ARG
 		if (NC < 1) return
 
@@ -238,6 +217,72 @@ contains
 		handle = c_loc(inst)
 		gcaeos_create_db = 0
 	endfunction gcaeos_create_db
+
+!-------------------------------------------------------------------------------
+!	int gcaeos_export_db (const char *db_file, const char *data_dir, const char *compounds,
+!	                      const char *out_file, int *bad)
+!	Writes the system of the compounds (as gcaeos_create_db) as an input file of GC3 that gcaeos_create
+!	reads back into the same model (see gca_load_db): to edit d_c, its saturation point or the parameters
+!	of the system. Return code and bad: as gcaeos_create_db; GCAEOS_ERR_FILE also if the file cannot be
+!	written.
+	integer(c_int) function gcaeos_export_db (db_file, data_dir, compounds, out_file, bad) bind(C, name = 'gcaeos_export_db')
+		!DEC$ ATTRIBUTES DLLEXPORT :: gcaeos_export_db
+		character(kind=c_char), intent(in) :: db_file(*), data_dir(*), compounds(*), out_file(*)
+		integer(c_int), intent(out), optional :: bad
+		type(thermo_model), allocatable :: model
+		character(64) :: keys(NCM + 1)
+		integer :: NC, info, ib
+
+		if (present(bad)) bad = 0
+		call split_keys (compounds, NC, keys)
+		gcaeos_export_db = GCAEOS_ERR_DATA
+		if (NC > NCM) return
+		gcaeos_export_db = GCAEOS_ERR_ARG
+		if (NC < 1) return
+		allocate (model)
+		call gca_load_db (model, trim(c_to_f(db_file)), NC, keys(:NC), trim(c_to_f(data_dir)), info, ib, &
+		                  export_file = trim(c_to_f(out_file)))
+		gcaeos_export_db = 0
+		if (info /= 0) then
+		  select case (info)
+		  case (DB_ERR_FILE);      gcaeos_export_db = GCAEOS_ERR_FILE
+		  case (DB_ERR_NOT_FOUND); gcaeos_export_db = GCAEOS_ERR_NOT_FOUND
+		  case default;            gcaeos_export_db = GCAEOS_ERR_DATA
+		  end select
+		  if (info > 0) ib = info
+		  if (present(bad)) bad = ib
+		endif
+	endfunction gcaeos_export_db
+
+!-------------------------------------------------------------------------------
+!	Keys of the compounds (CAS numbers or names) of a C string: split at ";" and line ends (also of a
+!	string longer than 512 characters). NC = NCM + 1 if there are more than NCM.
+	subroutine split_keys (compounds, NC, keys)
+		character(kind=c_char), intent(in) :: compounds(*)
+		integer, intent(out)       :: NC
+		character(64), intent(out) :: keys(NCM + 1)
+		character :: ch
+		integer   :: i, k
+		NC = 1; keys = ''; k = 0; i = 1
+		do
+		  ch = compounds(i)
+		  if (ch == c_null_char) exit
+		  if (ch == ';' .or. ch == achar(10) .or. ch == achar(13)) then
+		    if (len_trim(keys(NC)) > 0) then
+		      if (NC == NCM + 1) return
+		      NC = NC + 1
+		    endif
+		    k = 0
+		  elseif (k < len(keys(1))) then
+		    if (.not. (k == 0 .and. (ch == ' ' .or. ch == achar(9)))) then
+		      k = k + 1
+		      keys(NC)(k:k) = ch
+		    endif
+		  endif
+		  i = i + 1
+		enddo
+		if (len_trim(keys(NC)) == 0) NC = NC - 1
+	endsubroutine split_keys
 
 !-------------------------------------------------------------------------------
 !	int gcaeos_db_list (const char *db_file, char *buf, int len)

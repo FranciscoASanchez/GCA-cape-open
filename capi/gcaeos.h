@@ -65,6 +65,14 @@ int gcaeos_create(const char *input_file, const char *data_dir, void **handle);
  * Returns 0, GCAEOS_ERR_FILE, GCAEOS_ERR_NOT_FOUND or GCAEOS_ERR_DATA. */
 int gcaeos_create_db(const char *db_file, const char *data_dir, const char *compounds, void **handle, int *bad);
 
+/* Writes the system of those compounds as an input file of GC3 (out_file) that gcaeos_create reads
+ * back into the same model: each compound with its name and CAS and, as saturation point, its own or
+ * (0.7 Tc, Psat of the model), so that d_c is fitted back to itself; the user edits that point, d_c,
+ * the parameters of the system, etc. Returns as gcaeos_create_db (GCAEOS_ERR_FILE also if out_file
+ * cannot be written). */
+int gcaeos_export_db(const char *db_file, const char *data_dir, const char *compounds, const char *out_file,
+                     int *bad);
+
 /* Compounds of a database, one line each: CAS \t name \t formula \t status ("ok", "no Cp",
  * "invalid"). Written to buf if it fits in len characters; returns the length needed (with the
  * null), or GCAEOS_ERR_FILE. */

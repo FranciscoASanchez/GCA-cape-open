@@ -21,6 +21,7 @@ typedef int (*gcaeos_flash_tp_t)(void *, double, double, const double *, int, in
 typedef int (*gcaeos_flash_vf_t)(void *, double, const double *, double, double *, double *, double *, double *, double *);
 typedef int (*gcaeos_create_db_t)(const char *, const char *, const char *, void **, int *);
 typedef int (*gcaeos_db_list_t)(const char *, char *, int);
+typedef int (*gcaeos_export_db_t)(const char *, const char *, const char *, const char *, int *);
 typedef int (*gcaeos_has_cp_t)(void *, int);
 }
 
@@ -36,6 +37,7 @@ struct GCAEoSLib {
 	gcaeos_flash_vf_t flash_tvf = nullptr, flash_pvf = nullptr;
 	gcaeos_create_db_t create_db = nullptr;
 	gcaeos_db_list_t db_list = nullptr;
+	gcaeos_export_db_t export_db = nullptr;
 	gcaeos_has_cp_t has_cp = nullptr;
 	std::wstring folder;                 // folder of this module, with the final separator
 
@@ -72,9 +74,10 @@ private:
 		flash_pvf = (gcaeos_flash_vf_t)GetProcAddress(h, "gcaeos_flash_pvf");
 		create_db = (gcaeos_create_db_t)GetProcAddress(h, "gcaeos_create_db");
 		db_list = (gcaeos_db_list_t)GetProcAddress(h, "gcaeos_db_list");
+		export_db = (gcaeos_export_db_t)GetProcAddress(h, "gcaeos_export_db");
 		has_cp = (gcaeos_has_cp_t)GetProcAddress(h, "gcaeos_has_cp");
 		if (!create || !destroy || !num_compounds || !compound || !phase_properties || !flash_tp || !flash_ph || !flash_ps ||
-		    !flash_tvf || !flash_pvf || !create_db || !db_list || !has_cp) {
+		    !flash_tvf || !flash_pvf || !create_db || !db_list || !export_db || !has_cp) {
 			create = nullptr;
 			throw std::runtime_error("gcaeos.dll does not export the expected functions (old version?)");
 		}

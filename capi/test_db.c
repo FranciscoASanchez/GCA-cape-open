@@ -6,6 +6,7 @@
  * flashes on a grid of T and P and phase properties identical bit by bit; errors for an absent
  * compound and a missing database. Exit status 1 if a check fails.
  */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -68,6 +69,31 @@ int main(int argc, char **argv)
     }
     printf("  points different: %d of 128\n", ndiff);
     check("TP flashes and phase properties identical (64 points)", ndiff == 0);
+
+    /* export to an input file and back: the same model (d_c fitted back to itself, to the tolerance of the fit) */
+    {
+        void *h3 = NULL;
+        double dmax = 0;
+        i = gcaeos_export_db(argv[2], argv[3], argv[4], "test_db_export.txt", &bad);
+        check("export_db", i == 0);
+        i = gcaeos_create("test_db_export.txt", argv[3], &h3);
+        check("create from the exported file", i == 0 && gcaeos_num_compounds(h3) == nc);
+        if (!i) {
+            for (it = 0; it < 8; it++) for (ip = 0; ip < 8; ip++) {
+                double T = 280 + 20 * it, P = 1e5 * (1 + 20 * ip), p2[3 + MAXC], p3[3 + MAXC];
+                int r2, r3, k;
+                gcaeos_phase_properties(h2, T, P, z, 1, &r2, p2, NULL, p2 + 3, NULL, NULL, NULL, p2 + 1, p2 + 2, NULL);
+                gcaeos_phase_properties(h3, T, P, z, 1, &r3, p3, NULL, p3 + 3, NULL, NULL, NULL, p3 + 1, p3 + 2, NULL);
+                for (k = 0; k < 3 + nc; k++) {
+                    double d = fabs(p3[k] - p2[k]) / (fabs(p2[k]) > 1 ? fabs(p2[k]) : 1);
+                    if (d > dmax) dmax = d;
+                }
+            }
+            printf("  exported file vs database: max relative difference %.2e\n", dmax);
+            check("model from the exported file: Z, H, S, ln phi within 1e-9", dmax < 1e-9);
+            gcaeos_destroy(h3);
+        }
+    }
     gcaeos_destroy(h2);
 
     i = gcaeos_create_db(argv[2], argv[3], "124-38-9;no such compound", &h2, &bad);

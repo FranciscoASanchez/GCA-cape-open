@@ -9,7 +9,9 @@
 //   - right: the compounds of the model, in their order (double click or "Remove" removes, "Up" and
 //     "Down" reorder);
 //   - "Database..." chooses another database file; "Input file..." closes the dialog to choose an
-//     input file of the GC3/TPF format instead (the previous way of configuring the package).
+//     input file of the GC3/TPF format instead (the previous way of configuring the package);
+//   - "Export..." writes the chosen compounds as such an input file (gcaeos_export_db), to edit d_c, its
+//     saturation point or the parameters of the system and load it with "Input file...".
 // Compounds with invalid data cannot be added; those without ideal-gas Cp can, with a warning.
 #pragma once
 #include <windows.h>
@@ -91,7 +93,7 @@ public:
 
 private:
 	enum { IDC_DBPATH = 1001, IDC_DBBROWSE, IDC_SEARCH, IDC_AVAIL, IDC_ADD, IDC_REMOVE, IDC_UP, IDC_DOWN, IDC_SELECTED,
-	       IDC_STATUS, IDC_FILE };
+	       IDC_STATUS, IDC_FILE, IDC_EXPORT };
 
 	HWND hwnd = nullptr;
 	std::vector<Entry> all;                   // entries of the database
@@ -149,6 +151,7 @@ private:
 		        362, 40, 151, 180);
 		control(L"STATIC", L"", SS_LEFT, IDC_STATUS, 7, 224, 506, 10);
 		control(L"BUTTON", L"Input file (GC3/TPF)...", BS_PUSHBUTTON | WS_TABSTOP, IDC_FILE, 7, 241, 100, 14);
+		control(L"BUTTON", L"Export...", BS_PUSHBUTTON | WS_TABSTOP, IDC_EXPORT, 113, 241, 60, 14);
 		control(L"BUTTON", L"OK", BS_DEFPUSHBUTTON | WS_TABSTOP, IDOK, 403, 241, 52, 14);
 		control(L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, IDCANCEL, 461, 241, 52, 14);
 		int tabs[3] = {52, 210, 255};
@@ -256,6 +259,43 @@ private:
 		loadDatabase();
 	}
 
+	// The chosen compounds as an input file of GC3/TPF (group databases: those next to the compound
+	// database, else data\ next to this module, as the package)
+	void exportFile() {
+		if (sel.empty()) {
+			status(L"Choose the compounds to export");
+			return;
+		}
+		wchar_t file[MAX_PATH] = L"GCA-EoS system.txt";
+		OPENFILENAMEW ofn = {};
+		ofn.lStructSize = sizeof(ofn);
+		ofn.hwndOwner = hwnd;
+		ofn.lpstrFilter = L"Input file of GC3/TPF (*.txt; *.dat)\0*.txt;*.dat\0All files\0*.*\0";
+		ofn.lpstrFile = file;
+		ofn.nMaxFile = MAX_PATH;
+		ofn.lpstrTitle = L"GCA-EoS: export the compounds as an input file";
+		ofn.lpstrDefExt = L"txt";
+		ofn.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST;
+		if (!GetSaveFileNameW(&ofn)) return;
+		std::string k;
+		for (int i : sel) k += narrow(keyOf(all[i])) + ";";
+		std::wstring folder = dbPath.substr(0, dbPath.find_last_of(L"\\/") + 1);
+		if (GetFileAttributesW((folder + L"FOR010.DAT").c_str()) == INVALID_FILE_ATTRIBUTES)
+			folder = GCAEoSLib::get().folder + L"data\\";
+		int bad = 0;
+		int r = GCAEoSLib::get().export_db(narrow(dbPath).c_str(), narrow(folder).c_str(), k.c_str(), narrow(file).c_str(), &bad);
+		if (r == 0) {
+			status(std::wstring(L"Written: ") + file);
+			MessageBoxW(hwnd, (std::wstring(L"Written:\n") + file + L"\n\nEach compound has as saturation point its own, or (0.7 Tc, "
+			            L"Psat of the model): d_c is fitted to it when the file is read. Edit it (or d_c, with Tsat = 0 and "
+			            L"omega = 0), the parameters of the system, etc., and load the file with \"Input file...\".").c_str(),
+			            L"GCA-EoS", MB_OK | MB_ICONINFORMATION);
+		} else {
+			std::wstring who = (bad > 0 && bad <= (int)sel.size()) ? L" (" + all[sel[bad - 1]].name + L")" : L"";
+			status(L"The file could not be written (code " + std::to_wstring(r) + L")" + who);
+		}
+	}
+
 	bool accept() {
 		if (sel.empty()) {
 			status(L"Choose at least one compound");
@@ -296,6 +336,7 @@ private:
 			case IDC_DOWN: d->removeOrMove(1); return TRUE;
 			case IDC_DBBROWSE: d->browse(); return TRUE;
 			case IDC_FILE: EndDialog(h, INPUT_FILE); return TRUE;
+			case IDC_EXPORT: d->exportFile(); return TRUE;
 			case IDOK: if (d->accept()) EndDialog(h, OK); return TRUE;
 			case IDCANCEL: EndDialog(h, CANCEL); return TRUE;
 			}

@@ -28,9 +28,10 @@
 !===============================================================================
 module gca_database
 
-	use thermo_models, only: pr, NCM, thermo_model
+	use thermo_models, only: pr, NCM, thermo_model, atm2bar
 	use gca_model,     only: NGM, NGAM, cas_in_line
 	use gca_tools,     only: gca_load_legacy
+	use saturation,    only: psat_pure
 	implicit none
 
 	private
@@ -185,13 +186,21 @@ contains
 !	info: 0 ok; > 0 the fit of d_c failed for that compound; -1 error reading the group databases; -2
 !	more compounds or groups than the dimensions; DB_ERR_FILE; DB_ERR_NOT_FOUND or DB_ERR_RECORD, with
 !	bad = index of the compound. has_Cp(NC) (optional, out): the compound has Cp coefficients.
-	subroutine gca_load_db (model, db_file, NC, keys, data_dir, info, bad, has_Cp)
+!	export_file (optional): also writes the system as an input file of GC3 (first line "model NC solid")
+!	that gca_load_legacy reads back into the same model: each compound with its name (blanks as _) and
+!	CAS, and as saturation point its own one or, without it, (0.7 Tc, Psat of the model), so that d_c is
+!	fitted back to itself (to the tolerance of the fit) and omega stays a property (with Tsat = 0 and
+!	omega > 0 the input files fit d_c to omega). The user edits that point (or d_c with Tsat = 0 and
+!	omega = 0), the parameters of the system (NOWNII, NOWNIJ) or anything else. info = DB_ERR_FILE if the
+!	file cannot be written or the saturation point fails.
+	subroutine gca_load_db (model, db_file, NC, keys, data_dir, info, bad, has_Cp, export_file)
 		type(thermo_model), intent(inout) :: model
 		character(*), intent(in)          :: db_file, data_dir
 		integer, intent(in)               :: NC
 		character(*), intent(in)          :: keys(NC)
 		integer, intent(out)              :: info, bad
 		logical, intent(out), optional    :: has_Cp(NC)
+		character(*), intent(in), optional :: export_file
 
 		type(db_header) :: hdr
 		type(db_record) :: rec, sel(NCM)
@@ -271,8 +280,102 @@ contains
 		  model%gca%CAS(i) = sel(i)%CAS
 		  if (present(has_Cp)) has_Cp(i) = sel(i)%has_Cp
 		enddo
+		if (info == 0 .and. present(export_file)) call export (export_file)
 
 	contains
+
+!		Input file of GC3 with the selected compounds (see the header)
+		subroutine export (file)
+			character(*), intent(in) :: file
+			integer  :: ue, ios, j
+			real(pr) :: Ts, Ps
+			character(64) :: nm
+			character(512) :: line
+			open (newunit = ue, file = file, status = 'replace', action = 'write', iostat = ios)
+			if (ios /= 0) then
+			  info = DB_ERR_FILE
+			  return
+			endif
+			write (ue, '(A, I0, A)') '1 ', NC, ' 0'//achar(9)//'!model, NC, solid (written by the GCA-EoS compound database)'
+			write (ue, '(A)') ''
+			write (ue, '(I0, 1X, I0, A)') NG, NGA, achar(9)//'!NG, NGA'
+			write (ue, '(A)') '0 0'//achar(9)//'!NOWNII, NOWNIJ (own interaction parameters of the system)'
+			do i = 1, NC
+			  call write_groups_to (ue, sel(i)%nGr, sel(i)%grp, NG, sel(i)%name)
+			enddo
+			if (NGA > 0) then
+			  write (ue, '(A)') '0 0'//achar(9)//'!ANOWNII, ANOWNIJ'
+			  do i = 1, NC
+			    call write_groups_to (ue, sel(i)%nAs, sel(i)%asg, NGA, sel(i)%name)
+			  enddo
+			endif
+			write (ue, '(/, A, /)') '1'//achar(9)//'!(atm) = pure compound pressure units'
+			do i = 1, NC
+			  Ts = sel(i)%Tsat
+			  Ps = sel(i)%Psat
+			  if (.not. (Ts > 0)) then
+!			    saturation point of the model at 0.7 Tc (the one of omega), with the d_c just loaded
+			    Ts = 0.7_pr*sel(i)%Tc
+			    Ps = sel(i)%Pc*atm2bar*10**(-1 - max(sel(i)%omega, 0.0_pr))
+			    call psat_pure (model, NC, i, Ts, Ps, ios)
+			    if (ios /= 0) then
+			      info = DB_ERR_FILE
+			      close (ue, status = 'delete')
+			      return
+			    endif
+			    Ps = Ps/atm2bar
+			  endif
+			  nm = sel(i)%name
+			  do j = 1, len_trim(nm)
+			    if (nm(j:j) == ' ') nm(j:j) = '_'
+			  enddo
+			  write (ue, '(/, A, 1X, A)') trim(nm), trim(sel(i)%CAS)
+!			  (the reader takes the values in free format: the rest of the line is a comment)
+			  write (ue, '(A)') trim(g(sel(i)%Tc)) // '  ' // trim(g(sel(i)%Pc)) // '  ' // trim(g(sel(i)%omega)) // '  ' // &
+			    trim(g(Ts)) // '  ' // trim(g(Ps)) // '  ' // trim(g(model%gca%dc(i))) // achar(9) // &
+			    '!Tc(K) Pc(atm) omega Tsat(K) Psat(atm) dc'
+			  line = trim(g(sel(i)%MW)) // '  ' // trim(g(sel(i)%Pen))
+			  do j = 1, 7
+			    line = trim(line) // '  ' // trim(g(sel(i)%Cp(j)))
+			  enddo
+			  write (ue, '(A)') trim(line) // achar(9) // '!M(g/mol) Peneloux(cm3/mol) Cp: A..G of Passut-Danner'
+			enddo
+			write (ue, '(A)') ''
+			close (ue)
+		endsubroutine export
+
+!		Shortest decimal form of x that is read back exactly (F format between 1e-4 and 1e8, else ES)
+		function g (x) result (s)
+			real(pr), intent(in) :: x
+			character(40) :: s
+			character(12) :: fmt
+			real(pr) :: y
+			integer  :: d, ios
+			s = '0'
+			if (x == 0) return
+			do d = 0, 25
+			  if (abs(x) >= 1E-4_pr .and. abs(x) < 1E8_pr) then
+			    write (fmt, '("(F0.", I0, ")")') d
+			  else
+			    write (fmt, '("(ES30.", I0, "E3)")') d
+			  endif
+			  write (s, fmt) x
+			  s = adjustl(s)
+			  read (s, *, iostat = ios) y
+			  if (ios == 0 .and. y == x) exit
+			enddo
+		endfunction g
+
+		subroutine write_groups_to (ue, n, gr, NGsys, name)
+			integer, intent(in) :: ue, n, gr(:,:), NGsys
+			character(*), intent(in) :: name
+			integer :: v(2*NGsys)
+			character(1024) :: line
+			v = 0
+			v(:2*n) = reshape(gr(:,:n), [2*n])
+			write (line, '(*(I0, :, 1X))') v
+			write (ue, '(A)') trim(line) // achar(9) // '!' // trim(name)
+		endsubroutine write_groups_to
 
 		subroutine add_id (id, n, ids)
 			integer, intent(in)    :: id
