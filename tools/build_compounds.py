@@ -336,6 +336,9 @@ def apply_published(comps):
         f = fitted.get(c['name'].upper())
         if f is None or abs(f[0] - c['dc_sheet']) <= 2e-4 * c['dc_sheet']:
             continue
+        if c['CAS'] in NOT_A_PAIR:
+            c['notes'] = NOT_A_PAIR[c['CAS']] + ('. ' + c['notes'] if c['notes'] else '')
+            continue
         dev = f[1]
         if abs(dev) <= PAIR_TOL:
             c['Tc_K'], c['Tc_source'] = float(c['Tc_sheet']), 'published GCA parameterization (reference pending)'
@@ -349,6 +352,14 @@ def apply_published(comps):
 
 
 PAIR_TOL = 0.05
+
+# d_c of the sheet that reproduces the NBP but is not kept as a pair (author's decision): the Tc of the pair
+# is not a measured one, so Tc comes from the articles and d_c is fitted to the NBP like the rest
+NOT_A_PAIR = {
+    '109-86-4': 'sheet pair 564.0 K / 4.3524 not used: 564 K is the DIPPR value, an estimate (Univ. Wisconsin '
+                'Coll. Eng. Exp. Stn. Rep. 3, 1955); Tc measured by Wilson et al. (1991), recommended by '
+                'Kudchadker et al. (2001); traditional alcohol group CH2OH, like the other alkoxyalcohols',
+}
 
 OWN = os.path.join(PP, 'own_pairs.csv')
 
