@@ -553,8 +553,36 @@ public:
 		}
 	}
 
+	// Two-phase properties: kvalue and logKvalue of the pair of phases (phaseLabels[0], phaseLabels[1]):
+	// K_i = phi_i(phase 2)/phi_i(phase 1), each phase at T, P and its composition in the material object
+	// (equal to x_i(phase 1)/x_i(phase 2) at equilibrium, e.g. y/x for {Vapor, Liquid}). No surface tension.
+	static std::vector<std::wstring> twoPhaseProps() { return {L"kvalue", L"logKvalue"}; }
+
 	void CalcTwoPhaseProp(/*in*/ COBIA::CapeArrayString props,/*in*/ COBIA::CapeArrayString phaseLabels) {
-		throw COBIA::cape_open_error(COBIAERR_NotImplemented);
+		checkModel();
+		if (!material) fail(L"GCA-EoS: no material object");
+		if (phaseLabels.size() != 2) fail(L"GCA-EoS: two-phase properties need two phase labels");
+		std::vector<double> lnphi[2];
+		for (int j = 0; j < 2; j++) {
+			COBIA::CapeString lab = phaseLabels[j];
+			int ip = phaseIndex(lab);
+			double T, P;
+			std::vector<double> x;
+			getTPx(lab, T, P, x);
+			lnphi[j] = phaseProps(T, P, x, ip == 0 ? -1 : 1, false).lnphi;
+		}
+		for (size_t k = 0; k < props.size(); k++) {
+			COBIA::CapeString pr = props[k];
+			bool logK = pr.icompare(L"logKvalue") == 0;
+			if (!logK && pr.icompare(L"kvalue") != 0) fail(std::wstring(L"GCA-EoS: two-phase property not supported: ") + pr.c_str());
+			COBIA::CapeArrayRealImpl values;
+			values.resize(nc);
+			for (int i = 0; i < nc; i++) {
+				double lk = lnphi[1][i] - lnphi[0][i];
+				values[i] = logK ? lk : std::exp(lk);
+			}
+			material.SetTwoPhaseProp(pr, phaseLabels, COBIA::CapeStringImpl(L""), values);
+		}
 	}
 
 	COBIA::CapeBoolean CheckSinglePhasePropSpec(/*in*/ COBIA::CapeString property,/*in*/ COBIA::CapeString phaseLabel) {
@@ -568,6 +596,13 @@ public:
 	}
 
 	COBIA::CapeBoolean CheckTwoPhasePropSpec(/*in*/ COBIA::CapeString property,/*in*/ COBIA::CapeArrayString phaseLabels) {
+		if (phaseLabels.size() != 2) return false;
+		for (int j = 0; j < 2; j++) {
+			bool known = false;
+			for (int i = 0; i < NPHASES; i++) if (phaseLabels[j].icompare(labelOf(i)) == 0) known = true;
+			if (!known) return false;
+		}
+		for (const std::wstring &p : twoPhaseProps()) if (property.icompare(p.c_str()) == 0) return true;
 		return false;
 	}
 
@@ -584,7 +619,11 @@ public:
 		for (size_t i = 0; i < l.size(); i++) props[i].set(l[i].c_str());
 	}
 
-	void getTwoPhasePropList(/*out*/ COBIA::CapeArrayString props) { props.resize(0); }
+	void getTwoPhasePropList(/*out*/ COBIA::CapeArrayString props) {
+		std::vector<std::wstring> l = twoPhaseProps();
+		props.resize(l.size());
+		for (size_t i = 0; i < l.size(); i++) props[i].set(l[i].c_str());
+	}
 
 	//CAPEOPEN_1_2::ICapeThermoEquilibriumRoutine
 

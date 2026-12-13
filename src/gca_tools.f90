@@ -40,7 +40,7 @@ subroutine gca_fit_dc (model, NC, i, T, Pfit, info, nIt)
 
 	integer, parameter  :: maxIt = 50
 	real(pr), parameter :: h = 1E-6_pr
-	integer  :: it, inf
+	integer  :: it, inf, k
 	real(pr) :: dc, P1, P2, f1, f2, del
 
 	info = 1
@@ -49,6 +49,17 @@ subroutine gca_fit_dc (model, NC, i, T, Pfit, info, nIt)
 	P1 = exp(model%gca%HA(i) + model%gca%HB(i)/T)*atm2bar
 	do it = 1, maxIt
 	  call psat_con_dc (dc, P1, inf)
+	  if (inf /= 0 .and. it == 1) then
+!	    no saturation at T with the initial d_c (T above the critical temperature of the model, e.g. a d_c
+!	    estimated from a poor Pc): smaller d_c (stronger attraction, higher critical temperature), up to 20
+!	    steps of 5 %
+	    do k = 1, 20
+	      dc = 0.95_pr*dc
+	      P1 = exp(model%gca%HA(i) + model%gca%HB(i)/T)*atm2bar
+	      call psat_con_dc (dc, P1, inf)
+	      if (inf == 0) exit
+	    enddo
+	  endif
 	  if (inf /= 0) then
 	    info = 2
 	    exit

@@ -1,5 +1,10 @@
 # tools: compound database build (build_compounds.py + fit_dc)
 #   make compounds   builds pure-properties/compounds.csv from the author's spreadsheets (local, not in git)
+#   make grupos      data/FOR010.DAT ... FOR015.DAT (group databases of the compound database and of the
+#                    CAPE-OPEN package) from the author's spreadsheet (ODS = path of GCA-EoS.ods); test/ keeps
+#                    its own copy, frozen, for the regression tests
+#   make burcat      pure-properties/ideal_gas_burcat.csv: Passut-Danner coefficients fitted to the Burcat
+#                    database (BURCAT = path of BURCAT.THR, local download, not in git); then make compounds
 TOP = ..
 include $(TOP)/config.mk
 SRC = ../src
@@ -9,10 +14,18 @@ PP = ../pure-properties
 
 compounds: build/fit_dc.$(X)
 	cd .. && $(PYTHON) tools/build_compounds.py check
-	./build/fit_dc.$(X) $(PP)/build/fit_check.csv ../test/ $(PP)/build/fit_check.tsv
+	./build/fit_dc.$(X) $(PP)/build/fit_check.csv ../data/ $(PP)/build/fit_check.tsv
 	cd .. && $(PYTHON) tools/build_compounds.py prepare
-	./build/fit_dc.$(X) $(PP)/build/fit_db.csv ../test/ $(PP)/build/fit_out.tsv
+	./build/fit_dc.$(X) $(PP)/build/fit_db.csv ../data/ $(PP)/build/fit_out.tsv
 	cd .. && $(PYTHON) tools/build_compounds.py merge
+
+ODS ?= $(USERPROFILE)/Google Drive/GCA-EoS.ods
+grupos:
+	cd .. && $(PYTHON) tools/ods_to_for.py "$(ODS)" data
+
+BURCAT ?= ../site-files-ideal_gas/5) BURCAT.THR.txt
+burcat:
+	cd .. && $(PYTHON) tools/burcat_to_pd.py "$(patsubst ../%,%,$(BURCAT))" pure-properties/compounds.csv pure-properties/ideal_gas_burcat.csv
 
 build/fit_dc.$(X): $(FUENTES) fit_dc.f90
 	mkdir -p build/mod
@@ -21,4 +34,4 @@ build/fit_dc.$(X): $(FUENTES) fit_dc.f90
 clean:
 	rm -rf build
 
-.PHONY: compounds clean
+.PHONY: compounds grupos burcat clean

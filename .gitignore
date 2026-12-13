@@ -48,3 +48,6 @@ pure-properties/build/
 tools/build/
 tools/critical/build/
 __pycache__/
+
+# Burcat thermochemical database (local download; free with quotation, not for sale): not in git
+site-files*

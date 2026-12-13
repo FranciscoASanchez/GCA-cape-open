@@ -1,6 +1,7 @@
 # capeopen: CAPE-OPEN Thermo 1.1 property package of the GCA-EoS (COBIA, C++), Windows only for now.
 #   make            builds bin/GCAEoS_CAPEOPEN.dll and copies next to it gcaeos.dll (capi) and the group
-#                   databases (bin/data/FOR010.DAT ... FOR015.DAT, from test/)
+#                   databases (bin/data/FOR010.DAT ... FOR015.DAT, from data/) and the compound database
+#                   (bin/data/compounds.csv, from pure-properties/: the default database of the dialog)
 #   make register   registers the package for the current user (COBIA, and COM through COMBIA)
 #   make unregister
 # Needs the COBIA SDK (environment variable COBIA_INCLUDE, set by its installer) and Visual Studio (cl).
@@ -13,7 +14,7 @@ COBIA_INCLUDE ?= C:\Program Files (x86)\Common Files\CAPE-OPEN Laboratories Netw
 export INCLUDE := $(INCLUDE);$(COBIA_INCLUDE)
 COBIA_REGISTER = $(subst \,/,$(ProgramFiles))/Common Files/CAPE-OPEN Laboratories Network/COBIA/cobiaRegister.exe
 
-all: bin/GCAEoS_CAPEOPEN.dll bin/gcaeos.dll bin/data/FOR010.DAT
+all: bin/GCAEoS_CAPEOPEN.dll bin/gcaeos.dll bin/data/FOR010.DAT bin/data/compounds.csv
 
 bin/GCAEoS_CAPEOPEN.dll: PMCEntryPoints.cpp GCAEoSPropertyPackage.h gcaeos_dll.h gcaeos_dialog.h
 	mkdir -p bin/obj
@@ -26,9 +27,13 @@ bin/gcaeos.dll: ../capi/gcaeos.dll
 ../capi/gcaeos.dll:
 	$(MAKE) -C ../capi
 
-bin/data/FOR010.DAT: ../test/FOR010.DAT
+bin/data/FOR010.DAT: ../data/FOR010.DAT
 	mkdir -p bin/data
-	cp ../test/FOR01?.DAT bin/data/
+	cp ../data/FOR01?.DAT bin/data/
+
+bin/data/compounds.csv: ../pure-properties/compounds.csv
+	mkdir -p bin/data
+	cp ../pure-properties/compounds.csv bin/data/
 
 bin/test_pmc.exe: test_pmc.cpp
 	mkdir -p bin/obj

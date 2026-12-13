@@ -3,7 +3,7 @@ spreadsheets, without redistributing DIPPR data.
 
 Usage (from the project root; the spreadsheets are local and not in git):
   python tools/build_compounds.py prepare   -> pure-properties/build/fit_db.csv  (private: has the NBP)
-  tools/fit_dc pure-properties/build/fit_db.csv test/ pure-properties/build/fit_out.tsv
+  tools/fit_dc pure-properties/build/fit_db.csv data/ pure-properties/build/fit_out.tsv
   python tools/build_compounds.py merge     -> pure-properties/compounds.csv     (public)
 (`make -C tools compounds` runs the three steps.)
 
@@ -18,7 +18,7 @@ Sources (pure-properties/):
       left out; references to the author's papers: kept in the notes, to be transcribed).
   critical_data.csv (tools/critical/make_critical.py, in git): experimental Tc and Pc with their reference.
   own_pairs.csv (in git): (Tc, d_c) pairs of the author's publications; they replace everything else.
-  ../test/FOR010.DAT: T* of each attractive group; for a compound that is a single molecular group,
+  ../data/FOR010.DAT: T* of each attractive group; for a compound that is a single molecular group,
       Tc = T* (the critical temperature used in the original parameterization).
 
 Choice of Tc, the parameter of d(T) (decisions of the author, 2026-12-12):
@@ -36,6 +36,8 @@ prediction (Hoja1), else 7.337449944 Tc/d_c^3 (the estimate of d_c from Tc and P
 computed with the model (Psat at 0.7 Tc and Pc). MW: from the formula (IUPAC standard atomic weights).
 """
 import sys, os, re, csv, zipfile, xml.etree.ElementTree as ET
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cg_to_pd   # noqa: E402  (Constantinou-Gani ideal-gas Cp from the GCA groups)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PP = os.path.join(ROOT, 'pure-properties')
@@ -43,8 +45,8 @@ BUILD = os.path.join(PP, 'build')
 XLSX = os.path.join(PP, 'CAS, GC & dc+Tc+NBP.xlsx')
 ODS = os.path.join(PP, 'Tc_cobertura_completa.ods')
 CRIT = os.path.join(PP, 'critical_data.csv')
-FOR010 = os.path.join(ROOT, 'test', 'FOR010.DAT')
-FOR014 = os.path.join(ROOT, 'test', 'FOR014.DAT')
+FOR010 = os.path.join(ROOT, 'data', 'FOR010.DAT')
+FOR014 = os.path.join(ROOT, 'data', 'FOR014.DAT')
 
 # Conventional standard atomic weights (IUPAC 2021, abridged to what the formulas use)
 AW = {'H': 1.008, 'D': 2.014, 'He': 4.0026, 'Li': 6.94, 'Be': 9.0122, 'B': 10.81, 'C': 12.011, 'N': 14.007,
@@ -150,7 +152,43 @@ GROUP_FIX = {
     # one aCH too many in the sheet (7 and 6 carbon atoms)
     '2,3-DIMETHYLFURAN': {'groups': [(1, 1), (163, 1), (166, 1), (176, 1)]},
     'FURFURYL ALCOHOL': {'groups': [(23, 1), (163, 2), (176, 1)]},
+    # Corrections of the author (2026-12-13) after the check of the groups against the formula (atoms of the
+    # Constantinou-Gani translation, tools/cg_to_pd.py): CH2 too many in the n-alkanoic acids (the GCA acid group
+    # CH2COOH has its CH2), aromatic and branched groups, CH3OCH for a secondary carbon, ACCH2 for ACCH3
+    # (2-phenylethanol), NH counts of the amines. The quaternary C of METHYL t-BUTYL SULFIDE (no area) is implicit.
+    '2,5-DIMETHYL-2,4-HEXADIENE': {'groups': [(1, 4), (20, 2)]},
+    'p-TERPHENYL': {'groups': [(163, 14), (165, 4)]},
+    'm-TERPHENYL': {'groups': [(163, 14), (165, 4)]},
+    'o-TERPHENYL': {'groups': [(163, 14), (165, 4)]},
+    'METHACROLEIN': {'groups': [(1, 1), (19, 1), (39, 1)]},
+    'ACETOPHENONE': {'groups': [(40, 1), (163, 5), (165, 1)]},
+    'PROPIONIC ACID': {'groups': [(1, 1), (46, 1)]},
+    'n-UNDECANOIC ACID': {'groups': [(1, 1), (2, 8), (46, 1)]},
+    'n-DODECANOIC ACID': {'groups': [(1, 1), (2, 9), (46, 1)]},
+    'n-TRIDECANOIC ACID': {'groups': [(1, 1), (2, 10), (46, 1)]},
+    'n-TETRADECANOIC ACID': {'groups': [(1, 1), (2, 11), (46, 1)]},
+    'PENTADECANOIC ACID': {'groups': [(1, 1), (2, 12), (46, 1)]},
+    'n-HEXADECANOIC ACID': {'groups': [(1, 1), (2, 13), (46, 1)]},
+    'STEARIC ACID': {'groups': [(1, 1), (2, 15), (46, 1)]},
+    'NONADECANOIC ACID': {'groups': [(1, 1), (2, 16), (46, 1)]},
+    'n-EICOSANIC ACID': {'groups': [(1, 1), (2, 17), (46, 1)]},
+    'LINOLEIC ACID': {'groups': [(1, 1), (2, 11), (17, 2), (46, 1)]},
+    '1-METHYL-3-(METHYLETHOXY)BENZENE': {'groups': [(1, 2), (163, 4), (166, 1), (173, 1)]},
+    'DIISOBUTYLAMINE': {'groups': [(1, 2), (2, 1), (3, 2), (72, 1)]},
+    'METHYL t-BUTYL SULFIDE': {'groups': [(5, 3), (91, 1)]},
+    '2-PHENYLETHANOL': {'groups': [(23, 1), (163, 5), (167, 1)]},
+    'PENTAETHYLENE HEXAMINE': {'groups': [(2, 4), (68, 2), (72, 4)]},
+    '2-METHOXY PROPANOL-1': {'groups': [(1, 1), (23, 1), (31, 1)]},
+    'DI(2-ETHYLHEXYL)ADIPATE': {'groups': [(1, 4), (2, 8), (4, 2), (54, 2)]},
+    'DIMETHYLETHANOLAMINE': {'groups': [(1, 1), (2, 1), (23, 1), (75, 1)]},
+    'TETRAETHYLENEPENTAMINE': {'groups': [(2, 3), (68, 2), (72, 3)], 'assoc': [(23, 2), (24, 3)]},
+    'ACENAPHTHENE': {'groups': [(121, 2), (163, 6), (165, 4)]},   # rough: an ACH-cyCH2 group would be needed
+    'NONYLPHENOL': {'groups': [(1, 2), (2, 2), (3, 2), (163, 4), (168, 1), (170, 1)]},
+    'DIISOPROPANOLAMINE': {'groups': [(1, 2), (2, 1), (24, 2), (72, 1)], 'assoc': [(4, 2), (24, 1)]},   # sec. amine
+    '3-METHYLUNDECANE': {'groups': [(1, 2), (2, 8), (3, 1)]},
 }
+
+GROUP_FIX = {k.upper(): v for k, v in GROUP_FIX.items()}   # looked up by the upper-case name
 
 # Compounds whose own-paper source does not apply to the current group databases: d_c fitted to the NBP
 OWN_NOT_APPLICABLE = {
@@ -298,6 +336,10 @@ def compounds():
         if num(r[2]) and r[2] > 0:
             c['NBP'], c['PNBP'] = r[2], (r[3] if num(r[3]) else 1)
             c['dc_source'] = 'fitted to the normal boiling point (DIPPR 801 as fitting datum) with this Tc'
+            if 'groups' in GROUP_FIX.get(key, {}):
+                # the d_c of the sheet belongs to the old groups (from it the saturation point may not exist):
+                # the fit starts from the d_c estimated from Tc and Pc
+                c['dc0'] = 0
         else:
             if dc0 <= 0:
                 skipped.append((cas, name, 'no NBP and no d_c'))
@@ -413,7 +455,11 @@ def merge():
         f = line.rstrip('\n').split('\t')
         fit[f[0].upper()] = f
     pd = pd_table()
-    n = nfail = 0
+    burcat = burcat_table()
+    cg = cg_to_pd.read_cg(os.path.join(PP, 'constantinou_gani_cp.csv'))
+    kmiss = missing_interactions()
+    ncp = {}
+    n = nfail = nmiss = 0
     with open(os.path.join(PP, 'compounds.csv'), 'w', newline='', encoding='utf-8') as fo:
         fo.write('# GCA-EOS compound database (format: src/gca_database.f90). Built by tools/build_compounds.py.\n')
         fo.write('# Tc_K is the Tc of d(T) (pair with dc); sources per value. No DIPPR data is included.\n')
@@ -429,14 +475,68 @@ def merge():
             c['omega'], c['omega_source'] = '%.6f' % float(f[3]), 'GCA-EOS (Psat at 0.7 Tc and this Pc)'
             c['Tc_K'] = repr(c['Tc_K'])
             c['Pc_atm'] = '%.6g' % c['Pc_atm']
-            p = pd.get(c['CAS']) or pd.get(c['name'].upper())
+            miss = kmiss(c['groups'])
+            if miss:   # the reader uses k* = 1, k' = 0, alpha = 0 (and says so in its output file)
+                txt = ('no interaction parameters in FOR011-FOR013 for groups ' + ', '.join('%d-%d' % x for x in miss) +
+                       " (k* = 1, k' = 0, alpha = 0 used)")
+                c['notes'] = txt + ('. ' + c['notes'] if c['notes'] else '')
+                nmiss += 1
+            p, src = cp_choice(c, pd, burcat, cg)
             if p:
                 for k in 'ABCDEFG':
                     c['PD_' + k] = p[k]
-                c['Cp_source'] = 'Passut and Danner (1972)'
+                c['Cp_source'] = src
+                ncp[src.split(' (')[0].split(';')[0]] = ncp.get(src.split(' (')[0].split(';')[0], 0) + 1
             w.writerow(c)
             n += 1
     print('compounds.csv: %d compounds, %d fits failed' % (n, nfail))
+    print('ideal-gas Cp: ' + ', '.join('%s %d' % x for x in sorted(ncp.items())) + ', none %d' % (n - sum(ncp.values())))
+    print('compounds with group pairs without interaction parameters: %d (noted)' % nmiss)
+
+
+def missing_interactions():
+    """function groups -> list of the pairs of attractive groups (i < j) without k* in FOR011.DAT (88.888)"""
+    num = re.compile(r'-?\d+\.\d+')
+    k = [float(m.group()) for m in num.finditer(open(os.path.join(ROOT, 'data', 'FOR011.DAT'), encoding='latin-1').read())]
+    N = round((-1 + (1 + 8 * len(k)) ** 0.5) / 2)    # upper triangle by rows, with the diagonal
+    start = [0] * (N + 1)
+    for i in range(1, N):
+        start[i + 1] = start[i] + N - i + 1
+    def f(groups):
+        g = sorted(int(t.split(':')[0]) for t in groups.split())
+        return [(i, j) for a, i in enumerate(g) for j in g[a + 1:] if abs(k[start[i] + j - i] - 88.888) < 1e-6]
+    return f
+
+
+def burcat_table():
+    """Passut-Danner coefficients fitted to the Burcat database (tools/burcat_to_pd.py), by CAS"""
+    path = os.path.join(PP, 'ideal_gas_burcat.csv')
+    if not os.path.exists(path):
+        print('warning: %s not found (tools/burcat_to_pd.py)' % path)
+        return {}
+    with open(path, encoding='utf-8') as f:
+        return {r['CAS']: r for r in csv.DictReader(line for line in f if not line.startswith('#'))}
+
+
+def cp_choice(c, pd, burcat, cg):
+    """Ideal-gas Cp of a compound (Passut-Danner coefficients and source), by priority: (1) Passut and Danner
+    (1972); (2) Burcat database, species compiled from experimental data; (3) Constantinou-Gani from the GCA
+    groups (tools/cg_to_pd.py); (4) Burcat, species from quantum-chemical calculations (several percent low
+    for flexible molecules: only if there are no Constantinou-Gani groups). (None, '') if none."""
+    p = pd.get(c['CAS']) or pd.get(c['name'].upper())
+    if p:
+        return p, 'Passut and Danner (1972)'
+    b = burcat.get(c['CAS'])
+    if b and b['method'] == 'data':
+        return b, 'Burcat database (Goos, Burcat, Ruscic), fitted: %s' % b['burcat_ref']
+    g = cg_to_pd.assign(c['groups'], c['formula'], cg[0])
+    if g:
+        coef = cg_to_pd.to_pd(*cg_to_pd.cp_coef(g[0], g[1], *cg), float(c['MW']))
+        return ({k: '%.10g' % x for k, x in zip('ABCDEFG', coef)},
+                'Constantinou-Gani (1994) from the GCA groups (Cp parameters of Poling et al. 2001)')
+    if b:
+        return b, 'Burcat database (Goos, Burcat, Ruscic), fitted; quantum-chemical: %s' % b['burcat_ref']
+    return None, ''
 
 
 def pd_table():
