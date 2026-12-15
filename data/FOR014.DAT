@@ -45,3 +45,11 @@
 2	HF	45	hydrogen fluoride
 1	CHF3	46	fluoroform
 1	CHCl3	47	cloroform
+1	DME	48	dimethyl ether
+1	cO	49	cycloether
+2	o,o'-AOH	50	o2-phenol
+1	o-AOR	51	o-anisole
+1	o,o'-AOR	52	o2-anisole
+1	ACHO	53	aromatic aldehyde
+1	ACO	54	aromatic ketone
+1	ACOOH	55	aromatic carboxylic acid

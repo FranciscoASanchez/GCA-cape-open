@@ -9,8 +9,11 @@ the spreadsheet (never writes it) and writes, with the formats of the current fi
   - sheet "list attractive parameters" (i, j, k*, k', a_ij, a_ji)   -> FOR011.DAT (k*), FOR012.DAT (k') by rows
     of the upper triangle with the diagonal (k* = 1, k' = 0), FOR013.DAT (alpha, full matrix, diagonal 0),
     10 values per line, as impresion2
-  - sheet "M", B6:E52 (Mi, group, k, description)                   -> FOR014.DAT (blanks of the names as _)
-  - sheet "list association parameters", A4:L1599                  -> FOR015.DAT
+  - column J of that sheet (comments): pairs marked "Extrapolated"/"Extrapolado" -> extrapolated_pairs.tsv
+  - sheet "M", from B6 down to the first row without Mi (Mi, group, k, description) -> FOR014.DAT (blanks of
+    the names as _)
+  - sheet "list association parameters" (eps, kappa, k, i, l, j, ...) -> FOR015.DAT: every pair of sites in the
+    order of the reader, each found by its numbers (rows can be added anywhere); pairs not listed: 88.888
 Sheet "g2" (project on d(T)) is ignored. Text in Latin-1 with LF line ends, like the current files.
 """
 import os, sys, zipfile, xml.etree.ElementTree as ET
@@ -68,7 +71,7 @@ def write_for010(g, path):
     with open(path, 'w', encoding='latin-1', newline='\n') as f:
         for n in sorted(g):
             q, T, gs, g1, g2, name = g[n]
-            f.write('%.4f\t%06.2f\t%06d\t%.4f\t%.4f\t%d\t%s\n' % (rnd(q, 4), rnd(T, 2), rnd(gs, 0), rnd(g1, 4), rnd(g2, 4), n, name))
+            f.write('%.4f\t%06.2f\t%06d\t%s\t%s\t%d\t%s\n' % (rnd(q, 4), rnd(T, 2), rnd(gs, 0), dec45(g1), dec45(g2), n, name))
 
 
 def attractive(rows, N):
@@ -93,6 +96,22 @@ def attractive(rows, N):
     return k, kp, a
 
 
+def write_extrapolated(rows, N, path):
+    """pairs (i < j) whose comment (column J) says they are extrapolated ("Extrapolated", "Extrapolado"; also the
+    typo "Exrapolado"), for the notes of the compound database"""
+    n = 0
+    with open(path, 'w', encoding='latin-1', newline='\n') as f:
+        f.write('i\tj\tcomment\n')
+        for row in rows:
+            if not (isinstance(row[1], float) and isinstance(row[2], float)) or not isinstance(row[9], str):
+                continue
+            i, j = int(row[1]), int(row[2])
+            if 1 <= i < j <= N and ('xtrapol' in row[9].lower() or 'xrapol' in row[9].lower()):
+                f.write('%d\t%d\t%s\n' % (i, j, latin(row[9]).replace('\n', ' ')))
+                n += 1
+    print('extrapolated_pairs.tsv: %d pairs marked as extrapolated (column J)' % n)
+
+
 def write_rows(path, rows):
     """each row in lines of 10 values (F11.5 separated by a blank), like impresion2"""
     with open(path, 'w', encoding='latin-1', newline='\n') as f:
@@ -112,24 +131,77 @@ def rnd(x, nd):
     return float(Decimal(repr(x)).quantize(Decimal(1).scaleb(-nd), rounding=ROUND_HALF_UP))
 
 
+def dec45(x):
+    """4 decimals, or 5 if the value has a fifth one (-0.24038)"""
+    return '%.4f' % rnd(x, 4) if rnd(x, 4) == rnd(x, 5) else '%.5f' % rnd(x, 5)
+
+
 def fmt_int(x):
     return '%d' % x if isinstance(x, float) else (x or '')
 
 
-def write_for014(rows, path):
-    with open(path, 'w', encoding='latin-1', newline='\n') as f:
-        for row in rows[5:52]:             # B6:E52
-            f.write('%s\t%s\t%s\t%s\n' % (fmt_int(row[1]), (row[2] or '').strip().replace(' ', '_'), fmt_int(row[3]),
-                                          (row[4] or '').strip()))
+def latin(x):
+    """text of a cell, stripped, with the characters Latin-1 lacks replaced (o,o’-AOH -> o,o'-AOH)"""
+    x = (x or '').strip().replace('’', "'").replace('‘', "'")
+    return x.encode('latin-1', 'replace').decode('latin-1')
 
 
-def write_for015(rows, path):
+def assoc_groups(rows):
+    """[(Mi, name, k, description)] of sheet M from row 6 down to the first row without Mi"""
+    out = []
+    for row in rows[5:]:
+        if not isinstance(row[1], float):
+            break
+        out.append((int(row[1]), latin(row[2]).replace(' ', '_'), fmt_int(row[3]), latin(row[4])))
+    for n, g in enumerate(out, 1):
+        if g[2] != '%d' % n:
+            print('warning: sheet M, row %d: group number %s, expected %d' % (n + 5, g[2], n))
+    return out
+
+
+def write_for014(groups, path):
     with open(path, 'w', encoding='latin-1', newline='\n') as f:
-        for row in rows[3:1599]:           # A4:L1599
-            if not isinstance(row[0], float):
-                continue
-            f.write('%08.3f\t%.4f\t%s\t%s\n' % (rnd(row[0], 3), rnd(row[1], 4), '\t'.join(fmt_int(x) for x in row[2:8]),
-                                                '\t'.join((x or '').strip() for x in row[8:12])))
+        for g in groups:
+            f.write('%d\t%s\t%s\t%s\n' % g)
+
+
+def write_for015(rows, groups, path):
+    """All the pairs of sites in the order the reader of FOR015.DAT takes them (group i, site k; group j >= i,
+    site l; within a group l >= k), each from the row of the sheet with those numbers (columns C-F: k, i, l, j,
+    in any order of the two sites); a pair that is not listed is written as 88.888 (missing)"""
+    M = [g[0] for g in groups]
+    NGA = len(M)
+    val, src = {}, {}
+    for r, row in enumerate(rows[3:], 4):
+        if not all(isinstance(x, float) for x in row[:6]):
+            continue
+        k, i, l, j = (int(x) for x in row[2:6])
+        if not (1 <= i <= NGA and 1 <= j <= NGA and 1 <= k <= M[i - 1] and 1 <= l <= M[j - 1]):
+            print('warning: association row %d: site %d of group %d with site %d of group %d does not exist (ignored)'
+                  % (r, k, i, l, j))
+            continue
+        key = min((i, k), (j, l)) + max((i, k), (j, l))
+        v = (row[0], row[1], row[6:12])
+        if key in val and (val[key][0], val[key][1]) != (v[0], v[1]):
+            print('warning: association rows %d and %d: same pair of sites %s, different values %s %s (the last kept)'
+                  % (src[key], r, key, val[key][:2], v[:2]))
+        val[key], src[key] = v, r
+    nmiss = 0
+    with open(path, 'w', encoding='latin-1', newline='\n') as f:
+        for i in range(1, NGA + 1):
+            for k in range(1, M[i - 1] + 1):
+                for j in range(i, NGA + 1):
+                    for l in range(k if j == i else 1, M[j - 1] + 1):
+                        v = val.get((i, k, j, l))
+                        if v is None:
+                            nmiss += 1
+                            v = (88.888, 88.888, [None] * 6)
+                        f.write('%08.3f\t%.4f\t%d\t%d\t%d\t%d\t%s\t%s\n' % (
+                            rnd(v[0], 3), rnd(v[1], 4), k, i, l, j, '\t'.join(fmt_int(x) for x in v[2][:2]),
+                            '\t'.join(latin(x) for x in v[2][2:6])))
+    S = sum(M)
+    print('FOR015: %d associating groups, %d sites, %d pairs of sites, %d not listed (88.888)'
+          % (NGA, S, S * (S + 1) // 2, nmiss))
 
 
 def main():
@@ -143,8 +215,10 @@ def main():
     write_for010(g, os.path.join(outdir, 'FOR010.DAT'))
     k, kp, a = attractive(sh['list attractive parameters'], N)
     write_for011_013(k, kp, a, N, outdir)
-    write_for014(sh['M'], os.path.join(outdir, 'FOR014.DAT'))
-    write_for015(sh['list association parameters'], os.path.join(outdir, 'FOR015.DAT'))
+    write_extrapolated(sh['list attractive parameters'], N, os.path.join(outdir, 'extrapolated_pairs.tsv'))
+    ga = assoc_groups(sh['M'])
+    write_for014(ga, os.path.join(outdir, 'FOR014.DAT'))
+    write_for015(sh['list association parameters'], ga, os.path.join(outdir, 'FOR015.DAT'))
     print('%s: FOR010-FOR015 from %s (%d groups)' % (outdir, os.path.basename(ods), N))
 
 

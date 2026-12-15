@@ -137,7 +137,8 @@ def fix_cas(x):
 
 
 # Compounds left out by decision of the author
-EXCLUDE_NAMES = {'MALEIC ACID': 'unsaturated acids not modeled yet'}
+EXCLUDE_NAMES = {'MALEIC ACID': 'unsaturated acids not modeled yet',
+}
 
 # Errors of the sheet in the group configuration (checked by hand; the published (Tc, d_c) pair of each
 # compound reproduces its saturation point with the corrected configuration)
@@ -186,11 +187,33 @@ GROUP_FIX = {
     'NONYLPHENOL': {'groups': [(1, 2), (2, 2), (3, 2), (163, 4), (168, 1), (170, 1)]},
     'DIISOPROPANOLAMINE': {'groups': [(1, 2), (2, 1), (24, 2), (72, 1)], 'assoc': [(4, 2), (24, 1)]},   # sec. amine
     '3-METHYLUNDECANE': {'groups': [(1, 2), (2, 8), (3, 1)]},
+    # Highly branched alkanes (author, 2026-12-14): group 7 becomes (B)CH (a CH bonded to a quaternary carbon) and
+    # group 8 the quaternary carbon C (q = 0: no attraction, but it counts for the size); the sheet used
+    # (B)CHCH3/(B)CHCH2, which never had parameters. Explicit C in these; other (B) compounds still leave it implicit.
+    # Epoxides (author, 2026-12-14): the sheet used the cycloacetal groups (149-151); ring of 3 c(CH2OCH)-(C3)
+    # (211) and the cycloether associating group cO (12), which cross-associates with -OH
+    '2,3-EPOXY-1-PROPANOL': {'groups': [(23, 1), (211, 1)], 'assoc': [(3, 1), (12, 1)]},
+    '1,2-EPOXY-3-PHENOXYPROPANE': {'groups': [(163, 5), (172, 1), (211, 1)], 'assoc': [(12, 1), (17, 1)]},
+    '2,2,3-TRIMETHYLBUTANE': {'groups': [(1, 2), (5, 3), (7, 1), (8, 1)]},
+    '2,2,3-TRIMETHYLPENTANE': {'groups': [(1, 2), (2, 1), (5, 3), (7, 1), (8, 1)]},
+    '2,3,3-TRIMETHYLPENTANE': {'groups': [(1, 3), (5, 2), (6, 1), (7, 1), (8, 1)]},
+    '2,2,3,4-TETRAMETHYLPENTANE': {'groups': [(1, 2), (3, 1), (5, 3), (7, 1), (8, 1)]},
+    '2,3,3,4-TETRAMETHYLPENTANE': {'groups': [(1, 4), (5, 2), (7, 2), (8, 1)]},
+    '3-METHYL-3-ETHYLPENTANE': {'groups': [(1, 3), (5, 1), (6, 3), (8, 1)]},
+    '3,3-DIETHYLPENTANE': {'groups': [(1, 4), (6, 4), (8, 1)]},
+    '2,2-DIMETHYL-3-ETHYLPENTANE': {'groups': [(1, 2), (2, 2), (5, 3), (7, 1), (8, 1)]},
 }
 
 GROUP_FIX = {k.upper(): v for k, v in GROUP_FIX.items()}   # looked up by the upper-case name
 
 # Compounds whose own-paper source does not apply to the current group databases: d_c fitted to the NBP
+# Own pairs whose d_c no longer applies to the current groups: the published Tc is kept and d_c is fitted again
+OWN_REFIT = {
+    # the published d_c (5.5715) reproduces the NBP exactly with the configuration 1:2 2:3 4:1 of the old group
+    # CHCH2; with CH + CH2 (2026-12-14) Psat(NBP) is 17 % low (author, 2026-12-14: refit d_c)
+    '104-76-7': 'd_c of Gonzalez Prieto et al. (2018), 5.5715, fitted with the old group CHCH2; refitted with CH + CH2',
+}
+
 OWN_NOT_APPLICABLE = {
     # Eq. (2.73) of Sanchez (2013), g_c = 0.09927761 R^2 Tc^2/(q^2 Pc) with Mathews Tc and Pc: 980214 with the
     # q of Fornari, 1028812 with that of Wolff; the g* of Fornari (+10 %) is closer than Wolff's (+17 %). Both
@@ -268,6 +291,13 @@ def compounds():
         asg, txt2 = pairs(r, 25, len(r))
         if key in GROUP_FIX:
             grp, asg = GROUP_FIX[key].get('groups', grp), GROUP_FIX[key].get('assoc', asg)
+        if g10[4][-1] == 'CH':   # also the configurations of GROUP_FIX, written with CHCH2
+            # group 4 was CHCH2 (q of CHCH3 changed by the author, never published) and is CH again (2026-12-14):
+            # CHCH2 = CH + CH2
+            d = dict(grp)
+            if 4 in d:
+                d[2] = d.get(2, 0) + d[4]
+                grp = list(d.items())
         grp, asg = sorted(grp), sorted(asg)   # the reader of the group databases needs ascending ids
         nt = notes.get(key, {})
         note = ' / '.join(x for x in (nt.get('by', '') if nt.get('by', '') not in ('CAS', 'name') else '',
@@ -283,7 +313,7 @@ def compounds():
             why = 'ODS note: ' + nt.get('by', '')
         elif any(g not in g10 for g, _ in grp) or any(g not in g14 for g, _ in asg):
             why = 'group id not in FOR010/FOR014'
-        elif any(float(g10[g][2]) == 0 for g, _ in grp):
+        elif any(float(g10[g][2]) == 0 for g, _ in grp):   # unparameterized (T* = q = g* = 0, e.g. ACNH2)
             why = 'group without parameters in FOR010 (g* = 0)'
         elif any(g10[g][-1].startswith('(B)CCOO') for g, _ in grp):
             why = 'unpublished group (aromatic ester) ' + ' '.join(g10[g][-1] for g, _ in grp if g10[g][-1].startswith('(B)CCOO'))
@@ -419,9 +449,14 @@ def apply_own(comps):
         if r is None:
             continue
         c['Tc_K'], c['Tc_source'] = float(r['Tc_K']), r['source']
+        c['status'] = ''
+        if c['CAS'] in OWN_REFIT and 'NBP' in c:   # published Tc, d_c fitted to the NBP (from the published one)
+            c['dc0'] = float(r['dc'])
+            c['dc_source'] = 'fitted to the normal boiling point (DIPPR 801 as fitting datum) with this Tc'
+            c['notes'] = OWN_REFIT[c['CAS']] + ('. ' + c['notes'] if c['notes'] else '')
+            continue
         c['dc0'], c['dc_source'] = float(r['dc']), r['source']
         c.pop('NBP', None)
-        c['status'] = ''
 
 
 def prepare():
@@ -458,8 +493,9 @@ def merge():
     burcat = burcat_table()
     cg = cg_to_pd.read_cg(os.path.join(PP, 'constantinou_gani_cp.csv'))
     kmiss = missing_interactions()
+    kext = extrapolated_interactions()
     ncp = {}
-    n = nfail = nmiss = 0
+    n = nfail = nmiss = next_ = 0
     with open(os.path.join(PP, 'compounds.csv'), 'w', newline='', encoding='utf-8') as fo:
         fo.write('# GCA-EOS compound database (format: src/gca_database.f90). Built by tools/build_compounds.py.\n')
         fo.write('# Tc_K is the Tc of d(T) (pair with dc); sources per value. No DIPPR data is included.\n')
@@ -481,6 +517,11 @@ def merge():
                        " (k* = 1, k' = 0, alpha = 0 used)")
                 c['notes'] = txt + ('. ' + c['notes'] if c['notes'] else '')
                 nmiss += 1
+            ext = kext(c['groups'])
+            if ext:
+                txt = 'extrapolated interaction parameters (GCA-EoS.ods) for groups ' + ', '.join('%d-%d' % x for x in ext)
+                c['notes'] = txt + ('. ' + c['notes'] if c['notes'] else '')
+                next_ += 1
             p, src = cp_choice(c, pd, burcat, cg)
             if p:
                 for k in 'ABCDEFG':
@@ -492,6 +533,23 @@ def merge():
     print('compounds.csv: %d compounds, %d fits failed' % (n, nfail))
     print('ideal-gas Cp: ' + ', '.join('%s %d' % x for x in sorted(ncp.items())) + ', none %d' % (n - sum(ncp.values())))
     print('compounds with group pairs without interaction parameters: %d (noted)' % nmiss)
+    print('compounds with extrapolated interaction parameters: %d (noted)' % next_)
+
+
+def extrapolated_interactions():
+    """function groups -> list of the pairs of attractive groups (i < j) marked as extrapolated in the spreadsheet
+    (data/extrapolated_pairs.tsv, written by tools/ods_to_for.py)"""
+    path = os.path.join(ROOT, 'data', 'extrapolated_pairs.tsv')
+    ext = set()
+    if os.path.exists(path):
+        for line in open(path, encoding='latin-1').read().splitlines()[1:]:
+            f = line.split('\t')
+            ext.add((int(f[0]), int(f[1])))
+    no_area = {g for g, r in group_table(FOR010).items() if float(r[0]) == 0}
+    def f(groups):
+        g = sorted(int(t.split(':')[0]) for t in groups.split() if int(t.split(':')[0]) not in no_area)
+        return [(i, j) for a, i in enumerate(g) for j in g[a + 1:] if (i, j) in ext]
+    return f
 
 
 def missing_interactions():
@@ -499,11 +557,12 @@ def missing_interactions():
     num = re.compile(r'-?\d+\.\d+')
     k = [float(m.group()) for m in num.finditer(open(os.path.join(ROOT, 'data', 'FOR011.DAT'), encoding='latin-1').read())]
     N = round((-1 + (1 + 8 * len(k)) ** 0.5) / 2)    # upper triangle by rows, with the diagonal
+    no_area = {g for g, r in group_table(FOR010).items() if float(r[0]) == 0}   # q = 0 (C): interactions do not enter
     start = [0] * (N + 1)
     for i in range(1, N):
         start[i + 1] = start[i] + N - i + 1
     def f(groups):
-        g = sorted(int(t.split(':')[0]) for t in groups.split())
+        g = sorted(int(t.split(':')[0]) for t in groups.split() if int(t.split(':')[0]) not in no_area)
         return [(i, j) for a, i in enumerate(g) for j in g[a + 1:] if abs(k[start[i] + j - i] - 88.888) < 1e-6]
     return f
 

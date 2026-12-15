@@ -27,8 +27,8 @@ K_TO_R = 1.8
 # (B)CH2: it comes from the formula (in the database these groups are also used for an O or a COOH bonded to
 # another functional group, e.g. methoxyacetic and malonic acids, without a quaternary carbon).
 GCA_TO_CG = {
-    1: (['CH3'], []), 2: (['CH2'], []), 3: (['CH', 'CH3'], []), 4: (['CH', 'CH2'], []),
-    5: (['CH3'], []), 6: (['CH2'], []),
+    1: (['CH3'], []), 2: (['CH2'], []), 3: (['CH', 'CH3'], []), 4: (['CH'], []),   # 4: CH (was CHCH2 until 2026-12-14)
+    5: (['CH3'], []), 6: (['CH2'], []), 7: (['CH'], []), 8: (['C'], []),   # (B)CH and C (2026-12-14)
     17: (['CH=CH'], []), 18: (['CH2=CH'], []), 19: (['CH2=C'], []), 20: (['CH=C'], []),
     23: (['CH2', 'OH'], []), 24: (['CH', 'OH'], ['CHOH']), 25: (['C', 'OH'], ['COH']),
     26: (['CH2', 'OH'], []), 27: (['CH', 'OH'], ['CHOH']),
@@ -49,6 +49,10 @@ GCA_TO_CG = {
     137: (['CH', 'CH2'], []), 140: (['CH', 'OH'], ['ring6']),
     163: (['ACH'], []), 164: (['AC'], []), 165: (['AC'], []), 166: (['ACCH3'], []), 167: (['ACCH2'], []),
     168: (['ACCH'], []), 169: (['AC'], []), 170: (['ACOH'], []), 171: (['AC', 'CH3O'], []),
+    143: (['CH2O', 'CH2'], []), 144: (['CH2O', 'CH'], []), 145: (['CH-O', 'CH'], []),   # cyclic ethers (no ring term)
+    146: (['CH2O', 'CH2'], []), 147: (['CH2O', 'CH'], []), 148: (['CH-O', 'CH'], []),
+    210: (['CH2O', 'CH2'], []), 211: (['CH2O', 'CH'], []), 212: (['CH-O', 'CH'], []),
+    213: (['CH2O', 'CH2'], []), 214: (['CH2O', 'CH'], []), 215: (['CH-O', 'CH'], []),
     172: (['AC', 'CH2O'], []), 173: (['AC', 'CH-O'], []), 185: (['ACCl'], []),
 }
 
