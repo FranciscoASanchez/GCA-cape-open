@@ -52,3 +52,6 @@ __pycache__/
 # Burcat thermochemical database (local download; free with quotation, not for sale): not in git
 site-files*
 capi/test_db_export.txt
+
+# Development notes (local only)
+CLAUDE.md

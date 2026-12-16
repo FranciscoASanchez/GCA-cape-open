@@ -44,9 +44,16 @@ Los compuestos y los valores elegidos se guardan con la simulación.
 
 ## Compilación
 
-Ver `CLAUDE.md` (notas de desarrollo, en castellano): Intel Fortran (`ifx`, oneAPI), Visual Studio (C++),
-el SDK de COBIA y GNU make. `make pruebas` corre las pruebas de regresión; `make -C capeopen installer`
-arma el instalador.
+Requisitos: Intel Fortran (`ifx`, oneAPI), Visual Studio (C++), el SDK de COBIA de CO-LaN (los
+encabezados se toman de su instalación, variable `COBIA_INCLUDE`) y GNU make, con el `sh` de Git. Desde una
+consola de oneAPI:
+
+- `make -C capeopen`: biblioteca de cálculo (`capi/gcaeos.dll`) y paquete CAPE-OPEN (`capeopen/bin/`);
+- `make -C capeopen register`: lo registra para el usuario actual;
+- `make -C capeopen installer`: arma `capeopen/bin/GCA-EoS-setup.exe`;
+- `make pruebas`: pruebas de regresión.
+
+Las opciones de compilación de cada plataforma están en `config.mk`.
 
 ## Licencia
 
