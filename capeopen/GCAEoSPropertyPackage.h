@@ -27,6 +27,7 @@
 #pragma once
 #include <COBIA.h>
 #include <vector>
+#include <map>
 #include <string>
 #include <algorithm>
 #include <cmath>
@@ -57,6 +58,7 @@ class GCAEoSPropertyPackage :
 	std::wstring dbPath;                 // compound database
 	std::vector<std::wstring> dbKeys;    // compounds of the model (CAS, or name if without CAS)
 	std::string dbText;                  // their lines of the database (saved with the simulation)
+	std::map<std::wstring, CompoundDialog::UserValues> dbUser;   // values of the user (saturation point or d_c)
 	void *model = nullptr;               // gcaeos instance
 	int nc = 0;
 	std::vector<std::wstring> compIds, casNos;
@@ -137,20 +139,21 @@ class GCAEoSPropertyPackage :
 	}
 
 	// Loads the model with the compounds dbKeys of the compound database: from dbPath (and keeps their lines
-	// in dbText), or from the saved dbText (a saved simulation, or dbPath missing)
+	// in dbText), or from the saved dbText (a saved simulation, or dbPath missing); with the values of the
+	// user (dbUser) applied to those lines
 	void loadFromDatabase(bool fromSaved) {
 		GCAEoSLib &lib = GCAEoSLib::get();
 		if (model) { lib.destroy(model); model = nullptr; nc = 0; }
 		std::wstring path = dbPath, temp;
-		if (fromSaved || GetFileAttributesW(dbPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
-			if (dbText.empty()) fail(L"GCA-EoS: compound database not found: " + dbPath);
+		bool saved = fromSaved || GetFileAttributesW(dbPath.c_str()) == INVALID_FILE_ATTRIBUTES;
+		if (saved && dbText.empty()) fail(L"GCA-EoS: compound database not found: " + dbPath);
+		if (!saved) dbText = CompoundDialog::selectedLines(dbPath, dbKeys);
+		if (saved || !dbUser.empty()) {
 			wchar_t dir[MAX_PATH], tmp[MAX_PATH];
 			GetTempPathW(MAX_PATH, dir);
 			GetTempFileNameW(dir, L"gca", 0, tmp);
 			temp = path = tmp;
-			std::ofstream(path, std::ios::binary) << dbText;
-		} else {
-			dbText = selectedLines(dbPath, dbKeys);
+			std::ofstream(path, std::ios::binary) << CompoundDialog::applyUser(dbText, dbUser);
 		}
 		std::string keys;
 		for (auto &k : dbKeys) keys += (keys.empty() ? "" : ";") + narrow(k);
@@ -167,57 +170,6 @@ class GCAEoSPropertyPackage :
 		}
 		model = h;
 		readCompounds();
-	}
-
-	// Header and lines of the compounds keys of a database file (the first line of each, as gca_load_db),
-	// to save with the simulation. Names compared without case (ASCII), as gca_load_db.
-	static std::string selectedLines(const std::wstring &file, const std::vector<std::wstring> &keys) {
-		std::ifstream f(file, std::ios::binary);
-		std::string line, header, out;
-		int iCas = -1, iName = -1;
-		std::vector<std::string> k8;
-		for (auto &k : keys) k8.push_back(narrow(k));
-		std::vector<bool> done(keys.size(), false);
-		auto up = [](std::string s) { for (auto &c : s) if (c >= 'a' && c <= 'z') c = (char)(c - 32); return s; };
-		while (std::getline(f, line)) {
-			if (!line.empty() && line.back() == '\r') line.pop_back();
-			if (header.empty() && line.size() >= 3 && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line = line.substr(3);
-			std::string t = trim(line.c_str());
-			if (t.empty() || t[0] == '#') continue;
-			std::vector<std::string> fl = csvSplit(t);
-			if (header.empty()) {
-				header = t;
-				for (int i = 0; i < (int)fl.size(); i++) {
-					if (up(fl[i]) == "CAS") iCas = i;
-					if (up(fl[i]) == "NAME") iName = i;
-				}
-				continue;
-			}
-			std::string cas = (iCas >= 0 && iCas < (int)fl.size()) ? fl[iCas] : "";
-			std::string nm = (iName >= 0 && iName < (int)fl.size()) ? up(fl[iName]) : "";
-			bool keep = false;
-			for (size_t j = 0; j < k8.size(); j++)
-				if (!done[j] && ((!cas.empty() && k8[j] == cas) || up(k8[j]) == nm)) { done[j] = true; keep = true; }
-			if (keep) out += t + "\n";
-		}
-		return "# Compounds of " + narrow(file) + " saved with the simulation\n" + header + "\n" + out;
-	}
-
-	// Fields of a line of comma-separated values (double quotes around fields with commas), trimmed
-	static std::vector<std::string> csvSplit(const std::string &s) {
-		std::vector<std::string> f(1);
-		bool q = false;
-		for (size_t i = 0; i < s.size(); i++) {
-			char c = s[i];
-			if (q) {
-				if (c == '"') { if (i + 1 < s.size() && s[i + 1] == '"') { f.back() += '"'; i++; } else q = false; }
-				else f.back() += c;
-			} else if (c == '"') q = true;
-			else if (c == ',') f.emplace_back();
-			else f.back() += c;
-		}
-		for (auto &x : f) x = trim(x.c_str());
-		return f;
 	}
 
 	// Loads the model from inputPath (or, if it does not exist, from the saved inputText)
@@ -342,7 +294,7 @@ public:
 	CAPEOPEN_1_2::CapeEditResult Edit(/*in*/ COBIA::CapeWindowId parent) {
 		CompoundDialog dlg;
 		dlg.dbPath = dbPath.empty() ? GCAEoSLib::get().folder + L"data\\compounds.csv" : dbPath;
-		if (fromDatabase) dlg.keys = dbKeys;
+		if (fromDatabase) { dlg.keys = dbKeys; dlg.user = dbUser; }
 		else for (int i = 0; i < nc; i++) dlg.keys.push_back(casNos[i].empty() ? compIds[i] : casNos[i]);   // from an input file
 		int r = dlg.run((HWND)parent);
 		if (r == CompoundDialog::CANCEL) return CAPEOPEN_1_2::CAPE_NOT_MODIFIED;
@@ -351,19 +303,28 @@ public:
 		std::wstring oldPath = dbPath;
 		std::vector<std::wstring> oldKeys = dbKeys;
 		std::string oldText = dbText;
+		auto oldUser = dbUser;
 		fromDatabase = true;
 		dbPath = dlg.dbPath;
 		dbKeys = dlg.keys;
+		dbUser = dlg.user;
 		try {
 			loadFromDatabase(false);
 		} catch (...) {
-			fromDatabase = oldFrom; dbPath = oldPath; dbKeys = oldKeys; dbText = oldText;
+			fromDatabase = oldFrom; dbPath = oldPath; dbKeys = oldKeys; dbText = oldText; dbUser = oldUser;
 			try { if (fromDatabase ? !dbText.empty() : !(inputPath.empty() && inputText.empty())) loadModel(); } catch (...) {}
 			throw;
 		}
 		dirty = true;
 		std::wstring msg = L"GCA-EoS: " + std::to_wstring(nc) + L" compounds from the database\n" + dbPath + L"\n\n";
-		for (int i = 0; i < nc; i++) msg += compIds[i] + (casNos[i].empty() ? L"" : L"  (" + casNos[i] + L")") + L"\n";
+		for (int i = 0; i < nc; i++) {
+			auto u = i < (int)dbKeys.size() ? dbUser.find(dbKeys[i]) : dbUser.end();
+			msg += compIds[i] + (casNos[i].empty() ? L"" : L"  (" + casNos[i] + L")");
+			if (u != dbUser.end())
+				msg += !u->second.Tsat.empty() ? L"   d_c fitted to Psat(" + u->second.Tsat + L" K) = " + u->second.Psat + L" kPa"
+				                               : L"   d_c = " + u->second.dc + (u->second.Tc.empty() ? L"" : L", Tc = " + u->second.Tc + L" K");
+			msg += L"\n";
+		}
 		MessageBoxW((HWND)parent, msg.c_str(), L"GCA-EoS", MB_OK | MB_ICONINFORMATION);
 		return CAPEOPEN_1_2::CAPE_MODIFIED;
 	}
@@ -822,6 +783,11 @@ public:
 		writer.Add(COBIA::CapeStringImpl(L"dbPath"), COBIA::CapeStringImpl(dbPath.c_str()));
 		writer.Add(COBIA::CapeStringImpl(L"dbKeys"), COBIA::CapeStringImpl(keys.c_str()));
 		writer.Add(COBIA::CapeStringImpl(L"dbText"), COBIA::CapeStringImpl(widen(dbText).c_str()));
+		// values of the user: one line per compound, key, Tc, dc, Tsat, Psat separated by tabs
+		std::wstring user;
+		for (auto &u : dbUser)
+			user += u.first + L"\t" + u.second.Tc + L"\t" + u.second.dc + L"\t" + u.second.Tsat + L"\t" + u.second.Psat + L"\n";
+		writer.Add(COBIA::CapeStringImpl(L"dbUser"), COBIA::CapeStringImpl(user.c_str()));
 		if (clearDirty) dirty = false;
 	}
 
@@ -849,6 +815,27 @@ public:
 			reader.GetString(COBIA::CapeStringImpl(L"dbText"), s); dbText = narrow(s.c_str());
 		} catch (...) {
 			fromDatabase = false;
+		}
+		dbUser.clear();
+		try {                                     // (simulations saved before the values of the user have no "dbUser")
+			reader.GetString(COBIA::CapeStringImpl(L"dbUser"), s);
+			std::wstring all = s.c_str();
+			for (size_t a = 0; a < all.size();) {
+				size_t b = all.find(L'\n', a);
+				if (b == std::wstring::npos) b = all.size();
+				std::vector<std::wstring> f;
+				std::wstring line = all.substr(a, b - a);
+				for (size_t c = 0;;) {
+					size_t d = line.find(L'\t', c);
+					f.push_back(line.substr(c, d == std::wstring::npos ? std::wstring::npos : d - c));
+					if (d == std::wstring::npos) break;
+					c = d + 1;
+				}
+				if (f.size() == 5 && !f[0].empty()) dbUser[f[0]] = {f[1], f[2], f[3], f[4]};
+				a = b + 1;
+			}
+		} catch (...) {
+			dbUser.clear();
 		}
 		if (fromDatabase ? !dbText.empty() : (!inputPath.empty() || !inputText.empty())) loadModel();
 		dirty = false;
