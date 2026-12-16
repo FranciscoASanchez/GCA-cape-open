@@ -1,5 +1,5 @@
 !	Fits d_c of every compound of a database (tools/build_compounds.py prepare) and computes its acentric
-!	factor with the model. Usage: fit_dc fit_db.csv data_dir out.tsv
+!	factor with the model (at 0.7 Tc_crit with Pc_crit if the line has them). Usage: fit_dc fit_db.csv data_dir out.tsv
 !	For each line, the compound is loaded alone with gca_load_db, which fits d_c to (Tsat_K, Psat_atm) if
 !	the line has them (with the Tc_K of the line). Then omega = -1 - log10(Psat(0.7 Tc)/Pc), with Tc_K and
 !	Pc_atm of the line, and Psat(Tsat) is recomputed as a check of the fit.
@@ -20,7 +20,7 @@ program fit_dc
 	character(512) :: db, dir, out
 	character(64)  :: key(1)
 	integer  :: u, uo, info, inf, bad, n, nfail
-	real(pr) :: P, omega, chk, chk0, dc_fit
+	real(pr) :: P, omega, chk, chk0, dc_fit, Tcx, Pcx
 
 	call get_command_argument (1, db)
 	call get_command_argument (2, dir)
@@ -41,14 +41,23 @@ program fit_dc
 	  else
 	    call gca_load_db (model, db, 1, key, dir, info, bad)
 	  endif
-	  if (info == 0) then
-!	    acentric factor of the model, with the Tc and Pc of the line
-	    P = rec%Pc*atm2bar*10**(-1.3_pr)
-	    call psat_pure (model, 1, 1, 0.7_pr*rec%Tc, P, inf)
+	  if (info == 0 .and. rec%Tc_crit > 0 .and. .not. (rec%Pc_crit > 0)) then
+!	    Tc of the line only a reference of d(T) and no critical pressure: omega not computed (0, as in
+!	    the input files of those compounds)
+	    omega = 0
+	  elseif (info == 0) then
+!	    acentric factor of the model, with the Tc and Pc of the line (or the critical point, if the Tc of
+!	    the line is only a reference of d(T))
+	    Tcx = rec%Tc; Pcx = rec%Pc
+	    if (rec%Tc_crit > 0) then
+	      Tcx = rec%Tc_crit; Pcx = rec%Pc_crit
+	    endif
+	    P = Pcx*atm2bar*10**(-1.3_pr)
+	    call psat_pure (model, 1, 1, 0.7_pr*Tcx, P, inf)
 	    if (inf /= 0) then
 	      info = 200 + inf
 	    else
-	      omega = -1 - log10(P/(rec%Pc*atm2bar))
+	      omega = -1 - log10(P/(Pcx*atm2bar))
 	    endif
 	  endif
 	  dc_fit = model%gca%dc(1)

@@ -14,6 +14,10 @@
 !    Tc_K           critical temperature [K] of d(T): the T_c of the pair (d_c, T_c) (required)
 !    Pc_atm         critical pressure [atm] (required: guesses of saturation, K-factors of Wilson)
 !    omega          acentric factor (a property: d_c is NOT fitted to it, unlike the input files)
+!    Tc_crit_K, Pc_crit_atm  critical point [K], [atm] when Tc_K is only the reference temperature of
+!                   d(T), far from it (heavy compounds of the author's papers: Tc_K and Pc_atm are then
+!                   those of the input files, and the model uses them as always); informative, not used
+!                   by the model (empty: Tc_K and Pc_atm are the critical point)
 !    dc             critical diameter [cm/mol^(1/3)] (empty or 0: estimated from Tc and Pc)
 !    Tsat_K, Psat_atm  saturation point to fit d_c (empty: d_c as given)
 !    c_Peneloux     volume translation [cm3/mol] (empty: 0)
@@ -50,6 +54,7 @@ module gca_database
 	  character(16) :: CAS = ''
 	  character(64) :: name = '', formula = ''
 	  real(pr)      :: MW = 0, Tc = 0, Pc = 0, omega = 0, dc = 0, Tsat = 0, Psat = 0, Pen = 0, Cp(7) = 0
+	  real(pr)      :: Tc_crit = 0, Pc_crit = 0            ! critical point if Tc is only a reference of d(T)
 	  logical       :: has_Cp = .false.
 	  integer       :: nGr = 0, grp(2,NGM) = 0          ! attractive groups: (id, count)
 	  integer       :: nAs = 0, asg(2,NGAM) = 0         ! associating groups: (id, count)
@@ -58,7 +63,7 @@ module gca_database
 !	Column of each field in the database (0: absent)
 	type db_header
 	  integer :: CAS = 0, name = 0, formula = 0, MW = 0, Tc = 0, Pc = 0, omega = 0, dc = 0, Tsat = 0, Psat = 0, Pen = 0
-	  integer :: groups = 0, assoc = 0, Cp(7) = 0
+	  integer :: groups = 0, assoc = 0, Cp(7) = 0, Tc_crit = 0, Pc_crit = 0
 	end type db_header
 
 contains
@@ -90,6 +95,8 @@ contains
 		  case ('MW');             hdr%MW = k
 		  case ('TC_K');           hdr%Tc = k
 		  case ('PC_ATM');         hdr%Pc = k
+		  case ('TC_CRIT_K');      hdr%Tc_crit = k
+		  case ('PC_CRIT_ATM');    hdr%Pc_crit = k
 		  case ('OMEGA');          hdr%omega = k
 		  case ('DC');             hdr%dc = k
 		  case ('TSAT_K');         hdr%Tsat = k
@@ -136,6 +143,8 @@ contains
 		rec%MW = num(hdr%MW)
 		rec%Tc = num(hdr%Tc)
 		rec%Pc = num(hdr%Pc)
+		rec%Tc_crit = num(hdr%Tc_crit)
+		rec%Pc_crit = num(hdr%Pc_crit)
 		rec%omega = num(hdr%omega)
 		rec%dc = num(hdr%dc)
 		rec%Tsat = num(hdr%Tsat)

@@ -15,6 +15,8 @@ CAS,name,Tc_K,Tc_unc_K,Pc_MPa,Pc_unc_MPa,source,line
 10024-97-2,nitrous oxide,309.56,,7.24474,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","309.56 K, 71.5 atm"
 7446-09-5,sulfur dioxide,430.8,,7.8841,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","430.8 K, 77.81 atm"
 7783-06-4,hydrogen sulfide,373.2,,8.93687,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","373.2 K, 88.2 atm"
+7440-59-7,helium-4,5.189,,0.226968,,"Mathews (1972), Chem. Rev. 72, 71, Table I (selected value)","-267.961 C, 2.24 atm"
+75-15-0,carbon disulfide,552.15,,7.90335,,"Mathews (1972), Chem. Rev. 72, 71 (value of Kobe and Lynn, 1953; the only one listed)","279 C, 78 atm"
 7664-39-3,hydrogen fluoride,461,,6.4848,,"Mathews (1972), Chem. Rev. 72, 71, Table XVI","461 K, 64 atm"
 71-43-2,benzene,562.05,0.07,4.895,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 562.05, pc 4.895"
 108-88-3,toluene,591.75,0.15,4.108,,"Tsonopoulos, Ambrose (1995), J. Chem. Eng. Data 40, 547 (part 3), Table 1 (transcribed from the scan, to be checked)","Tc 591.75, pc 4.108"

@@ -45,6 +45,7 @@ BUILD = os.path.join(PP, 'build')
 XLSX = os.path.join(PP, 'CAS, GC & dc+Tc+NBP.xlsx')
 ODS = os.path.join(PP, 'Tc_cobertura_completa.ods')
 CRIT = os.path.join(PP, 'critical_data.csv')
+EXTRA_CSV = os.path.join(PP, 'extra_compounds.csv')   # compounds that are not in the sheet
 FOR010 = os.path.join(ROOT, 'data', 'FOR010.DAT')
 FOR014 = os.path.join(ROOT, 'data', 'FOR014.DAT')
 
@@ -60,7 +61,8 @@ AW = {'H': 1.008, 'D': 2.014, 'He': 4.0026, 'Li': 6.94, 'Be': 9.0122, 'B': 10.81
 EXCLUDE_NOTES = ('usuario', 'no hay grupo', 'no tenemos', 'revisar', 'no, ', 'insaturados aún no',
                  'gran desafío', 'mejor no incluirlo')
 
-PUBLIC_COLUMNS = ['CAS', 'name', 'formula', 'family', 'MW', 'Tc_K', 'Tc_source', 'Pc_atm', 'Pc_source',
+PUBLIC_COLUMNS = ['CAS', 'name', 'formula', 'family', 'MW', 'Tc_K', 'Tc_source', 'Pc_atm', 'Pc_source', 'Tc_crit_K',
+                  'Pc_crit_atm', 'crit_source',
                   'omega', 'omega_source', 'dc', 'dc_source', 'Tsat_K', 'Psat_atm', 'c_Peneloux', 'groups',
                   'assoc_groups', 'PD_A', 'PD_B', 'PD_C', 'PD_D', 'PD_E', 'PD_F', 'PD_G', 'Cp_source',
                   'status', 'notes']
@@ -190,6 +192,13 @@ GROUP_FIX = {
     # Highly branched alkanes (author, 2026-12-14): group 7 becomes (B)CH (a CH bonded to a quaternary carbon) and
     # group 8 the quaternary carbon C (q = 0: no attraction, but it counts for the size); the sheet used
     # (B)CHCH3/(B)CHCH2, which never had parameters. Explicit C in these; other (B) compounds still leave it implicit.
+    # Molecular groups of FOR010 without a configuration in the sheet (2026-12-15); H2S and CHF3 have
+    # associating groups (33, 46) but no association parameter other than 0 or missing: left out
+    'CARBON MONOXIDE': {'groups': [(191, 1)]},
+    'HELIUM-4': {'groups': [(186, 1)]},
+    'HYDROGEN SULFIDE': {'groups': [(203, 1)]},
+    'CARBON DISULFIDE': {'groups': [(205, 1)]},
+    'TRIFLUOROMETHANE': {'groups': [(206, 1)]},
     # Epoxides (author, 2026-12-14): the sheet used the cycloacetal groups (149-151); ring of 3 c(CH2OCH)-(C3)
     # (211) and the cycloether associating group cO (12), which cross-associates with -OH
     '2,3-EPOXY-1-PROPANOL': {'groups': [(23, 1), (211, 1)], 'assoc': [(3, 1), (12, 1)]},
@@ -377,7 +386,35 @@ def compounds():
             c['dc_source'] = 'Base datos Mari (GCA parameter)'
         c['status'] = ' '.join(status)
         out.append(c)
+    out += extra_compounds(set(c['CAS'] for c in out if c['CAS']))
     return out, skipped
+
+
+def extra_compounds(have):
+    """compounds of extra_compounds.csv (not in the sheet), with their own data and sources"""
+    out = []
+    if not os.path.exists(EXTRA_CSV):
+        return out
+    with open(EXTRA_CSV, encoding='utf-8') as f:
+        for r in csv.DictReader(line for line in f if not line.startswith('#')):
+            if r['CAS'] in have:
+                print('extra_compounds.csv: %s is already in the sheet (ignored)' % r['name'])
+                continue
+            c = dict(CAS=r['CAS'], name=r['name'], formula=r['formula'], family=r['family'],
+                     MW=molar_mass(r['formula']), notes=r['notes'], groups=r['groups'],
+                     assoc_groups=r['assoc_groups'], status='', Tc_sheet=None, dc_sheet=0)
+            c['Tc_K'], c['Tc_source'] = float(r['Tc_K']), r['source']
+            c['dc0'], c['dc_source'] = float(r['dc']), r['source']
+            if r['Pc_atm']:
+                c['Pc_atm'], c['Pc_source'] = float(r['Pc_atm']), r['source']
+            else:
+                c['Pc_atm'], c['Pc_source'] = 7.337449944 * c['Tc_K'] / c['dc0'] ** 3, 'estimated from Tc and d_c'
+            if r['Tc_crit_K']:
+                c['Tc_crit_K'], c['Pc_crit_atm'], c['crit_source'] = r['Tc_crit_K'], r['Pc_crit_atm'], r['crit_source']
+            if r['c_Peneloux']:
+                c['c_Peneloux'] = r['c_Peneloux']
+            out.append(c)
+    return out
 
 
 def check():
@@ -467,14 +504,16 @@ def prepare():
     keys = set()
     with open(os.path.join(BUILD, 'fit_db.csv'), 'w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)
-        w.writerow(['CAS', 'name', 'MW', 'Tc_K', 'Pc_atm', 'omega', 'dc', 'Tsat_K', 'Psat_atm', 'groups', 'assoc_groups'])
+        w.writerow(['CAS', 'name', 'MW', 'Tc_K', 'Pc_atm', 'omega', 'dc', 'Tsat_K', 'Psat_atm', 'groups', 'assoc_groups',
+                    'Tc_crit_K', 'Pc_crit_atm'])
         for c in comps:
             k = c['CAS'] or c['name']
             if k in keys:   # duplicated CAS (ortho/para hydrogen): keep the first
                 c['CAS'] = ''
             keys.add(k)
             w.writerow([c['CAS'], c['name'], c['MW'], repr(c['Tc_K']), repr(c['Pc_atm']), 0, c['dc0'],
-                        c.get('NBP', ''), c.get('PNBP', ''), c['groups'], c['assoc_groups']])
+                        c.get('NBP', ''), c.get('PNBP', ''), c['groups'], c['assoc_groups'],
+                        c.get('Tc_crit_K', ''), c.get('Pc_crit_atm', '')])
     with open(os.path.join(BUILD, 'skipped.tsv'), 'w', encoding='utf-8') as f:
         for s in skipped:
             f.write('\t'.join(s) + '\n')
@@ -509,6 +548,10 @@ def merge():
                 continue
             c['dc'] = '%.10g' % float(f[2])
             c['omega'], c['omega_source'] = '%.6f' % float(f[3]), 'GCA-EOS (Psat at 0.7 Tc and this Pc)'
+            if c.get('Tc_crit_K') and c.get('Pc_crit_atm'):
+                c['omega_source'] = 'GCA-EOS (Psat at 0.7 Tc_crit and Pc_crit)'
+            elif c.get('Tc_crit_K'):
+                c['omega'], c['omega_source'] = '0', 'not computed (Tc_K is only the reference of d(T)); 0 as in the input files'
             c['Tc_K'] = repr(c['Tc_K'])
             c['Pc_atm'] = '%.6g' % c['Pc_atm']
             miss = kmiss(c['groups'])
@@ -577,6 +620,15 @@ def burcat_table():
         return {r['CAS']: r for r in csv.DictReader(line for line in f if not line.startswith('#'))}
 
 
+def reference_table():
+    """Passut-Danner coefficients fitted to the ideal-gas Cp of reference equations of state, by CAS"""
+    path = os.path.join(PP, 'ideal_gas_reference.csv')
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding='utf-8') as f:
+        return {r['CAS']: r for r in csv.DictReader(line for line in f if not line.startswith('#'))}
+
+
 def cp_choice(c, pd, burcat, cg):
     """Ideal-gas Cp of a compound (Passut-Danner coefficients and source), by priority: (1) Passut and Danner
     (1972); (2) Burcat database, species compiled from experimental data; (3) Constantinou-Gani from the GCA
@@ -585,6 +637,9 @@ def cp_choice(c, pd, burcat, cg):
     p = pd.get(c['CAS']) or pd.get(c['name'].upper())
     if p:
         return p, 'Passut and Danner (1972)'
+    r = reference_table().get(c['CAS'])
+    if r:
+        return r, 'reference equation of state, fitted (tools/refeq_to_pd.py): %s' % r['source']
     b = burcat.get(c['CAS'])
     if b and b['method'] == 'data':
         return b, 'Burcat database (Goos, Burcat, Ruscic), fitted: %s' % b['burcat_ref']

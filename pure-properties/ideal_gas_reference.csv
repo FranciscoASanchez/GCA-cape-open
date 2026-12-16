@@ -1,0 +1,4 @@
+# Passut-Danner coefficients (A..G, units of the input files of TPF/GC3) fitted by tools/refeq_to_pd.py
+# to the ideal-gas Cp of reference equations of state, 200-1000 K; G from S(298.15 K, 1 atm) of Burcat.
+CAS,name,A,B,C,D,E,F,G,dCp_max,source
+75-46-7,TRIFLUOROMETHANE,0,0.0672222157,9.301920477e-05,2.540263742e-08,-2.697903415e-11,5.552149502e-15,0.3561168222,8.0e-03,"Penoncello, Lemmon, Shan, Jacobsen (2003), J. Phys. Chem. Ref. Data 32, 1473, Eq. 8 (Cp0)"
