@@ -219,14 +219,52 @@ class GCAEoSPropertyPackage :
 		x.assign(comp.begin(), comp.end());
 	}
 
+	// Column solvers (e.g. ChemSep) may pass slightly negative mole fractions during their iterations:
+	// those down to -NEG_TOL are taken as 0; anything else invalid is reported with its value
+	void cleanFractions(std::vector<double> &x, double T, double P) {
+		const double NEG_TOL = 1e-6;
+		double sum = 0;
+		for (int i = 0; i < nc; i++) {
+			if (!std::isfinite(x[i]) || x[i] < -NEG_TOL)
+				fail(L"GCA-EoS: invalid mole fraction of " + compIds[i] + L": " + std::to_wstring(x[i]) +
+				     L" (T = " + std::to_wstring(T) + L" K, P = " + std::to_wstring(P) + L" Pa)");
+			if (x[i] < 0) x[i] = 0;
+			sum += x[i];
+		}
+		if (sum > 0) return;
+		// All zero: an absent phase (e.g. the vapour of a stage of a column run as a supercritical extractor,
+		// or a phase not yet initialized by the solver). Its properties have no meaning, but the solver needs
+		// finite values: those at the overall composition of the material if it has one, else at equal
+		// mole fractions
+		std::vector<double> z;
+		try {
+			COBIA::CapeArrayRealImpl comp;
+			material.GetOverallProp(COBIA::CapeStringImpl(L"fraction"), COBIA::CapeStringImpl(L"mole"), comp);
+			z.assign(comp.begin(), comp.end());
+		} catch (...) {
+			z.clear();
+		}
+		double sz = 0;
+		bool ok = (int)z.size() == nc;
+		for (int i = 0; ok && i < nc; i++) {
+			if (!std::isfinite(z[i])) ok = false;
+			else sz += (z[i] > 0 ? z[i] : 0.0);
+		}
+		for (int i = 0; i < nc; i++) x[i] = ok && sz > 0 ? (z[i] > 0 ? z[i] : 0.0)/sz : 1.0/nc;
+	}
+
 	// Phase properties from gcaeos.dll; root -1 vapour-like, +1 liquid-like
 	struct PhaseProps {
 		int root = 0;
 		double Z = 0, V = 0, H = 0, S = 0, Cp = 0;
 		std::vector<double> lnphi, dT, dP, dn;
 	};
-	PhaseProps phaseProps(double T, double P, const std::vector<double> &x, int phase, bool derivatives) {
+	PhaseProps phaseProps(double T, double P, const std::vector<double> &x0, int phase, bool derivatives) {
 		PhaseProps p;
+		std::vector<double> x(x0);
+		cleanFractions(x, T, P);
+		if (!(T > 0) || !std::isfinite(T) || !(P > 0) || !std::isfinite(P))
+			fail(L"GCA-EoS: invalid temperature or pressure: T = " + std::to_wstring(T) + L" K, P = " + std::to_wstring(P) + L" Pa");
 		p.lnphi.resize(nc); p.dT.resize(nc); p.dP.resize(nc);
 		if (derivatives) p.dn.resize((size_t)nc * nc);
 		int info = GCAEoSLib::get().phase_properties(model, T, P, x.data(), phase, &p.root, &p.Z, &p.V, p.lnphi.data(), p.dT.data(),
@@ -654,6 +692,17 @@ public:
 			material.GetOverallProp(COBIA::CapeStringImpl(L"fraction"), COBIA::CapeStringImpl(L"mole"), comp);
 			z.assign(comp.begin(), comp.end());
 			if ((int)z.size() != nc) fail(L"GCA-EoS: the material has a number of compounds different from the package");
+		}
+		{
+			// slightly negative fractions of a solver taken as 0 (as in cleanFractions); an empty feed is an error
+			double sz = 0;
+			for (int i = 0; i < nc; i++) {
+				if (!std::isfinite(z[i]) || z[i] < -1e-6)
+					fail(L"GCA-EoS: invalid overall mole fraction of " + compIds[i] + L": " + std::to_wstring(z[i]));
+				if (z[i] < 0) z[i] = 0;
+				sz += z[i];
+			}
+			if (!(sz > 0)) fail(L"GCA-EoS: all overall mole fractions are zero");
 		}
 		bool Tspec = is(a.prop, L"temperature"), Pspec = is(a.prop, L"pressure") || is(b.prop, L"pressure");
 		double T = Tspec ? overall(L"temperature", L"") : estimate(L"temperature");
