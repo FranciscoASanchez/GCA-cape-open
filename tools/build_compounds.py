@@ -38,6 +38,7 @@ computed with the model (Psat at 0.7 Tc and Pc). MW: from the formula (IUPAC sta
 import sys, os, re, csv, zipfile, xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cg_to_pd   # noqa: E402  (Constantinou-Gani ideal-gas Cp from the GCA groups)
+import dc_two_point   # noqa: E402  (pair (d_c, T_c) from the saturation pressures at 300 K and at the NBP)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PP = os.path.join(ROOT, 'pure-properties')
@@ -195,6 +196,9 @@ GROUP_FIX = {
     # Molecular groups of FOR010 without a configuration in the sheet (2026-12-15); H2S and CHF3 have
     # associating groups (33, 46) but no association parameter other than 0 or missing: left out
     'CARBON MONOXIDE': {'groups': [(191, 1)]},
+    # propane with its molecular group C3H8 (199), not 2 CH3 + CH2 as in Gonzalez Prieto et al. (2015) (author,
+    # 2026-12-16); its pair in own_pairs.csv
+    'PROPANE': {'groups': [(199, 1)], 'assoc': []},
     'HELIUM-4': {'groups': [(186, 1)]},
     'HYDROGEN SULFIDE': {'groups': [(203, 1)]},
     'CARBON DISULFIDE': {'groups': [(205, 1)]},
@@ -214,6 +218,7 @@ GROUP_FIX = {
 }
 
 GROUP_FIX = {k.upper(): v for k, v in GROUP_FIX.items()}   # looked up by the upper-case name
+GLYCOL_GROUP = {26: 23, 27: 24, 28: 25}   # gCH2OH, gCHOH, gCOH -> CH2OH, CHOH, COH (see build)
 
 # Compounds whose own-paper source does not apply to the current group databases: d_c fitted to the NBP
 # Own pairs whose d_c no longer applies to the current groups: the published Tc is kept and d_c is fitted again
@@ -307,6 +312,14 @@ def compounds():
             if 4 in d:
                 d[2] = d.get(2, 0) + d[4]
                 grp = list(d.items())
+        # glycol groups gCH2OH, gCHOH, gCOH (26-28) -> common alcohol groups CH2OH, CHOH, COH (23-25) (author,
+        # 2026-12-16): gCHxOH appear only in Gonzalez Prieto et al. (2017); all other work of the author on glycols,
+        # glycerol and derivatives uses the common alcohol groups. The association groups are the same.
+        d = {}
+        for g, n in grp:
+            g = GLYCOL_GROUP.get(g, g)
+            d[g] = d.get(g, 0) + n
+        grp = list(d.items())
         grp, asg = sorted(grp), sorted(asg)   # the reader of the group databases needs ascending ids
         nt = notes.get(key, {})
         note = ' / '.join(x for x in (nt.get('by', '') if nt.get('by', '') not in ('CAS', 'name') else '',
@@ -493,6 +506,7 @@ def apply_own(comps):
             c['notes'] = OWN_REFIT[c['CAS']] + ('. ' + c['notes'] if c['notes'] else '')
             continue
         c['dc0'], c['dc_source'] = float(r['dc']), r['source']
+        c['notes'] = re.sub(r"^d_c of the sheet \([^)]*\) does not reproduce the NBP[^:]*: refitted\. ", '', c['notes'])
         c.pop('NBP', None)
 
 
@@ -518,6 +532,139 @@ def prepare():
         for s in skipped:
             f.write('\t'.join(s) + '\n')
     print('compounds: %d, left out: %d (pure-properties/build/skipped.tsv)' % (len(comps), len(skipped)))
+    # second saturation point (300 K) for the compounds of low vapor pressure (dc_two_point.py)
+    tab = dc_two_point.tables()
+    n = {}
+    with open(os.path.join(BUILD, 'fit_db300.csv'), 'w', newline='', encoding='utf-8') as f, \
+            open(os.path.join(BUILD, 'route300.tsv'), 'w', encoding='utf-8') as fr:
+        w = csv.writer(f)
+        w.writerow(['CAS', 'name', 'MW', 'Tc_K', 'Pc_atm', 'omega', 'dc', 'Tsat_K', 'Psat_atm', 'groups', 'assoc_groups'])
+        for c in comps:
+            if 'NBP' not in c or 0.5 * c['Tc_K'] <= dc_two_point.T_LOW:
+                continue
+            p, route, note = dc_two_point.p_low(c['CAS'], tab)
+            n[route] = n.get(route, 0) + 1
+            fr.write('%s\t%s\t%s\t%s\n' % (c['name'], route, '' if p is None else repr(p), note))
+            if p is not None:
+                w.writerow([c['CAS'], c['name'], c['MW'], repr(c['Tc_K']), repr(c['Pc_atm']), 0, c['dc0'],
+                            dc_two_point.T_LOW, repr(p), c['groups'], c['assoc_groups']])
+    print('0.5 Tc > 300 K: ' + ', '.join('%s %d' % x for x in sorted(n.items())) + ' (route300.tsv)')
+
+
+def pair():
+    """(d_c, T_c) from the fits at the NBP (fit_out.tsv) and at 300 K (fit_out300.tsv); writes pair.tsv and, to check
+    the pairs with fit_dc, fit_pair.csv (saturation point: the NBP) and fit_pair300.csv (300 K): fit_dc reports the
+    deviation of the pair's Psat at each point (it refits d_c there, but that is not used)"""
+    comps, _ = compounds()
+    apply_published(comps)
+    apply_own(comps)
+    fit, fit300, route = read_build('fit_out.tsv'), read_build('fit_out300.tsv'), read_build('route300.tsv')
+    n = {}
+    header = ['CAS', 'name', 'MW', 'Tc_K', 'Pc_atm', 'omega', 'dc', 'Tsat_K', 'Psat_atm', 'groups', 'assoc_groups',
+              'Tc_crit_K', 'Pc_crit_atm']
+    with open(os.path.join(BUILD, 'fit_pair.csv'), 'w', newline='', encoding='utf-8') as f1,             open(os.path.join(BUILD, 'fit_pair300.csv'), 'w', newline='', encoding='utf-8') as f2,             open(os.path.join(BUILD, 'pair.tsv'), 'w', encoding='utf-8') as fp:
+        w1, w2 = csv.writer(f1), csv.writer(f2)
+        w1.writerow(header)
+        w2.writerow(header)
+        for c in comps:
+            key = c['name'].upper()
+            a, b = fit.get(key), fit300.get(key)
+            if not (a and b and a[1] == '0' and b[1] == '0'):
+                continue
+            Tc0 = c['Tc_K']
+            d_nbp = dc_two_point.d_of_T(float(a[2]), Tc0, c['NBP'])
+            d_low = dc_two_point.d_of_T(float(b[2]), Tc0, dc_two_point.T_LOW)
+            s = dc_two_point.solve_pair(d_low, d_nbp, c['NBP'], Tc0)
+            kind = s[2] if s else 'none'
+            n[kind] = n.get(kind, 0) + 1
+            fp.write('%s\t%s\t%s\t%s\t%.6g\t%.6g\t%.5f\n' % (c['name'], kind, repr(s[0]) if s else '',
+                                                          repr(s[1]) if s else '', d_low, d_nbp, d_low / d_nbp))
+            if s:
+                row = [c['CAS'], c['name'], c['MW'], repr(s[0]), repr(c['Pc_atm']), 0, repr(s[1]), c['NBP'], c['PNBP'],
+                       c['groups'], c['assoc_groups'], repr(Tc0), repr(c['Pc_atm'])]
+                w1.writerow(row)
+                row[7], row[8] = dc_two_point.T_LOW, route[key][2]
+                w2.writerow(row)
+    print('pairs (d_c, T_c) from 300 K and the NBP: ' + ', '.join('%s %d' % x for x in sorted(n.items())) +
+          ' (pair.tsv; ratio d(300 K)/d(NBP) accepted up to %.2f)' % dc_two_point.RATIO_MAX)
+
+
+def read_build(name):
+    """{name in capitals: fields} of a tab-separated file of BUILD whose first field is the name ({} if missing)"""
+    out = {}
+    path = os.path.join(BUILD, name)
+    if os.path.exists(path):
+        for line in open(path, encoding='utf-8'):
+            f = line.rstrip('\n').split('\t')
+            out[f[0].upper()] = f
+    return out
+
+
+def apply_pairs(comps):
+    """the pairs of pair() (checked by fit_dc in fit_pair_out.tsv and fit_pair300_out.tsv) replace the d_c fitted to
+    the NBP; Tc_K becomes the reference of d(T) and the critical point goes to Tc_crit_K, Pc_crit_atm. Returns
+    {name: fit_dc line} with the omega of the pair."""
+    route, pairs = read_build('route300.tsv'), read_build('pair.tsv')
+    chk, chk300 = read_build('fit_pair_out.tsv'), read_build('fit_pair300_out.tsv')
+    nbp = read_build('fit_out.tsv')
+    out, review = {}, []
+    for c in comps:
+        key = c['name'].upper()
+        r = route.get(key)
+        if r is None:
+            continue
+        p, k, k3 = pairs.get(key), chk.get(key), chk300.get(key)
+        # review table (dc_review.tsv): every compound with 0.5 Tc > 300 K, with what was done to it
+        row = {'name': c['name'], 'CAS': c['CAS'], 'route': r[1], 'Tc_K': c['Tc_K'],
+               'dc_NBP': nbp[key][2].strip() if key in nbp else ''}
+        if p:
+            row.update(result=p[1], ratio=p[6])
+            if p[1] in ('exact', 'closest'):
+                row.update(Tc_pair=p[2], dc_pair=p[3])
+        else:
+            row['result'] = r[1] if r[1] in ('nbp', 'pending') else 'fit300 failed'
+        if k and k3 and k[1] == '0' and k3[1] == '0':
+            row.update(dev300='%+.2f' % (100 * float(k3[5])), devNBP='%+.2f' % (100 * float(k[5])))
+        review.append(row)
+        ok = p and p[1] in ('exact', 'closest') and k and k3 and k[1] == '0' and k3[1] == '0'
+        if ok and p[1] == 'exact':
+            ok = abs(float(k[5])) < 1e-6 and abs(float(k3[5])) < 1e-6
+        if ok:
+            c['Tc_crit_K'], c['Pc_crit_atm'], c['crit_source'] = repr(c['Tc_K']), '%.6g' % c['Pc_atm'],                 'critical point (Tc: %s; Pc: %s)' % (c['Tc_source'], c.get('Pc_source', ''))
+            c['Tc_K'], c['dc0'] = float(p[2]), float(p[3])
+            txt = 'pair (d_c, T_c) of d(T) fitted to the vapor pressure at 300 K and at the NBP (DIPPR 801 as fitting data)'
+            if p[1] == 'closest':
+                txt += ('; d(300 K)/d(NBP) = %s is beyond the form of d(T): closest pair, Psat %+.1f %% at 300 K and '
+                        '%+.1f %% at the NBP' % (p[6], 100 * float(k3[5]), 100 * float(k[5])))
+            c['Tc_source'] = c['dc_source'] = txt + r[3]
+            out[key] = k
+        else:
+            if r[1] in ('nbp', 'pending'):
+                why = r[3]
+            elif p and p[1] == 'none':
+                why = 'd(300 K)/d(NBP) = %s cannot be reproduced by d(T): d_c fitted to the NBP only' % p[6]
+            else:
+                why = 'the fit at 300 K failed: d_c fitted to the NBP only'
+            c['notes'] = ('0.5 Tc > 300 K: ' + why + ('. ' + c['notes'] if c['notes'] else '')).strip()
+            review[-1]['result'] += ' (rejected: d_c fitted to the NBP)' if review[-1]['result'] in ('exact', 'closest') else ''
+            review[-1]['note'] = why
+    cols = ['name', 'CAS', 'route', 'result', 'ratio', 'Tc_K', 'Tc_pair', 'dc_NBP', 'dc_pair', 'dev300', 'devNBP', 'note']
+    order = {'exact': 0, 'closest': 1}
+    path = os.path.join(BUILD, 'dc_review.tsv')
+    try:
+        open(path, 'a').close()
+    except PermissionError:   # open in a spreadsheet (Windows locks it): written next to it
+        path = os.path.join(BUILD, 'dc_review_new.tsv')
+        print('dc_review.tsv is locked (open in another program?): review table written to ' + path)
+    with open(path, 'w', newline='', encoding='utf-8') as f:
+        f.write('# 0.5 Tc > 300 K: pair (d_c, T_c) from Psat at 300 K and at the NBP (tools/build_compounds.py merge).\n'
+                '# result: exact / closest (pair used) / none (ratio d(300 K)/d(NBP) beyond 1.05 or below 1: d_c fitted '
+                'to the NBP) / nbp (no DIPPR equation) / pending (solid at 300 K, no sublimation data) / fit300 failed.\n'
+                '# dev300, devNBP: Psat of the model with the pair, % from DIPPR. Tc_K: Tc of the database (critical).\n')
+        f.write('\t'.join(cols) + '\n')
+        for row in sorted(review, key=lambda x: (order.get(x['result'], 2), x['result'], x['name'])):
+            f.write('\t'.join(str(row.get(k, '')) for k in cols) + '\n')
+    return out
 
 
 def merge():
@@ -528,6 +675,10 @@ def merge():
     for line in open(os.path.join(BUILD, 'fit_out.tsv'), encoding='utf-8'):
         f = line.rstrip('\n').split('\t')
         fit[f[0].upper()] = f
+    for key, k in apply_pairs(comps).items():
+        k = list(k)
+        fit[key] = k
+    npair = sum(1 for c in comps if 'pair (d_c, T_c)' in c.get('dc_source', ''))
     pd = pd_table()
     burcat = burcat_table()
     cg = cg_to_pd.read_cg(os.path.join(PP, 'constantinou_gani_cp.csv'))
@@ -546,7 +697,7 @@ def merge():
                 nfail += 1
                 print('fit failed:', c['name'], f[1] if f else 'missing')
                 continue
-            c['dc'] = '%.10g' % float(f[2])
+            c['dc'] = '%.10g' % (c['dc0'] if 'pair (d_c, T_c)' in c.get('dc_source', '') else float(f[2]))
             c['omega'], c['omega_source'] = '%.6f' % float(f[3]), 'GCA-EOS (Psat at 0.7 Tc and this Pc)'
             if c.get('Tc_crit_K') and c.get('Pc_crit_atm'):
                 c['omega_source'] = 'GCA-EOS (Psat at 0.7 Tc_crit and Pc_crit)'
@@ -573,7 +724,7 @@ def merge():
                 ncp[src.split(' (')[0].split(';')[0]] = ncp.get(src.split(' (')[0].split(';')[0], 0) + 1
             w.writerow(c)
             n += 1
-    print('compounds.csv: %d compounds, %d fits failed' % (n, nfail))
+    print('compounds.csv: %d compounds, %d fits failed; pairs (d_c, T_c) from 300 K and the NBP: %d' % (n, nfail, npair))
     print('ideal-gas Cp: ' + ', '.join('%s %d' % x for x in sorted(ncp.items())) + ', none %d' % (n - sum(ncp.values())))
     print('compounds with group pairs without interaction parameters: %d (noted)' % nmiss)
     print('compounds with extrapolated interaction parameters: %d (noted)' % next_)
@@ -678,4 +829,4 @@ PD_ALIAS = {'2-METHYLPROPANE': 'ISOBUTANE', '2-METHYLBUTANE': 'ISOPENTANE', '2,2
 
 
 if __name__ == '__main__':
-    {'check': check, 'prepare': prepare, 'merge': merge}[sys.argv[1]]()
+    {'check': check, 'prepare': prepare, 'pair': pair, 'merge': merge}[sys.argv[1]]()

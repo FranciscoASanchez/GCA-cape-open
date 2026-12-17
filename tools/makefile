@@ -17,6 +17,10 @@ compounds: build/fit_dc.$(X)
 	./build/fit_dc.$(X) $(PP)/build/fit_check.csv ../data/ $(PP)/build/fit_check.tsv
 	cd .. && $(PYTHON) tools/build_compounds.py prepare
 	./build/fit_dc.$(X) $(PP)/build/fit_db.csv ../data/ $(PP)/build/fit_out.tsv
+	./build/fit_dc.$(X) $(PP)/build/fit_db300.csv ../data/ $(PP)/build/fit_out300.tsv
+	cd .. && $(PYTHON) tools/build_compounds.py pair
+	./build/fit_dc.$(X) $(PP)/build/fit_pair.csv ../data/ $(PP)/build/fit_pair_out.tsv
+	./build/fit_dc.$(X) $(PP)/build/fit_pair300.csv ../data/ $(PP)/build/fit_pair300_out.tsv
 	cd .. && $(PYTHON) tools/build_compounds.py merge
 
 ODS ?= $(USERPROFILE)/Google Drive/GCA-EoS.ods
