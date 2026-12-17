@@ -4,7 +4,8 @@ install.cmd (copy to %LOCALAPPDATA%\\GCA-EoS and registration with COBIA).
 Usage (from capeopen/, after make): python installer/make_installer.py bin out_dir
     bin: folder with GCAEoS_CAPEOPEN.dll, gcaeos.dll and data/ (FOR010.DAT ... FOR015.DAT, compounds.csv)
 The files are staged in a folder of %TEMP% (IExpress and makecab do not like paths with blanks); the
-version is the date and the commit of the last git commit (with "+" if the working tree has changes).
+version is the date and the commit of the last git commit (with "+" if the working tree has changes in what
+goes into the package: SOURCES).
 """
 import os, shutil, subprocess, sys, tempfile
 
@@ -12,13 +13,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PACKAGE = ['GCAEoS_CAPEOPEN.dll', 'gcaeos.dll']
 DATA = ['FOR010.DAT', 'FOR011.DAT', 'FOR012.DAT', 'FOR013.DAT', 'FOR014.DAT', 'FOR015.DAT', 'compounds.csv']
 SCRIPTS = ['install.cmd', 'uninstall.cmd', 'README.txt']
+# paths (from the top of the repository) whose changes make the package differ from the commit
+SOURCES = ['src', 'capi', 'capeopen', 'data', 'pure-properties/compounds.csv', 'config.mk']
 
 
 def version():
     try:
         v = subprocess.run(['git', 'log', '-1', '--format=%cd-%h', '--date=format:%Y.%m.%d'], cwd=HERE,
                            capture_output=True, text=True, check=True).stdout.strip()
-        dirty = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=HERE,
+        dirty = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no', '--'] + SOURCES,
+                               cwd=os.path.join(HERE, '..', '..'),
                                capture_output=True, text=True, check=True).stdout.strip()
         return v + ('+' if dirty else '')
     except (OSError, subprocess.CalledProcessError):
